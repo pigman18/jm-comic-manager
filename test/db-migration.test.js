@@ -158,7 +158,7 @@ function indexes(db) {
     db.close();
   });
 
-  await test('历史遗留 user_version=2（旧版无迁移体系）→ 正常升级到 3', async () => {
+  await test(`历史遗留 user_version=2（旧版无迁移体系）→ 正常升级到 ${TARGET_VERSION}`, async () => {
     const db = newDb();
     // 模拟 1.0.2 用户库：结构已完整，但 user_version 被历史版本写成 2
     db.exec(`CREATE TABLE comic_meta (
@@ -175,7 +175,7 @@ function indexes(db) {
 
     const r = await migrate(db);
     assert.strictEqual(r.from, 2, '应识别历史版本 2');
-    assert.strictEqual(r.to, 3, '应升级到 3');
+    assert.strictEqual(r.to, TARGET_VERSION, `应升级到 ${TARGET_VERSION}`);
     assert.ok(r.applied.length > 0, '应实际执行了迁移');
     // 数据仍在
     const row = db.prepare('SELECT name FROM comic_meta WHERE id=5').get();

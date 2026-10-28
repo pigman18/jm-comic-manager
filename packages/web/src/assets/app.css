@@ -31,6 +31,14 @@ body {
   color: #fff;
 }
 
+/* 开发阶段（main.ts 在 import.meta.env.DEV 时挂类）：所有图片统一空白显示
+   用 visibility 而不是 opacity，避免被和谐模式的 opacity:1 !important 覆盖 */
+html.jmz-dev-blank-img img {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  background: transparent !important;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

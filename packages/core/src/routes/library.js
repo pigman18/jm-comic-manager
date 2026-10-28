@@ -19,7 +19,7 @@ const {exec, spawn} = require('node:child_process');
 const {isNotEmptySync} = require('../../util/file');
 
 module.exports = function registerLibraryRoutes(app, ctx) {
-    const {api, config, manifest, store, wrapHandler} = ctx;
+    const {api, config, manifest, store, wrapHandler, rewriteComicMediaUrls} = ctx;
 
     // ── 已读 ───────────────────────────────────────────────────
     app.post(`${api}/comics/:num/read`, wrapHandler(async (req, res) => {
@@ -30,6 +30,10 @@ module.exports = function registerLibraryRoutes(app, ctx) {
             return;
         }
         await store.comicRead.saveRead(episodeId);
+        // 阅读历史按作品聚合，记录最后阅读的章节与时间
+        if (Number.isFinite(comicId) && comicId > 0) {
+            await store.comicHistory.save(comicId, episodeId);
+        }
         res.json({ok: true});
     }));
 
@@ -43,6 +47,43 @@ module.exports = function registerLibraryRoutes(app, ctx) {
             ids.map((id) => Math.floor(Number(id))).filter(Number.isFinite)
         );
         res.json({ok: true, readIds});
+    }));
+
+    // ── 阅读历史（作品维度）─────────────────────────────────────
+    app.get(`${api}/reads/history`, wrapHandler(async (req, res) => {
+        const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
+        const pageSize = Math.min(60, Math.max(1, parseInt(String(req.query.pageSize || '20'), 10) || 20));
+        const {total, rows} = await store.comicHistory.list({page, pageSize});
+        const comicDir = path.join(config.dataDir, 'comic');
+        const list = rows.map((row) => {
+            // comic_meta 缺失时（元数据被删）用专辑编码兜底
+            const src = row.id != null ? row : {...row, id: Number(row.album_id)};
+            const j = rewriteComicMediaUrls(store.dbRowToJson(src));
+            if (!j.name) j.name = `JM${row.album_id}`;
+            const episodeId = Number(row.episode_id) || Number(row.album_id);
+            j.albumId = Number(row.album_id);
+            j.episodeId = episodeId;
+            j.inStore = row.id != null;
+            j.readTime = Number(row.read_time) || 0;
+            j.canRead = isNotEmptySync(path.join(comicDir, `${episodeId}.zip`));
+            return j;
+        });
+        res.json({ok: true, list, total});
+    }));
+
+    app.delete(`${api}/reads/history/:num`, wrapHandler(async (req, res) => {
+        const num = Math.floor(Number(req.params.num));
+        if (!Number.isFinite(num) || num < 1) {
+            res.status(400).json({ok: false, message: '无效编码'});
+            return;
+        }
+        await store.comicHistory.remove(num);
+        res.json({ok: true});
+    }));
+
+    app.delete(`${api}/reads/history`, wrapHandler(async (_req, res) => {
+        await store.comicHistory.clear();
+        res.json({ok: true});
     }));
 
     // ── 屏蔽 ───────────────────────────────────────────────────

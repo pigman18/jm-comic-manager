@@ -140,6 +140,46 @@ const FIELDS = [
         default: false,
     },
 
+    // ── 下载设置 ───────────────────────────────────────────────
+    {
+        key: 'maxConcurrentDownloads',
+        label: '同时下载数',
+        type: 'number',
+        group: 'download',
+        default: 5,
+        min: 1,
+        max: 20,
+        placeholder: '同时进行的下载任务数',
+    },
+    {
+        key: 'maxRetries',
+        label: '失败自动重试次数',
+        type: 'number',
+        group: 'download',
+        default: 3,
+        min: 0,
+        max: 10,
+        placeholder: '任务失败后的自动重试次数（0 = 不重试）',
+    },
+    {
+        key: 'retryBackoffMs',
+        label: '重试初始间隔（毫秒）',
+        type: 'number',
+        group: 'download',
+        default: 3000,
+        min: 500,
+        placeholder: '指数退避的初始间隔，每次翻倍',
+    },
+    {
+        key: 'rateLimitKBps',
+        label: '单任务限速（KB/s）',
+        type: 'number',
+        group: 'download',
+        default: 0,
+        min: 0,
+        placeholder: '0 表示不限速',
+    },
+
     // ── 内部字段（不参与 UI）────────────────────────────────────
     { key: 'token', label: '登录 Token', type: 'string', group: 'internal', default: '', hidden: true },
     { key: 'cookie', label: '登录 Cookie', type: 'string', group: 'internal', default: '', hidden: true },
@@ -162,7 +202,7 @@ function visibleFields() {
 
 /** 按 group 分组的可见字段 */
 function fieldsByGroup() {
-    const out = { basic: [], network: [], advanced: [] }
+    const out = { basic: [], network: [], advanced: [], download: [] }
     for (const f of visibleFields()) {
         if (out[f.group]) out[f.group].push(f)
     }

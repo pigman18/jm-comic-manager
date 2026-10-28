@@ -5,7 +5,7 @@ const path = require('node:path');
 const {appDataDir} = require('../util/app');
 const {mkdirSyncIfNotExists} = require('../util/file');
 const {buildDefaults, FIELDS} = require('./config-schema');
-const {encryptConfig, decryptConfig} = require('./security/secret-codec');
+const {encryptConfig, decryptConfig, SENSITIVE_KEYS, isEncrypted} = require('./security/secret-codec');
 
 const CHANGE = 'handleChangeConfig';
 
@@ -108,15 +108,32 @@ function createConfig(manifest, ctx) {
     try {
       toWrite = encryptConfig(config);
     } catch { /* 加密不可用时降级为明文 */ }
+    // 解密失败的敏感字段（无 codec / 换机器）：保留磁盘上的原密文，
+    // 绝不用空值覆盖，否则会静默清空用户的密码与 Token
+    for (const k of Object.keys(undecryptable)) {
+      if (toWrite[k] == null || toWrite[k] === '') toWrite[k] = undecryptable[k];
+    }
     fs.writeFileSync(configFile, JSON.stringify(toWrite, null, 2));
   }
+
+  /**
+   * 解密失败（有密文但解不开）的敏感字段 → 原密文。
+   * CLI / 直接跑 core 时没有注入 codec，解密会返回空串；
+   * 若不特殊处理，任何一次落盘都会把密码写成空。
+   */
+  let undecryptable = {};
 
   function get() {
     const raw = readRaw();
     // 先解密敏感字段，再做结构迁移（迁移逻辑只处理结构，不关心值是否加密）
     let decoded = raw;
+    undecryptable = {};
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       try { decoded = decryptConfig(raw); } catch { decoded = raw; }
+      for (const k of SENSITIVE_KEYS) {
+        // 空串从不加密，所以「密文解出来是空」= 解密失败
+        if (isEncrypted(raw[k]) && !decoded[k]) undecryptable[k] = raw[k];
+      }
     }
     const {config, changed} = migrateConfig(decoded, defaultConfig);
     // 首次生成或发生迁移时落盘，保证下次读取不再重复迁移

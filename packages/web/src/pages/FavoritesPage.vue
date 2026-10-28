@@ -379,9 +379,9 @@ async function onDeleteFolder() {
   color: #c4c4d6;
 }
 .jmz-fav-tab--active {
-  background: #1a5cdb;
+  background: #2563eb;
   color: #fff;
-  border-color: #1a5cdb;
+  border-color: #2563eb;
 }
 .jmz-fav-actions {
   display: flex;

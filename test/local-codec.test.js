@@ -115,6 +115,60 @@ async function test(name, fn) {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
+  await test('无 codec（CLI）落盘不清空已有密文', () => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jm-nocodec-'));
+    const appdata = path.join(tmp, 'appdata');
+    fs.mkdirSync(path.join(appdata, 'JmComicManager'), { recursive: true });
+    const oldAppData = process.env.APPDATA;
+    process.env.APPDATA = appdata;
+
+    const mods = [
+      '../packages/core/util/app',
+      '../packages/core/src/config',
+      '../packages/core/src/config-schema',
+      '../packages/core/src/security/secret-codec',
+    ];
+    const reload = () => { for (const m of mods) delete require.cache[require.resolve(m)]; };
+
+    // 1) 有 codec：写入密码 → 落盘为密文
+    reload();
+    const codecMod = require('../packages/core/src/security/secret-codec');
+    codecMod.setCodec(codec);
+    const cfg1 = require('../packages/core/src/config').createConfig({ id: 'test' }, {});
+    cfg1.setValue('password', 'MyP@ssw0rd!');
+    cfg1.setValue('token', 'tok_abc123');
+
+    const cfgFile = path.join(appdata, 'JmComicManager', 'config.json');
+    const before = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+    assert.ok(before.password.startsWith('enc:v1:'), '前置条件：密码应为密文');
+
+    // 2) 模拟 CLI：无 codec 时读出来是空，但落盘绝不能把它写成空
+    reload();
+    require('../packages/core/src/security/secret-codec').setCodec(null);
+    const cfg2 = require('../packages/core/src/config').createConfig({ id: 'test' }, {});
+    assert.strictEqual(cfg2.get().password, '', '无 codec 时读取仍返回空（既有行为）');
+    cfg2.setValue('username', 'bob');   // 触发一次落盘
+
+    const after = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+    assert.strictEqual(after.password, before.password, '密码密文不应被空值覆盖');
+    assert.strictEqual(after.token, before.token, 'token 密文不应被空值覆盖');
+    assert.strictEqual(after.username, 'bob', '本次修改应正常写入');
+
+    // 3) 密文完好：重新注入 codec 后仍能解出原文
+    reload();
+    require('../packages/core/src/security/secret-codec').setCodec(codec);
+    const cfg3 = require('../packages/core/src/config').createConfig({ id: 'test' }, {});
+    assert.strictEqual(cfg3.get().password, 'MyP@ssw0rd!', '密文完好，可正常解密');
+
+    process.env.APPDATA = oldAppData;
+    require('../packages/core/src/security/secret-codec').setCodec(null);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
   console.log(`\n结果: ${pass} 通过, ${fail} 失败`);
   process.exit(fail > 0 ? 1 : 0);
 })();

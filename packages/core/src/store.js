@@ -456,6 +456,58 @@ function createStore(manifest, ctx, message, config, crawler) {
         toggleStar,
     };
 
+    // ============ comicHistory sub-module ============
+    // 阅读历史按「作品(album)」聚合：同一作品重复阅读只更新时间与最后阅读的章节。
+
+    async function saveHistory(albumId, episodeId) {
+        const album = Math.floor(Number(albumId));
+        if (!Number.isFinite(album) || album < 1) return;
+        let ep = Math.floor(Number(episodeId));
+        if (!Number.isFinite(ep) || ep < 1) ep = album;
+        const conn = await connect();
+        await conn.prepare(`
+            INSERT INTO comic_history (album_id, episode_id, read_time)
+            VALUES (@album, @ep, strftime('%s','now'))
+            ON CONFLICT (album_id) DO UPDATE SET
+                episode_id = excluded.episode_id,
+                read_time = excluded.read_time
+        `).run({album, ep});
+    }
+
+    async function listHistory({page = 1, pageSize = 20} = {}) {
+        const conn = await connect();
+        const limit = Math.min(100, Math.max(1, Number(pageSize) || 20));
+        const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
+        const total = Number((await conn.prepare('SELECT COUNT(*) AS c FROM comic_history').get({}))?.c || 0);
+        const rows = await conn.prepare(`
+            SELECT h.album_id AS album_id, h.episode_id AS episode_id, h.read_time AS read_time, m.*
+            FROM comic_history h
+            LEFT JOIN comic_meta m ON m.id = h.album_id
+            ORDER BY h.read_time DESC
+            LIMIT @lim OFFSET @off
+        `).all({lim: limit, off: offset});
+        return {total, rows};
+    }
+
+    async function removeHistory(albumId) {
+        const album = Math.floor(Number(albumId));
+        if (!Number.isFinite(album)) return;
+        const conn = await connect();
+        await conn.prepare('DELETE FROM comic_history WHERE album_id = ?').run([album]);
+    }
+
+    async function clearHistory() {
+        const conn = await connect();
+        await conn.prepare('DELETE FROM comic_history').run();
+    }
+
+    const comicHistory = {
+        save: saveHistory,
+        list: listHistory,
+        remove: removeHistory,
+        clear: clearHistory,
+    };
+
     async function runLocal2Db() {
         let startTime = new Date().getTime();
         message?.onMessage({
@@ -583,6 +635,7 @@ function createStore(manifest, ctx, message, config, crawler) {
         comicRead,
         comicBan,
         comicStar,
+        comicHistory,
         runLocal2Db,
         runDb2Local,
         close

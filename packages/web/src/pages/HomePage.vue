@@ -75,8 +75,7 @@ function goCategory(slug: string) {
 }
 
 function cardToneClass(index: number): string {
-  const tones = ['jmz-card-tone-a', 'jmz-card-tone-b', 'jmz-card-tone-c', 'jmz-card-tone-d', 'jmz-card-tone-e']
-  return tones[index % tones.length]
+  return `tone-${(index % 4) + 1}`
 }
 
 function metaOpen(id: number) {

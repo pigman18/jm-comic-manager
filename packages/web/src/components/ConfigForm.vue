@@ -122,6 +122,35 @@
           </template>
         </div>
       </n-tab-pane>
+
+      <n-tab-pane name="download" tab="下载设置">
+        <div class="jmz-cfg-fields">
+          <template v-for="f in groups.download" :key="f.key">
+            <div class="jmz-cfg-field">
+              <label class="jmz-cfg-label">{{ f.label }}</label>
+              <n-input-number
+                v-if="f.type === 'number'"
+                v-model:value="model[f.key]"
+                :min="f.min"
+                :max="f.max"
+                :disabled="saving"
+                style="width: 100%"
+              />
+              <n-switch
+                v-else-if="f.type === 'boolean'"
+                v-model:value="model[f.key]"
+                :disabled="saving"
+              />
+              <n-input
+                v-else
+                v-model:value="model[f.key]"
+                :placeholder="f.placeholder || ''"
+                :disabled="saving"
+              />
+            </div>
+          </template>
+        </div>
+      </n-tab-pane>
     </n-tabs>
   </div>
 </template>
@@ -150,11 +179,11 @@ const emit = defineEmits<{
   'update:model': [values: Record<string, any>]
 }>()
 
-const activeGroup = ref<'basic' | 'network' | 'advanced'>('basic')
+const activeGroup = ref<'basic' | 'network' | 'advanced' | 'download'>('basic')
 const model = reactive<Record<string, any>>({})
 
 const groups = computed(() => {
-  const out: Record<string, ConfigField[]> = { basic: [], network: [], advanced: [] }
+  const out: Record<string, ConfigField[]> = { basic: [], network: [], advanced: [], download: [] }
   for (const f of props.fields) {
     if (out[f.group]) out[f.group].push(f)
   }

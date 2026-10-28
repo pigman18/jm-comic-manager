@@ -18,7 +18,7 @@
   >
     <template v-if="dlInfo">
       <div class="jmz-dl-head">
-        <img :src="dlInfo.cover" class="jmz-dl-cover" />
+        <img :src="dlInfo.cover" class="jmz-dl-cover xxx-img" width="80" height="106" alt="" />
         <div class="jmz-dl-meta">
           <div class="jmz-dl-title">JM{{ dlInfo.id }} {{ dlInfo.name }}</div>
         </div>

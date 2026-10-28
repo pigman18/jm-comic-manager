@@ -80,6 +80,26 @@ async function test(name, fn) {
     assert.deepStrictEqual(await store.comicStar.checkStars([1171888]), [1171888]);
   });
 
+  await test('阅读历史：按作品聚合 + 写入/查询/删除/清空', async () => {
+    // 同一作品重复阅读：只保留一条，章节与时间更新为最后一次
+    await store.comicHistory.save(1171888, 1171888);
+    await store.comicHistory.save(1171888, 999999);
+    const { total, rows } = await store.comicHistory.list({ page: 1, pageSize: 10 });
+    assert.strictEqual(total, 1, '同一作品应聚合成一条');
+    assert.strictEqual(rows.length, 1);
+    assert.strictEqual(Number(rows[0].album_id), 1171888);
+    assert.strictEqual(Number(rows[0].episode_id), 999999, '应记录最后阅读的章节');
+    assert.strictEqual(rows[0].name, 'test', '应 JOIN 出作品名');
+    assert.ok(Number(rows[0].read_time) > 0, '应有阅读时间');
+
+    await store.comicHistory.remove(1171888);
+    assert.strictEqual((await store.comicHistory.list({})).total, 0, '删除单条后应为空');
+
+    await store.comicHistory.save(1171888, 1171888);
+    await store.comicHistory.clear();
+    assert.strictEqual((await store.comicHistory.list({})).total, 0, '清空后应为空');
+  });
+
   await store.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 

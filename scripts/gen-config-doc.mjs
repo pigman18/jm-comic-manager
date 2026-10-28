@@ -29,6 +29,7 @@ const GROUP_LABEL = {
     basic: '基本设置',
     network: '网络设置',
     advanced: '高级设置',
+    download: '下载设置',
     internal: '内部字段',
 };
 
@@ -73,7 +74,7 @@ function build() {
     lines.push('---');
     lines.push('');
 
-    for (const group of ['basic', 'network', 'advanced', 'internal']) {
+    for (const group of ['basic', 'network', 'advanced', 'download', 'internal']) {
         const items = FIELDS.filter((f) => f.group === group);
         if (!items.length) continue;
         lines.push(`## ${GROUP_LABEL[group] || group}`);

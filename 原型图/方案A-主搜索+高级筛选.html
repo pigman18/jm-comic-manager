@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 A · 主搜索 + 高级筛选</title>
+<style>
+  :root{
+    --bg:#101014; --panel:#1e1e22; --panel2:#24242a; --field:#24242a; --border:#2e2e35;
+    --text:#e0e0e6; --text2:#9b9bb4; --text3:#6a6a7a;
+    --primary:#2563eb; --primary-hi:#3b82f6; --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased}
+  .app{display:flex;min-height:100vh}
+  /* sidebar */
+  .sidebar{width:150px;flex-shrink:0;background:#16161a;border-right:1px solid rgba(46,46,53,.7);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+  .nav{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:6px;font-size:13px;color:#9b9bb4;text-decoration:none}
+  .nav.active{background:rgba(37,99,235,.15);color:#e0e0e6;font-weight:600}
+  .nav .ico{width:20px;text-align:center;font-size:15px}
+  /* main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid rgba(46,46,53,.7);background:rgba(22,22,26,.95);position:sticky;top:0;z-index:5}
+  .topbar h1{font-size:14px;font-weight:600;color:#e8e8f0;margin:0}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:#9b9bb4}
+  .topbar .right span{cursor:pointer}
+  .content{flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+  /* filter panel */
+  .filter{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:10px}
+  .searchbox{flex:1;min-width:260px;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;background:var(--field);border:1px solid var(--border);border-radius:6px;transition:border-color .15s,box-shadow .15s}
+  .searchbox:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+  .searchbox svg{width:15px;height:15px;color:#7a7a8a;flex-shrink:0}
+  .searchbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;font-family:inherit}
+  .searchbox input::placeholder{color:#6a6a7a}
+  .scope{position:relative;flex-shrink:0}
+  .scope select,.sort select{appearance:none;-webkit-appearance:none;height:36px;padding:0 30px 0 12px;background:var(--field);border:1px solid var(--border);border-radius:6px;color:#c4c4d6;font-size:13px;font-family:inherit;outline:0;cursor:pointer}
+  .scope select:focus,.sort select:focus{border-color:var(--primary)}
+  .scope::after,.sort::after{content:'▾';position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:11px;color:#8a8a99;pointer-events:none}
+  .btn{height:36px;padding:0 18px;border-radius:6px;border:1px solid transparent;font-size:13px;font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,color .15s;white-space:nowrap}
+  .btn.primary{background:var(--primary);color:#fff;font-weight:600}
+  .btn.primary:hover{background:var(--primary-hi)}
+  .btn.ghost{background:transparent;border-color:var(--border);color:#b0b0c0}
+  .btn.ghost:hover{border-color:#4a4a55;color:#e0e0e6;background:rgba(255,255,255,.03)}
+  .spacer{flex:1}
+  /* chips */
+  .chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:transparent;color:#9b9bb4;font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s}
+  .chip:hover{color:#e0e0e6;border-color:#4a4a55}
+  .chip.on{color:#60a5fa;background:rgba(37,99,235,.16);border-color:rgba(59,130,246,.6)}
+  .chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+  .adv-toggle{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;background:transparent;color:#8b8be0;font-size:12px;font-family:inherit;cursor:pointer;border-radius:5px}
+  .adv-toggle:hover{background:rgba(139,139,224,.1)}
+  .adv-toggle .arrow{font-size:10px;transition:transform .18s}
+  .adv-toggle.open .arrow{transform:rotate(180deg)}
+  .sort{display:flex;align-items:center;gap:6px;margin-left:auto;position:relative}
+  .sort select{min-width:170px}
+  .dir{width:36px;height:36px;border-radius:6px;border:1px solid var(--border);background:var(--field);color:#c4c4d6;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+  .dir:hover{border-color:var(--primary);color:#fff}
+  .advanced{display:none;gap:12px;flex-wrap:wrap;align-items:flex-end;padding-top:10px;border-top:1px dashed var(--border)}
+  .advanced.show{display:flex}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
+  .field label{font-size:11px;color:#7a7a8a}
+  .field .box{position:relative}
+  .field select{width:100%}
+  .reset{border:0;background:transparent;color:#7a7a8a;font-size:12px;font-family:inherit;cursor:pointer;height:36px}
+  .reset:hover{color:#e0e0e6}
+  /* applied */
+  .applied{display:flex;align-items:center;gap:8px;font-size:12px;color:#7a7a8a;padding:0 4px;flex-wrap:wrap}
+  .applied b{color:#8b8be0;font-weight:600}
+  .applied .tot{margin-left:auto;color:#9b9bb4;font-variant-numeric:tabular-nums}
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .card{background:linear-gradient(180deg,#22222a,#1a1a20);border:1px solid #2e2e35;border-left:4px solid var(--primary);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.2),0 12px 28px rgba(0,0,0,.3);transition:transform .18s,box-shadow .18s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+  .card.t2{border-left-color:#8b5cf6}.card.t3{border-left-color:#10b981}.card.t4{border-left-color:#f59e0b}
+  .cover{aspect-ratio:3/4;background:
+      linear-gradient(135deg,rgba(255,255,255,.03) 25%,transparent 25%),
+      linear-gradient(225deg,rgba(255,255,255,.03) 25%,transparent 25%),
+      #24242a;
+    background-size:18px 18px;position:relative}
+  .cover::after{content:'封面占位';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#41414e;font-size:11px;letter-spacing:1px}
+  .cbody{padding:10px;display:flex;flex-direction:column;gap:5px}
+  .num{font-size:11px;font-weight:700;color:#7a7a8a}
+  .title{font-size:13px;font-weight:700;line-height:1.4;color:#e0e0e6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .author{font-size:13px;color:#9b9bb4;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+  .tag{font-size:11px;line-height:1;padding:5px 8px;border-radius:4px;background:#2a2a30;color:#b0b0c0;border:1px solid #35353d;max-width:100%;white-space:nowrap}
+  .foot{margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:#7a7a8a}
+  .foot .star{margin-left:auto;color:#f59e0b}
+  /* pager */
+  .pager{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0 4px;font-size:12px;color:#9b9bb4}
+  .pager .pg{min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:5px;background:var(--panel);color:#9b9bb4;cursor:pointer}
+  .pager .pg.active{border-color:var(--primary);color:#fff;background:rgba(37,99,235,.2)}
+  .pager .total{color:#7a7a8a;margin-left:6px}
+  @media (max-width:1200px){ .grid{grid-template-columns:repeat(4,1fr)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="nav active"><span class="ico">📂</span>本地管理</a>
+    <a class="nav"><span class="ico">🏠</span>主站首页</a>
+    <a class="nav"><span class="ico">🔍</span>漫画搜索</a>
+    <a class="nav"><span class="ico">🆕</span>最新发布</a>
+    <a class="nav"><span class="ico">🏷️</span>分类排行</a>
+    <a class="nav"><span class="ico">📢</span>推广列表</a>
+    <a class="nav"><span class="ico">📆</span>每日连载</a>
+    <a class="nav"><span class="ico">📅</span>每周必看</a>
+    <a class="nav"><span class="ico">⭐</span>收藏列表</a>
+    <a class="nav"><span class="ico">🕘</span>阅读历史</a>
+    <a class="nav"><span class="ico">💬</span>评论区</a>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>本地管理</h1>
+      <div class="right">
+        <span>⚙ 重建缓存</span><span>☁ local→库</span><span>⤓ 库→local</span>
+        <span>Extra</span><span>和谐模式</span><span>每日签到</span><span>☰ 下载任务</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ===== 搜索区 ===== -->
+      <section class="filter">
+        <div class="row">
+          <div class="searchbox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="kw" placeholder="搜索标题 / 作者 / JM 编码，回车即可" />
+          </div>
+          <div class="scope">
+            <select aria-label="搜索范围">
+              <option>全部</option><option>标题</option><option>作者</option><option>JM 编码</option>
+            </select>
+          </div>
+          <button class="btn primary">搜索</button>
+          <div class="spacer"></div>
+          <button class="btn ghost">＋ 快捷拉取</button>
+        </div>
+
+        <div class="row">
+          <div class="chips">
+            <button class="chip on" data-chip><span class="dot"></span>可读</button>
+            <button class="chip" data-chip><span class="dot"></span>黑名单</button>
+            <button class="chip" data-chip><span class="dot"></span>特别关注</button>
+          </div>
+          <button class="adv-toggle" id="advBtn">高级筛选 <span class="arrow">▾</span></button>
+          <div class="sort">
+            <select aria-label="排序字段">
+              <option>元数据更新时间</option><option>JM 编码</option><option>标题</option>
+              <option>浏览</option><option>点赞</option><option>元数据录入时间</option>
+            </select>
+            <button class="dir" id="dirBtn" title="切换升降序">↓</button>
+          </div>
+        </div>
+
+        <div class="advanced" id="advPanel">
+          <div class="field">
+            <label>标签</label>
+            <div class="box"><select><option>请选择标签</option><option>标签 A</option><option>标签 B</option><option>标签 C</option></select></div>
+          </div>
+          <div class="field">
+            <label>作品</label>
+            <div class="box"><select><option>请选择作品</option><option>作品 A</option><option>作品 B</option></select></div>
+          </div>
+          <div class="field">
+            <label>登场人物</label>
+            <div class="box"><select><option>请选择人物</option><option>角色 A</option><option>角色 B</option></select></div>
+          </div>
+          <div class="field">
+            <label>类型</label>
+            <div class="box"><select><option>全部</option><option>单集</option><option>多集</option></select></div>
+          </div>
+          <button class="reset">清空高级条件</button>
+        </div>
+      </section>
+
+      <div class="applied">
+        <span>当前条件：</span>
+        <b id="condText">可读</b>
+        <span class="dot">·</span>
+        <span>排序：元数据更新时间 ↓</span>
+        <span class="tot">共 192,718 条</span>
+      </div>
+
+      <!-- ===== 结果 ===== -->
+      <div class="grid">
+        <article class="card"><div class="cover"></div><div class="cbody"><div class="num">JM100001</div><div class="title">示例漫画标题一（用于展示两行省略效果）</div><div class="author">示例作者 A</div><div class="tags"><span class="tag">标签 A</span><span class="tag">标签 B</span><span class="tag">中文</span></div><div class="foot"><span>添加 2024/10/10</span><span class="star">☆</span></div></div></article>
+        <article class="card t2"><div class="cover"></div><div class="cbody"><div class="num">JM100002</div><div class="title">示例漫画标题二（用于展示两行省略效果）</div><div class="author">示例作者 B</div><div class="tags"><span class="tag">中文</span><span class="tag">标签 C</span></div><div class="foot"><span>添加 2026/5/31</span><span class="star">☆</span></div></div></article>
+        <article class="card t3"><div class="cover"></div><div class="cbody"><div class="num">JM100003</div><div class="title">示例漫画标题三（用于展示两行省略效果）</div><div class="author">示例作者 C</div><div class="tags"><span class="tag">标签 D</span><span class="tag">标签 E</span><span class="tag">+6</span></div><div class="foot"><span>添加 2025/11/23</span><span class="star">☆</span></div></div></article>
+        <article class="card t4"><div class="cover"></div><div class="cbody"><div class="num">JM100004</div><div class="title">示例漫画标题四（用于展示两行省略效果）</div><div class="author">示例作者 A</div><div class="tags"><span class="tag">标签 A</span><span class="tag">标签 F</span><span class="tag">+5</span></div><div class="foot"><span>添加 2026/6/15</span><span class="star">★</span></div></div></article>
+        <article class="card"><div class="cover"></div><div class="cbody"><div class="num">JM100005</div><div class="title">示例漫画标题五（用于展示两行省略效果）</div><div class="author">示例作者 D</div><div class="tags"><span class="tag">标签 G</span><span class="tag">标签 H</span><span class="tag">+23</span></div><div class="foot"><span>添加 2026/9/23</span><span class="star">★</span></div></div></article>
+        <article class="card t2"><div class="cover"></div><div class="cbody"><div class="num">JM100006</div><div class="title">示例漫画标题六（用于展示两行省略效果）</div><div class="author">示例作者 B</div><div class="tags"><span class="tag">标签 I</span><span class="tag">中文</span></div><div class="foot"><span>添加 2026/4/16</span><span class="star">☆</span></div></div></article>
+        <article class="card t3"><div class="cover"></div><div class="cbody"><div class="num">JM100007</div><div class="title">示例漫画标题七（用于展示两行省略效果）</div><div class="author">示例作者 E</div><div class="tags"><span class="tag">标签 J</span><span class="tag">中文</span></div><div class="foot"><span>添加 2026/7/2</span><span class="star">☆</span></div></div></article>
+        <article class="card t4"><div class="cover"></div><div class="cbody"><div class="num">JM100008</div><div class="title">示例漫画标题八（用于展示两行省略效果）</div><div class="author">示例作者 C</div><div class="tags"><span class="tag">标签 K</span><span class="tag">+9</span></div><div class="foot"><span>添加 2026/8/11</span><span class="star">☆</span></div></div></article>
+        <article class="card"><div class="cover"></div><div class="cbody"><div class="num">JM100009</div><div class="title">示例漫画标题九（用于展示两行省略效果）</div><div class="author">示例作者 F</div><div class="tags"><span class="tag">标签 L</span><span class="tag">中文</span></div><div class="foot"><span>添加 2025/12/6</span><span class="star">☆</span></div></div></article>
+        <article class="card t2"><div class="cover"></div><div class="cbody"><div class="num">JM100010</div><div class="title">示例漫画标题十（用于展示两行省略效果）</div><div class="author">示例作者 D</div><div class="tags"><span class="tag">中文</span><span class="tag">+4</span></div><div class="foot"><span>添加 2026/3/18</span><span class="star">☆</span></div></div></article>
+      </div>
+
+      <div class="pager">
+        <span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">3</span>
+        <span class="pg">4</span><span class="pg">5</span><span class="pg">⋯</span><span class="pg">19272</span><span class="pg">›</span>
+        <span class="total">共 192718 条</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // chips 切换
+  const chips = [...document.querySelectorAll('[data-chip]')];
+  const condText = document.getElementById('condText');
+  function renderCond(){
+    const on = chips.filter(c=>c.classList.contains('on')).map(c=>c.textContent.trim());
+    condText.textContent = on.length ? on.join(' · ') : '无';
+  }
+  chips.forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');renderCond()}));
+  renderCond();
+
+  // 高级筛选展开
+  const advBtn = document.getElementById('advBtn');
+  const advPanel = document.getElementById('advPanel');
+  advBtn.addEventListener('click',()=>{
+    advPanel.classList.toggle('show');
+    advBtn.classList.toggle('open');
+  });
+
+  // 升降序
+  const dirBtn = document.getElementById('dirBtn');
+  dirBtn.addEventListener('click',()=>{ dirBtn.textContent = dirBtn.textContent.trim()==='↓' ? '↑' : '↓'; });
+
+  // 关键词回车提示（原型）
+  document.getElementById('kw').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ e.preventDefault(); document.querySelector('.btn.primary').click(); }
+  });
+  document.querySelector('.btn.primary').addEventListener('click',()=>{
+    const kw = document.getElementById('kw').value.trim();
+    console.log('搜索', kw);
+  });
+</script>
+</body>
+</html>

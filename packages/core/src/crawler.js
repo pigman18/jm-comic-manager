@@ -354,6 +354,7 @@ function createCrawler(manifest, ctx, message, config) {
                         await downloadResume(realUrl, filePath, {
                             proxy: config.proxy,
                             signal,
+                            limitKBps: config.rateLimitKBps,
                             onProgress: ({complete, total}) => {
                                 onStepProgress(complete, total);
                                 finalComplete = complete;

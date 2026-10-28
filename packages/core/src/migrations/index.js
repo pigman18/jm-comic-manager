@@ -98,6 +98,22 @@ const MIGRATIONS = [
             }
         },
     },
+    {
+        version: 4,
+        name: '新增阅读历史表 comic_history（作品维度）',
+        async up(db) {
+            // 阅读历史按「作品」聚合：同一作品重复阅读只刷新 read_time 与 episode_id。
+            // 纯新增表 + 索引，不触碰 comic_meta 任何行数据。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_history (
+                    album_id INTEGER PRIMARY KEY,
+                    episode_id INTEGER NOT NULL,
+                    read_time INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_history_time ON comic_history(read_time DESC)');
+        },
+    },
 ];
 
 /** 读取某列是否存在 */

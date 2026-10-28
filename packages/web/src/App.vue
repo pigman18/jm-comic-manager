@@ -46,6 +46,10 @@
               <span class="jmz-nav-icon">⭐</span>
               <span>收藏列表</span>
             </router-link>
+            <router-link :to="{ name: 'history' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'history' }">
+              <span class="jmz-nav-icon">🕘</span>
+              <span>阅读历史</span>
+            </router-link>
             <router-link :to="{ name: 'forum' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'forum' }">
               <span class="jmz-nav-icon">💬</span>
               <span>评论区</span>
@@ -136,14 +140,14 @@
           </header>
           <main class="jmz-app-main">
             <router-view v-slot="{ Component }">
-              <keep-alive :include="['CatalogPage', 'HomePage', 'SearchPage', 'WeekPage', 'CategoryPage', 'SerialPage', 'PromoteListPage', 'ForumPage', 'LatestPage', 'FavoritesPage']">
+              <keep-alive :include="['CatalogPage', 'HomePage', 'SearchPage', 'WeekPage', 'CategoryPage', 'SerialPage', 'PromoteListPage', 'ForumPage', 'LatestPage', 'FavoritesPage', 'HistoryPage']">
                 <component :is="Component" />
               </keep-alive>
             </router-view>
           </main>
         </div>
         <LoginDialog v-model:show="showLoginDialog" @login-success="onLoginSuccess" />
-        <TasksDialog v-model:show="showTasks" />
+        <TaskManagerDialog v-model:show="showTasks" />
         <BatchDownloadDialog v-model:show="showBatchDownload" :comics="currentPageComics" />
         <SettingsDialog v-model:show="showSettings" @harmony-changed="onHarmonyChanged" />
       </div>
@@ -163,7 +167,7 @@ import { useUserStore } from '@/stores/user'
 import { API } from '@/constants'
 import { getJson, postJson, putJson } from '@/api'
 import type { Comic } from '@/types'
-import TasksDialog from '@/components/TasksDialog.vue'
+import TaskManagerDialog from '@/components/task-manager/TaskManagerDialog.vue'
 import { createHarmonyDataUrl } from '@/utils/harmony'
 import BatchDownloadDialog from '@/components/BatchDownloadDialog.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
@@ -207,6 +211,7 @@ const pageTitle = computed(() => {
     forum: '评论区',
     latest: '最新发布',
     favorites: '收藏列表',
+    history: '阅读历史',
     detail: '漫画详情',
     meta: '漫画元数据',
   }
@@ -263,13 +268,25 @@ function applyHarmony() {
     if (!_harmonyObserver) {
       _harmonyObserver = new MutationObserver(muts => {
         for (const m of muts) {
+          // 弹窗会被 teleport 到 body，图片 src 也可能后置更新，统一按 src 变化处理
+          if (m.type === 'attributes') {
+            const t = m.target
+            if (t instanceof HTMLImageElement && t.matches('.xxx-img')) tryProcessImg(t)
+            continue
+          }
           for (const n of m.addedNodes) {
             if (n instanceof HTMLImageElement && n.matches('.xxx-img')) { tryProcessImg(n); continue }
             if (n instanceof Element) { const imgs = n.querySelectorAll('.xxx-img'); if (imgs.length) processImages(imgs) }
           }
         }
       })
-      _harmonyObserver.observe(document.getElementById('jm-app-root')!, { childList: true, subtree: true })
+      // 监听整个 body：n-modal 等组件会 teleport 到 body，只监听 #jm-app-root 会漏掉弹窗内的封面
+      _harmonyObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['src'],
+      })
     }
   } else {
     if (_harmonyObserver) { _harmonyObserver.disconnect(); _harmonyObserver = null }

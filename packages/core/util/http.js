@@ -376,7 +376,7 @@ function createAbortError() {
 }
 
 async function downloadResume(url, filePath, options = {}) {
-    const { onProgress, proxy, signal, ...axiosOpts } = options;
+    const { onProgress, proxy, signal, limitKBps, ...axiosOpts } = options;
     let resumeSize = 0;
     const tmpPath = filePath + '.tmp';
     touchFileSync(tmpPath);
@@ -414,6 +414,25 @@ async function downloadResume(url, filePath, options = {}) {
     const totalLen = parseInt(resp.headers['content-length'] || '0', 10);
     const totalSize = supportRange ? resumeSize + totalLen : (totalLen || 0);
 
+    // 限速：按 1 秒窗口限流，超额则暂停读取、窗口结束后恢复
+    const limitBps = Math.max(0, Number(limitKBps) || 0) * 1024;
+    let winStart = Date.now();
+    let winBytes = 0;
+    const attachProgress = (getDownloaded) => {
+        resp.data.on('data', (chunk) => {
+            onProgress?.({ complete: getDownloaded(chunk.length), total: totalSize });
+            if (limitBps <= 0) return;
+            const now = Date.now();
+            const elapsed = now - winStart;
+            if (elapsed >= 1000) { winStart = now; winBytes = chunk.length; return; }
+            winBytes += chunk.length;
+            if (winBytes > limitBps) {
+                resp.data.pause();
+                setTimeout(() => { winStart = Date.now(); winBytes = 0; resp.data.resume(); }, 1000 - elapsed).unref?.();
+            }
+        });
+    };
+
     const doPipe = (writer) => {
         resp.data.pipe(writer);
         return new Promise((resolve, reject) => {
@@ -438,13 +457,13 @@ async function downloadResume(url, filePath, options = {}) {
     if (supportRange) {
         const writer = fs.createWriteStream(tmpPath, { flags: 'a' });
         let downloaded = resumeSize;
-        resp.data.on('data', chunk => { downloaded += chunk.length; onProgress?.({ complete: downloaded, total: totalSize }); });
+        attachProgress((len) => (downloaded += len));
         await doPipe(writer);
     } else {
         if (resumeSize > 0) { try { fs.rmSync(tmpPath); } catch {} resumeSize = 0; }
         const writer = fs.createWriteStream(tmpPath);
         let downloaded = 0;
-        resp.data.on('data', chunk => { downloaded += chunk.length; onProgress?.({ complete: downloaded, total: totalSize }); });
+        attachProgress((len) => (downloaded += len));
         await doPipe(writer);
     }
     return filePath;

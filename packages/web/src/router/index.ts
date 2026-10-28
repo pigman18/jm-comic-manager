@@ -15,6 +15,7 @@ export const router = createRouter({
     { path: '/promote-list', name: 'promote-list', component: () => import('@/pages/PromoteListPage.vue') },
     { path: '/latest', name: 'latest', component: () => import('@/pages/LatestPage.vue') },
     { path: '/favorites', name: 'favorites', component: () => import('@/pages/FavoritesPage.vue') },
+    { path: '/history', name: 'history', component: () => import('@/pages/HistoryPage.vue') },
     {
       path: '/detail/:num',
       name: 'detail',
@@ -46,6 +47,7 @@ router.afterEach((to) => {
   else if (to.name === 'promote-list') document.title = '推广列表'
   else if (to.name === 'latest') document.title = '最新发布'
   else if (to.name === 'favorites') document.title = '收藏列表'
+  else if (to.name === 'history') document.title = '阅读历史'
   else if (to.name === 'detail') document.title = `JM${to.params.num}`
   else if (to.name === 'meta') document.title = `JM${to.params.num} 元数据`
   else document.title = 'JM'

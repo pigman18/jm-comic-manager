@@ -64,4 +64,15 @@ export interface TaskItem {
   episodeNumber?: number
   addedDate: number
   completedDate?: number
+  /** 自动重试：当前第几次 / 最多几次 */
+  retryCount?: number
+  retryMax?: number
+}
+
+/** 下载状态定义（由后端 WebSocket init 下发） */
+export interface StatusDef {
+  status: string
+  label: string
+  icon: string
+  color: string
 }

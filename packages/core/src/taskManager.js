@@ -41,17 +41,6 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
     let tasks = [];
     let serverRef = null;
 
-    const _taskbar = (() => {
-        try {
-            const { loadEmbedded } = require('taskbar-progress/embed/loader.js');
-            return loadEmbedded();
-        } catch { return null }
-    })();
-
-    function setProgress(value) { try { _taskbar?.setProgress(value) } catch {} }
-    function setIndeterminate() { try { _taskbar?.setIndeterminate() } catch {} }
-    function setError() { try { _taskbar?.setError() } catch {} }
-
     function setServer(server) { serverRef = server; }
 
     function broadcast(msg) {
@@ -153,23 +142,20 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
                     name: task.name,
                 },
             });
-            updateTaskbarProgress();
         }
     };
 
     let runningCount = 0;
-    const MAX_CONCURRENT = 5;
     const _lastProgress = {};
     const abortControllers = new Map();
 
-    function updateTaskbarProgress() {
-      const downloading = tasks.filter(t => t.status === 'downloading');
-      if (downloading.length === 0) { setProgress(-1); return; }
-      const withProgress = downloading.filter(t => t.progress > 0 && t.totalSize > 0);
-      if (withProgress.length > 0) {
-        const avg = withProgress.reduce((s, t) => s + t.progress, 0) / withProgress.length;
-        setProgress(Math.min(1, avg));
-      } else { setIndeterminate(); }
+    /** 同时下载数（可在设置页调整，运行时读取） */
+    function maxConcurrent() {
+        return Math.min(20, Math.max(1, Number(config.maxConcurrentDownloads) || 5));
+    }
+
+    function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     function _updateSpeed(task, complete) {
@@ -217,7 +203,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
     }
 
     function processQueue() {
-        while (runningCount < MAX_CONCURRENT) {
+        while (runningCount < maxConcurrent()) {
             const task = tasks.find(t => t.status === 'waiting');
             if (!task) break;
             runningCount++;
@@ -233,7 +219,6 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         task.status = 'downloading';
         saveTasks();
         broadcast({ type: 'started', id: task.id, task: { status: 'downloading', stepStatus: stepStatusLabel(task.step, task.stepState, stepLabels, task.payload) } });
-        updateTaskbarProgress();
 
         // 有 withMeta 时用元信息补充标签，无 displayTitle 时再补 name / cover
         if (task.withMeta) {
@@ -292,43 +277,80 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
     }
 
     async function startDownload(task, signal = null) {
-        try {
-            const result = await crawler.comic.downloadArchive(task.number, task.withMeta, signal);
-            task.status = 'completed';
-            task.progress = 1;
-            task.completedDate = Date.now();
-            if (result) {
-                task.downloadedSize = Number(result.complete) || task.totalSize || 0;
-                task.totalSize = Number(result.total) || task.totalSize || 0;
-            }
-            saveTasks();
-            broadcast({ type: 'completed', id: task.id });
-            updateTaskbarProgress();
-            let appIcon =  (manifest.icon && 'Microsoft.Windows.Shell.RunDialog' === manifest.appId) ? saveB64Image(manifest.icon, 'icon.ico') : null;
-            let comicIcon = null;
-            if (task.coverBase64) {
-                if (config.harmony) {
-                    comicIcon = null;
-                } else {
-                    comicIcon = saveB64Image(task.coverBase64, task.id + '.png');
+        // 失败自动重试：整体失败后按指数退避重试（下载引擎内部已有 5 次快速重试，
+        // 这里是更粗粒度的"任务级"重试，用于跨较长时间的瞬时故障）
+        const maxRetries = Math.min(10, Math.max(0, Number(config.maxRetries) || 0));
+        const baseDelay = Math.max(500, Number(config.retryBackoffMs) || 3000);
+        let attempt = 0;
+
+        while (true) {
+            try {
+                const result = await crawler.comic.downloadArchive(task.number, task.withMeta, signal);
+                task.status = 'completed';
+                task.progress = 1;
+                task.completedDate = Date.now();
+                task.retryCount = 0;
+                if (result) {
+                    task.downloadedSize = Number(result.complete) || task.totalSize || 0;
+                    task.totalSize = Number(result.total) || task.totalSize || 0;
                 }
+                saveTasks();
+                broadcast({ type: 'completed', id: task.id });
+                let appIcon = (manifest.icon && 'Microsoft.Windows.Shell.RunDialog' === manifest.appId) ? saveB64Image(manifest.icon, 'icon.ico') : null;
+                let comicIcon = null;
+                if (task.coverBase64) {
+                    if (config.harmony) {
+                        comicIcon = null;
+                    } else {
+                        comicIcon = saveB64Image(task.coverBase64, task.id + '.png');
+                    }
+                }
+                if (config.toast) {
+                    await toast({
+                        appID: manifest.appId,
+                        title: '\u2705 \u4E0B\u8F7D\u5B8C\u6210',
+                        message: config.harmony ? `JM${task.number}` : (task.name || `JM${task.number}`),
+                        icon: appIcon,
+                        headerImg: comicIcon,
+                    });
+                }
+                return;
+            } catch (e) {
+                // 被暂停/删除/取消：不再重试
+                if (task.status === 'paused' || task.status === 'removed' || signal?.aborted) return;
+
+                // 资源不存在（404：无效链接 / 未兑换 / 元数据不存在）重试无意义，直接失败
+                const notFound = Number(e?.status) === 404;
+
+                if (!notFound && attempt < maxRetries) {
+                    attempt += 1;
+                    task.status = 'downloading';
+                    task.error = null;
+                    task.retryCount = attempt;
+                    task.retryMax = maxRetries;
+                    saveTasks();
+                    broadcast({
+                        type: 'progress',
+                        id: task.id,
+                        task: {
+                            status: 'downloading',
+                            retryCount: attempt,
+                            retryMax: maxRetries,
+                            stepStatus: { label: `重试中 ${attempt}/${maxRetries}`, icon: 'RefreshOutline', color: '#f59e0b' },
+                        },
+                    });
+                    await sleep(baseDelay * Math.pow(2, attempt - 1));
+                    if (task.status !== 'downloading' || signal?.aborted) return;
+                    continue;
+                }
+
+                task.status = 'error';
+                task.error = e.message || String(e);
+                task.retryCount = 0;
+                saveTasks();
+                broadcast({ type: 'error', id: task.id, error: task.error });
+                return;
             }
-            if (config.toast) {
-                await toast({
-                    appID: manifest.appId,
-                    title: '\u2705 \u4E0B\u8F7D\u5B8C\u6210',
-                    message: config.harmony ? `JM${task.number}` : (task.name || `JM${task.number}`),
-                    icon: appIcon,
-                    headerImg: comicIcon,
-                });
-            }
-        } catch (e) {
-            if (task.status === 'paused' || task.status === 'removed') return;
-            task.status = 'error';
-            task.error = e.message || String(e);
-            saveTasks();
-            broadcast({ type: 'error', id: task.id, error: task.error });
-            updateTaskbarProgress();
         }
     }
 
@@ -347,9 +369,9 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
             const zipPath = path.join(comicDir, `${task.number}.zip`);
             try { if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath); } catch (_) {}
         }
-        saveTasks();
+        // 同步落盘：删除与「重试退避中的任务」存在竞态，防抖写入可能把它又写回去
+        flushTasks();
         broadcast({ type: 'removed', id });
-        updateTaskbarProgress();
     }
 
     function startTask(id) {
@@ -361,6 +383,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         task.speed = 0;
         task.downloadedSize = 0;
         task.totalSize = 0;
+        task.retryCount = 0;
         task.step = null;
         task.stepState = null;
         task.payload = null;
@@ -381,7 +404,6 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         }
         saveTasks();
         broadcast({ type: 'paused', id });
-        updateTaskbarProgress();
     }
 
     function markTaskError(number, message) {
@@ -391,7 +413,6 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         task.error = message;
         saveTasks();
         broadcast({ type: 'error', id: task.id, error: message });
-        updateTaskbarProgress();
         return true;
     }
 
