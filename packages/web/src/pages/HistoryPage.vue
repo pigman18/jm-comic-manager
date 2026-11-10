@@ -256,16 +256,16 @@ onActivated(() => {
 .jmz-history-title {
   font-size: 14px;
   font-weight: 600;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 .jmz-history-count {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-variant-numeric: tabular-nums;
 }
 .jmz-history-clear {
   margin-left: auto;
-  color: #9b9bb4 !important;
+  color: var(--jmz-text-2) !important;
 }
 
 .jmz-history-main {
@@ -284,7 +284,7 @@ onActivated(() => {
   justify-content: center;
   background: none;
   border: none;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   cursor: pointer;
   padding: 2px;
   border-radius: 4px;
@@ -292,7 +292,7 @@ onActivated(() => {
 }
 .jmz-history-del-btn:hover {
   color: #f87171;
-  background: rgba(46, 46, 53, 0.5);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .jmz-history-continue-btn {
@@ -317,9 +317,9 @@ onActivated(() => {
   border-color: rgba(16, 185, 129, 0.8);
 }
 .jmz-history-continue-btn:disabled {
-  border-color: rgba(46, 46, 53, 0.8);
-  background: rgba(46, 46, 53, 0.25);
-  color: #6a6a7a;
+  border-color: var(--jmz-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--jmz-text-3);
   cursor: not-allowed;
 }
 </style>

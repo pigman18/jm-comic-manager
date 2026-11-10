@@ -54,6 +54,9 @@ module.exports = function registerSettingsRoutes(app, ctx) {
                 if (f.type === 'password') {
                     values[f.key] = '';
                     values[`${f.key}__hasValue`] = !!(v && String(v).length);
+                } else if (f.type === 'string[]') {
+                    // 数组型字段始终返回数组，前端 n-dynamic-tags 拿到 null 会退化成空数组
+                    values[f.key] = Array.isArray(v) ? v : [];
                 } else {
                     values[f.key] = v == null ? null : v;
                 }

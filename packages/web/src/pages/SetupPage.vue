@@ -113,7 +113,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 0%, #1c1c26 0%, #121216 60%);
+  background: #0e0f11;
   padding: 24px;
   box-sizing: border-box;
   overflow-y: auto;
@@ -121,9 +121,9 @@ onMounted(load)
 .jmz-setup-card {
   width: 100%;
   max-width: 560px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-radius: 12px;
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
+  border-radius: 8px;
   padding: 28px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
@@ -134,13 +134,13 @@ onMounted(load)
 .jmz-setup-title {
   font-size: 22px;
   font-weight: 800;
-  color: #e8e8f0;
+  color: var(--jmz-text);
   margin: 0 0 6px;
   letter-spacing: -0.02em;
 }
 .jmz-setup-sub {
   font-size: 13px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   margin: 0;
 }
 .jmz-setup-loading {

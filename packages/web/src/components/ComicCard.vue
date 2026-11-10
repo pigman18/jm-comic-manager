@@ -27,13 +27,15 @@
         @load="onCoverLoad?.()"
         @error="onCoverErr?.($event)"
       />
-      <CardDownloadBtn :comic="comic" />
-      <CardReadBtn :comic="comic" />
+      <div class="jmz-card-ops">
+        <CardDownloadBtn :comic="comic" />
+        <CardReadBtn :comic="comic" />
+      </div>
     </div>
     <div class="jmz-card-body">
       <div class="jmz-card-num">JM{{ comic.id }}</div>
       <h2 class="jmz-card-title xxx-text" role="link" tabindex="0" @click.stop="metaOpen?.(comic.id)" @keyup.enter.stop="metaOpen?.(comic.id)">{{ comic.name }}</h2>
-      <div v-if="comic.author?.length" class="jmz-card-author"><template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link" role="link" tabindex="0" @click.stop="filterByAuthor?.(a, $event)" @keyup.enter.stop="filterByAuthor?.(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template></div>
+      <div v-if="comic.author?.length" class="jmz-card-author"><template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click.stop="filterByAuthor?.(a, $event)" @keyup.enter.stop="filterByAuthor?.(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template></div>
       <div v-else class="jmz-card-author jmz-card-author--muted">作者未知</div>
       <div class="jmz-card-tags" aria-label="标签">
         <span v-for="t in (comic.tags || []).slice(0, 5)" :key="t" class="jmz-chip xxx-text">{{ t }}</span>
@@ -42,7 +44,7 @@
       </div>
       <div class="jmz-card-foot">
         <slot name="footer">
-          <span v-if="kindLabel" class="jmz-card-kind">{{ kindLabel }}</span>
+          <span v-if="kindLabel" class="jmz-card-kind xxx-text">{{ kindLabel }}</span>
           <span v-if="comic.total_views" class="jmz-card-pages">{{ comic.total_views }}次</span>
           <span v-if="comic.likes" class="jmz-card-pages">{{ comic.likes }}❤</span>
           <span v-if="dateLabel" class="jmz-card-date">{{ dateLabel }}</span>
@@ -102,25 +104,21 @@ const dateLabel = computed(() => {
   max-width: none;
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
+  border-radius: var(--jmz-radius);
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
   overflow: hidden;
   cursor: pointer;
   outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
 .jmz-card:hover,
 .jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
+  background: var(--jmz-panel-2);
+  border-color: var(--jmz-border-hi);
+  transform: translateY(-2px);
+  box-shadow: var(--jmz-shadow-2);
 }
 .jmz-card--fetching {
   opacity: 0.6;
@@ -132,7 +130,31 @@ const dateLabel = computed(() => {
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
+  border-bottom: 1px solid var(--jmz-border);
+}
+
+/* 封面操作按钮：hover 时淡入，避免常驻遮挡画面 */
+.jmz-card-ops {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.jmz-card:hover .jmz-card-ops,
+.jmz-card:focus-within .jmz-card-ops {
+  opacity: 1;
+}
+.jmz-card-ops > * {
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .jmz-card-ops {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .jmz-cover-spinner {
@@ -150,24 +172,24 @@ const dateLabel = computed(() => {
   left: 8px;
   z-index: 2;
   padding: 3px 9px;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 10px;
   font-weight: 700;
   line-height: 1.4;
-  background: rgba(37, 99, 235, 0.85);
+  background: var(--jmz-accent);
   color: #fff;
   pointer-events: none;
 }
 .jmz-card-ribbon--new {
-  background: rgba(80, 80, 90, 0.75);
-  color: #b0b0c0;
+  background: rgba(18, 20, 26, 0.78);
+  color: var(--jmz-text-2);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 .jmz-card-ribbon--read {
   left: auto;
   right: 8px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: var(--jmz-ok);
+  color: #04231a;
 }
 
 .jmz-card-fetching-mask {
@@ -177,7 +199,7 @@ const dateLabel = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 16, 20, 0.7);
+  background: rgba(10, 11, 14, 0.72);
 }
 
 .jmz-card-cover {
@@ -192,27 +214,29 @@ const dateLabel = computed(() => {
 }
 
 .jmz-card-body {
-  padding: 10px;
+  padding: 11px 12px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   flex: 1;
   min-width: 0;
 }
 
 .jmz-card-num {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
 .jmz-card-title {
   font-size: 13px;
-  font-weight: 700;
-  color: #e0e0e6;
+  font-weight: 650;
+  color: var(--jmz-text);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.42;
+  min-height: 2.84em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -220,8 +244,8 @@ const dateLabel = computed(() => {
 }
 
 .jmz-card-author {
-  font-size: 13px;
-  color: #9b9bb4;
+  font-size: 11.5px;
+  color: var(--jmz-accent-soft);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -229,7 +253,8 @@ const dateLabel = computed(() => {
   text-overflow: ellipsis;
 }
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
+  font-weight: 500;
 }
 .jmz-author-link { color: inherit; }
 .jmz-author-sep { color: inherit; text-decoration: none; white-space: pre; }
@@ -238,21 +263,23 @@ const dateLabel = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .jmz-card-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 11px;
-  color: #7a7a8a;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
+  font-size: 10px;
+  color: var(--jmz-text-3);
   align-items: center;
 }
 
 .jmz-card-kind {
-  color: #8b8be0;
+  color: var(--jmz-accent-soft);
   font-weight: 600;
 }
 

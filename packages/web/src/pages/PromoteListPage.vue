@@ -6,7 +6,7 @@
           <button
             v-for="s in sections"
             :key="s.id"
-            class="jmz-serial-day-btn"
+            class="jmz-serial-day-btn xxx-text"
             :class="{ 'jmz-serial-day-btn--active': s.id === activeId }"
             :disabled="loading"
             @click="onSectionClick(s.id)"
@@ -271,7 +271,7 @@ loadSections()
 .jmz-cat-bar-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
+  background: #4f7cff;
   background-size: 200% 100%;
   animation: jmz-cat-bar-slide 1s linear infinite;
 }
@@ -282,7 +282,7 @@ loadSections()
 .jmz-cat-bar-indicator {
   margin-top: 10px;
   font-size: 12px;
-  color: #3b82f6;
+  color: #7d9bff;
   font-weight: 600;
 }
 .jmz-serial-days {
@@ -295,7 +295,7 @@ loadSections()
   border-radius: 6px;
   border: 1px solid rgba(46, 46, 53, 0.7);
   background: transparent;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.15s;
@@ -335,7 +335,7 @@ loadSections()
 
 .jmz-section-loading {
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   padding: 6px 0;
 }
 </style>

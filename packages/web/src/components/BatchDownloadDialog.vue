@@ -9,7 +9,7 @@
         <div v-for="c in comics" :key="c.id" class="jm-bd-row">
           <n-checkbox v-model:checked="selected[c.id]" />
           <span class="jm-bd-num">JM{{ c.id }}</span>
-          <span class="jm-bd-title">{{ c.name || '未知标题' }}</span>
+          <span class="jm-bd-title xxx-text">{{ c.name || '未知标题' }}</span>
           <span v-if="c.canRead" class="jm-bd-tag jm-bd-tag--read">可读</span>
           <span v-else-if="c.inStore" class="jm-bd-tag jm-bd-tag--store">已收录</span>
         </div>
@@ -100,11 +100,11 @@ async function startDownload() {
   align-items: center;
   gap: 10px;
   padding: 8px 0 12px;
-  border-bottom: 1px solid #2e2e35;
+  border-bottom: 1px solid var(--jmz-border);
 }
 .jm-bd-count {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   margin-left: auto;
 }
 .jm-bd-body {
@@ -119,14 +119,14 @@ async function startDownload() {
   gap: 8px;
   padding: 6px 0;
   font-size: 13px;
-  border-bottom: 1px solid #2a2a30;
+  border-bottom: 1px solid var(--jmz-border);
 }
 .jm-bd-row:last-child {
   border-bottom: none;
 }
 .jm-bd-num {
   font-weight: 700;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -151,7 +151,7 @@ async function startDownload() {
 }
 .jm-bd-tag--store {
   background: rgba(37, 99, 235, 0.2);
-  color: #3b82f6;
+  color: #7d9bff;
 }
 .jm-bd-progress {
   padding: 24px 0;

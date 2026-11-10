@@ -6,7 +6,6 @@
     :style="{ maxWidth: '620px', width: '92%' }"
     title="设置"
     :bordered="false"
-    :segmented="false"
   >
     <div v-if="loading" class="jmz-settings-loading">
       <n-spin size="medium" />
@@ -123,7 +122,7 @@ async function handleSave() {
 .jmz-settings-extra {
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid #2e2e35;
+  border-top: 1px solid var(--jmz-border);
 }
 .jmz-settings-row {
   display: flex;

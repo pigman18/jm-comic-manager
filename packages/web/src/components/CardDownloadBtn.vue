@@ -20,7 +20,7 @@
       <div class="jmz-dl-head">
         <img :src="dlInfo.cover" class="jmz-dl-cover xxx-img" width="80" height="106" alt="" />
         <div class="jmz-dl-meta">
-          <div class="jmz-dl-title">JM{{ dlInfo.id }} {{ dlInfo.name }}</div>
+          <div class="jmz-dl-title">JM{{ dlInfo.id }} <span class="xxx-text">{{ dlInfo.name }}</span></div>
         </div>
       </div>
       <div class="jmt-ep-list">
@@ -31,7 +31,7 @@
         <div v-for="ep in filteredSeries" :key="ep.id" class="jmt-ep-row">
           <n-checkbox v-model:checked="dlChecked[ep.id]" />
           <span class="jmt-ep-num">JM{{ ep.id }}</span>
-          <span class="jmt-ep-title">{{ ep.name }}</span>
+          <span class="jmt-ep-title xxx-text">{{ ep.name }}</span>
           <span v-if="ep.done" style="margin-left:auto;flex-shrink:0"><n-tag type="success" size="small">已完成</n-tag></span>
         </div>
       </div>
@@ -148,9 +148,9 @@ async function doAddDownload() {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: none;
-  background: rgba(0, 0, 0, 0.55);
-  color: #c4c4d6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 11, 14, 0.66);
+  color: var(--jmz-text-2);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -158,7 +158,8 @@ async function doAddDownload() {
   transition: background 0.15s, color 0.15s;
 }
 .jmz-card-dl-btn:hover {
-  background: rgba(59, 130, 246, 0.85);
+  background: var(--jmz-accent);
+  border-color: transparent;
   color: #fff;
 }
 .jmz-card-dl-btn:disabled {
@@ -166,8 +167,8 @@ async function doAddDownload() {
   cursor: not-allowed;
 }
 .jmz-card-dl-btn:disabled:hover {
-  background: rgba(0, 0, 0, 0.55);
-  color: #c4c4d6;
+  background: rgba(10, 11, 14, 0.66);
+  color: var(--jmz-text-2);
 }
 
 .jmz-dl-head {
@@ -192,14 +193,14 @@ async function doAddDownload() {
 .jmz-dl-title {
   font-size: 16px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 
 .jmt-ep-list {
   margin-top: 10px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   max-height: 180px;
   overflow-y: auto;
 }
@@ -208,8 +209,8 @@ async function doAddDownload() {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-bottom: 1px solid #2e2e35;
-  background: #1a1a20;
+  border-bottom: 1px solid var(--jmz-border);
+  background: var(--jmz-panel-2);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -224,7 +225,7 @@ async function doAddDownload() {
   gap: 8px;
   padding: 5px 10px;
   font-size: 13px;
-  border-bottom: 1px solid #2a2a30;
+  border-bottom: 1px solid var(--jmz-border);
   overflow: hidden;
 }
 .jmt-ep-row:last-child {
@@ -232,7 +233,7 @@ async function doAddDownload() {
 }
 .jmt-ep-num {
   font-weight: 700;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-variant-numeric: tabular-nums;
 }
 .jmt-ep-title {

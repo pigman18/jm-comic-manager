@@ -261,6 +261,6 @@ defineExpose({ getValues: () => {
 }
 .jmz-cfg-hint {
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 </style>

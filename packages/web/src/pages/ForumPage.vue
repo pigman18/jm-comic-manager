@@ -62,12 +62,12 @@
           <img :src="avatarUrl(c.photo)" alt="" class="jmz-forum-avatar" />
           <div class="jmz-forum-body">
             <div class="jmz-forum-top">
-              <span class="jmz-forum-user">{{ c.nickname || c.username }}</span>
+              <span class="jmz-forum-user xxx-text">{{ c.nickname || c.username }}</span>
               <n-tag v-if="c.spoiler === '1'" size="tiny" type="warning" bordered>含剧透</n-tag>
               <span class="jmz-forum-time">{{ c.addtime }}</span>
             </div>
-            <div v-if="c.expinfo?.level_name" class="jmz-forum-level">{{ c.expinfo.level_name }}</div>
-            <div class="jmz-forum-content" v-html="c.content"></div>
+            <div v-if="c.expinfo?.level_name" class="jmz-forum-level xxx-text">{{ c.expinfo.level_name }}</div>
+            <div class="jmz-forum-content" v-html="harmonyEnabled ? '**' : c.content"></div>
             <div class="jmz-forum-actions">
               <span class="jmz-forum-action-btn" role="button" tabindex="0" @click="startReply(c)" @keyup.enter="startReply(c)">回复</span>
               <span class="jmz-forum-likes">👍 {{ c.likes || 0 }}</span>
@@ -75,7 +75,7 @@
             </div>
             <div v-if="replyingTo === c.CID" class="jmt-cmt-reply-box">
               <div class="jmt-cmt-reply-indicator">
-                <span class="jmt-cmt-reply-label">回复 @{{ c.nickname || c.username }}</span>
+                <span class="jmt-cmt-reply-label">回复 @<span class="xxx-text">{{ c.nickname || c.username }}</span></span>
               </div>
               <div class="jmt-cmt-reply-input-wrap">
                 <n-input v-model:value="replyText" type="textarea"
@@ -141,6 +141,7 @@ const currentPage = ref(1)
 const total = ref(0)
 
 const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
+const harmonyEnabled = inject<Ref<boolean>>('harmonyEnabled', ref(false))
 const emptyComics = ref<Comic[]>([])
 watch(list, () => { currentPageComics.value = emptyComics.value }, { immediate: true })
 
@@ -383,7 +384,7 @@ function avatarUrl(photo: string) {
   border-radius: 6px;
   border: 1px solid rgba(46, 46, 53, 0.7);
   background: transparent;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.15s;
@@ -412,9 +413,9 @@ function avatarUrl(photo: string) {
   display: flex;
   gap: 10px;
   padding: 12px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   border-radius: 8px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   margin-bottom: 10px;
 }
 
@@ -423,7 +424,7 @@ function avatarUrl(photo: string) {
   height: 36px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 
 .jmz-forum-body {
@@ -444,13 +445,13 @@ function avatarUrl(photo: string) {
 .jmz-forum-user {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 
 .jmz-forum-time {
   margin-left: auto;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 
 .jmz-forum-level {
@@ -473,22 +474,22 @@ function avatarUrl(photo: string) {
 
 .jmz-forum-likes {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 
 .jmz-forum-action-btn {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   cursor: pointer;
   user-select: none;
 }
 .jmz-forum-action-btn:hover {
-  color: #3b82f6;
+  color: #7d9bff;
 }
 
 .jmz-forum-aid {
   font-size: 12px;
-  color: #3b82f6;
+  color: #7d9bff;
   cursor: pointer;
   font-weight: 600;
   margin-left: auto;
@@ -522,7 +523,7 @@ function avatarUrl(photo: string) {
 }
 .jmt-cmt-reply-indicator {
   font-size: 12px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
 }
 .jmt-cmt-reply-label {
   font-weight: 600;
@@ -549,8 +550,8 @@ function avatarUrl(photo: string) {
   overflow-y: auto;
   width: 260px;
   padding: 6px;
-  background: #1e1e22;
-  border: 1px solid #2e2e35;
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
 }
 .jmt-cmt-emoji-item {
@@ -563,6 +564,6 @@ function avatarUrl(photo: string) {
   object-fit: contain;
 }
 .jmt-cmt-emoji-item:hover {
-  background: #2e2e35;
+  background: var(--jmz-border);
 }
 </style>

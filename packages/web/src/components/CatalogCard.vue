@@ -25,15 +25,17 @@
         @error="onCoverErr?.($event)"
       />
       <span v-if="comic.canRead" class="jmz-card-ribbon">可读</span>
-      <CardMetaBtn :comic="comic" />
-      <CardBanBtn :comic="comic" :on-toggle="onBanToggle" />
-      <CardDownloadBtn :comic="comic" />
-      <CardReadBtn :comic="comic" :fetch-remote="fetchRemote" />
+      <div class="jmz-card-ops">
+        <CardMetaBtn :comic="comic" />
+        <CardBanBtn :comic="comic" :on-toggle="onBanToggle" />
+        <CardDownloadBtn :comic="comic" />
+        <CardReadBtn :comic="comic" :fetch-remote="fetchRemote" />
+      </div>
     </div>
     <div class="jmz-card-body">
       <div class="jmz-card-num">JM{{ comic.id }}</div>
       <h2 class="jmz-card-title xxx-text" role="link" tabindex="0" @click.stop="metaOpen?.(comic.id)" @keyup.enter.stop="metaOpen?.(comic.id)">{{ comic.name }}</h2>
-      <div v-if="comic.author?.length" class="jmz-card-author"><template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link" role="link" tabindex="0" @click.stop="filterByAuthor?.(a, $event)" @keyup.enter.stop="filterByAuthor?.(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template></div>
+      <div v-if="comic.author?.length" class="jmz-card-author"><template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click.stop="filterByAuthor?.(a, $event)" @keyup.enter.stop="filterByAuthor?.(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template></div>
       <div v-else class="jmz-card-author jmz-card-author--muted">作者未知</div>
       <div class="jmz-card-tags" aria-label="标签">
         <slot name="tags" />
@@ -43,7 +45,7 @@
       </div>
       <div class="jmz-card-foot">
         <slot name="footer">
-          <span class="jmz-card-kind">{{ comic.displayKindLabel }}</span>
+          <span class="jmz-card-kind xxx-text">{{ comic.displayKindLabel }}</span>
           <span v-if="comic.total_views" class="jmz-card-pages">
             <n-icon :component="EyeOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.total_views }}
           </span>
@@ -95,33 +97,53 @@ async function toggleStar() {
   max-width: none;
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
+  border-radius: var(--jmz-radius);
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
   overflow: hidden;
   cursor: pointer;
   outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease,
+    box-shadow 0.16s ease;
 }
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
 .jmz-card:hover,
 .jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
+  background: var(--jmz-panel-2);
+  border-color: var(--jmz-border-hi);
+  transform: translateY(-2px);
+  box-shadow: var(--jmz-shadow-2);
 }
 
 .jmz-card-cover-wrap {
   position: relative;
   aspect-ratio: 3 / 4;
-  background: linear-gradient(160deg, #2a2a30 0%, #1a1a20 55%, #1c1c3a 100%);
+  background: var(--jmz-panel-2);
+  border-bottom: 1px solid var(--jmz-border);
   flex-shrink: 0;
   overflow: hidden;
+}
+
+/* 封面操作按钮：hover 时淡入 */
+.jmz-card-ops {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.jmz-card:hover .jmz-card-ops,
+.jmz-card:focus-within .jmz-card-ops {
+  opacity: 1;
+}
+.jmz-card-ops > * {
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .jmz-card-ops {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .jmz-cover-spinner {
   position: absolute;
@@ -131,8 +153,8 @@ async function toggleStar() {
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: rgba(16, 16, 20, 0.72);
-  color: #6b9fff;
+  background: rgba(10, 11, 14, 0.72);
+  color: var(--jmz-accent-soft);
 }
 .jmz-card-cover {
   width: 100%;
@@ -154,11 +176,10 @@ async function toggleStar() {
   z-index: 4;
   font-size: 11px;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--jmz-ok);
+  color: #04231a;
   pointer-events: none;
 }
 
@@ -166,31 +187,32 @@ async function toggleStar() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px 12px;
-  gap: 6px;
+  padding: 11px 12px 12px;
+  gap: 5px;
   min-height: 0;
 }
 .jmz-card-num {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #7a7a8a;
-  letter-spacing: 0.02em;
+  color: var(--jmz-text-3);
+  letter-spacing: 0.04em;
 }
 .jmz-card-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.35;
-  color: #e0e0e6;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.42;
+  min-height: 2.84em;
+  color: var(--jmz-text);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .jmz-card-author {
-  font-size: 13px;
-  color: #9b9bb4;
+  font-size: 11.5px;
+  color: var(--jmz-accent-soft);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -198,7 +220,7 @@ async function toggleStar() {
   text-overflow: ellipsis;
 }
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
   font-weight: 500;
 }
 .jmz-author-link { color: inherit; }
@@ -206,38 +228,38 @@ async function toggleStar() {
 .jmz-card-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  min-height: 24px;
+  gap: 4px;
+  min-height: 20px;
   align-content: flex-start;
 }
 .jmz-card-dates {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 11px;
-  color: #7a7a8a;
+  font-size: 10px;
+  color: var(--jmz-text-3);
   min-height: 2.2em;
 }
 .jmz-date b {
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 700;
 }
 .jmz-date--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-card-foot {
   margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #2e2e35 !important;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.045);
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  color: #7a7a8a;
+  font-size: 10px;
+  color: var(--jmz-text-3);
 }
 .jmz-card-kind {
-  font-weight: 700;
-  color: #9b9bb4;
+  font-weight: 600;
+  color: var(--jmz-accent-soft);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -247,6 +269,6 @@ async function toggleStar() {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 </style>

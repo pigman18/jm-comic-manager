@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 B · 玻璃薄荷</title>
+<style>
+  :root{
+    --bg:#06100e;
+    --panel:rgba(255,255,255,.042);
+    --panel-solid:#0d1a17;
+    --line:rgba(255,255,255,.085);
+    --line-hi:rgba(255,255,255,.16);
+    --t1:#e8f5f1; --t2:#8fa8a2; --t3:#5d7570;
+    --acc:#2ee6a8; --acc2:#22d3ee;
+    --r-s:8px; --r:14px; --r-l:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--t1);
+    font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased; font-size:13px; overflow:hidden;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(720px 420px at 12% -6%, rgba(46,230,168,.16), transparent 65%),
+      radial-gradient(680px 460px at 88% 104%, rgba(34,211,238,.12), transparent 62%),
+      radial-gradient(900px 600px at 50% 40%, rgba(46,230,168,.04), transparent 70%);
+  }
+  svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  .proto-bar{
+    position:fixed;left:0;right:0;top:0;height:38px;z-index:200;
+    display:flex;align-items:center;gap:6px;padding:0 14px;
+    background:rgba(4,10,9,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(12px);
+  }
+  .proto-bar .lab{font-size:11px;color:var(--t3);margin-right:8px;letter-spacing:.06em}
+  .proto-bar button{font:inherit;font-size:12px;height:24px;padding:0 12px;border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--t2);cursor:pointer}
+  .proto-bar button.on{background:rgba(46,230,168,.14);border-color:rgba(46,230,168,.55);color:#9ff5d8}
+  .proto-bar .sp{flex:1}
+  .proto-bar .name{font-size:11px;color:var(--t3)}
+
+  .app{display:flex;height:100vh;padding-top:38px;position:relative;z-index:1}
+
+  /* 侧栏 */
+  .side{width:200px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--line);background:rgba(6,16,14,.5);backdrop-filter:blur(16px)}
+  .brand{height:54px;display:flex;align-items:center;gap:9px;padding:0 16px}
+  .brand .logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,#2ee6a8,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#04130f}
+  .brand .nm{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .brand .ver{font-size:10px;color:var(--t3);margin-left:auto}
+
+  .nav{flex:1;overflow-y:auto;padding:6px 10px;display:flex;flex-direction:column;gap:3px}
+  .nav .grp{font-size:10px;color:var(--t3);letter-spacing:.12em;padding:14px 10px 5px;font-weight:600}
+  .nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 11px;border-radius:10px;color:var(--t2);text-decoration:none;font-size:13px;position:relative;transition:.15s}
+  .nav a:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+  .nav a.on{background:linear-gradient(90deg,rgba(46,230,168,.16),rgba(46,230,168,.03));color:#c9fbe9;font-weight:600}
+  .nav a.on svg.i{color:var(--acc)}
+  .nav a.on::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 10px rgba(46,230,168,.8)}
+
+  .user{padding:12px;margin:6px 10px 12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid var(--line)}
+  .user .row{display:flex;align-items:center;gap:9px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,#2ee6a8,#22d3ee);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#04130f;flex-shrink:0}
+  .user .nm{font-size:12px;font-weight:650}
+  .user .lv{font-size:10px;color:var(--acc);font-weight:600;margin-top:1px}
+  .exp{height:3px;background:rgba(255,255,255,.1);border-radius:999px;margin-top:9px;overflow:hidden}
+  .exp i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#2ee6a8,#22d3ee);border-radius:999px;box-shadow:0 0 8px rgba(46,230,168,.7)}
+  .user .foot{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--t3)}
+  .user .foot b{color:#f5c451;font-weight:800}
+  .logout{width:100%;margin-top:10px;height:28px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--t2);font:inherit;font-size:11px;cursor:pointer}
+  .logout:hover{background:rgba(255,255,255,.06);color:var(--t1)}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .top{height:54px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(6,16,14,.42);backdrop-filter:blur(14px)}
+  .top h1{font-size:15px;font-weight:700;margin:0}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:3px}
+  .tbtn{height:28px;padding:0 10px;border:0;background:transparent;color:var(--t2);font:inherit;font-size:12px;cursor:pointer;border-radius:9px;display:flex;align-items:center;gap:6px}
+  .tbtn:hover{background:rgba(255,255,255,.07);color:var(--t1)}
+  .tbtn.hot{color:var(--acc)}
+  .sync{display:flex;gap:2px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:3px}
+  .sync button{height:26px;padding:0 10px;background:transparent;border:0;color:var(--t2);font:inherit;font-size:11px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:5px}
+  .sync button:hover{background:rgba(255,255,255,.07);color:var(--t1)}
+  .ver-tag{font-size:10px;color:var(--t3);padding-left:10px;border-left:1px solid var(--line);margin-left:4px}
+
+  .content{flex:1;overflow-y:auto;padding:16px 18px 28px}
+
+  /* 筛选 */
+  .fpanel{border-radius:var(--r-l);border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);padding:13px 15px;margin-bottom:12px}
+  .frow{display:flex;align-items:center;gap:8px}
+  .field{height:36px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:1;min-width:0;color:var(--t3)}
+  .field .ph{font-size:12px;color:var(--t3)}
+  .seg{display:flex;height:36px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px;flex-shrink:0}
+  .seg span{display:flex;align-items:center;padding:0 12px;border-radius:9px;font-size:12px;color:var(--t2);cursor:pointer}
+  .seg span.on{background:linear-gradient(140deg,rgba(46,230,168,.9),rgba(34,211,238,.85));color:#04130f;font-weight:700}
+  .btn{height:36px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--t2);font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+  .btn:hover{background:rgba(255,255,255,.08);color:var(--t1)}
+  .btn.pri{background:linear-gradient(140deg,#2ee6a8,#22d3ee);border-color:transparent;color:#04130f;font-weight:700;box-shadow:0 6px 18px rgba(46,230,168,.28)}
+  .btn.pri:hover{filter:brightness(1.06)}
+
+  .frow2{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .addf{height:28px;padding:0 11px;border-radius:9px;border:1px dashed rgba(46,230,168,.4);background:rgba(46,230,168,.06);color:#8fe9c9;font:inherit;font-size:11px;cursor:pointer;flex-shrink:0}
+  .addf:hover{background:rgba(46,230,168,.12)}
+  .chips{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 4px 0 10px;border-radius:999px;background:rgba(46,230,168,.12);border:1px solid rgba(46,230,168,.32);color:#9ff5d8;font-size:11px;white-space:nowrap}
+  .chip b{font-weight:600;color:#5fb99b}
+  .chip i{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#5fb99b;font-style:normal;font-size:12px}
+  .chip i:hover{background:rgba(0,0,0,.25);color:#fff}
+  .chip.gray{background:rgba(255,255,255,.06);border-color:var(--line);color:var(--t2)}
+  .chip.gray b{color:var(--t3)}
+  .chip.gray i{color:var(--t3)}
+  .sortsel{height:28px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--t2);font:inherit;font-size:11px;display:flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0}
+  .sortdir{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+  .summary{display:flex;align-items:center;gap:12px;padding:0 2px 13px;font-size:11px;color:var(--t3)}
+  .summary b{color:var(--acc);font-weight:700}
+  .summary .clr{margin-left:auto;color:var(--t3);cursor:pointer;font-size:11px;border:0;background:none;font-family:inherit}
+  .summary .clr:hover{color:var(--acc)}
+
+  /* 卡片 */
+  .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  @media(max-width:1500px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .card{border-radius:var(--r-l);background:rgba(255,255,255,.038);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:.2s;display:flex;flex-direction:column;backdrop-filter:blur(8px)}
+  .card:hover{background:rgba(255,255,255,.075);border-color:rgba(46,230,168,.4);box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 0 1px rgba(46,230,168,.12) inset}
+  .cover{position:relative;aspect-ratio:3/4;overflow:hidden;background:repeating-linear-gradient(135deg,#0d1a17 0 12px,#11211d 12px 24px)}
+  .cover .tint{position:absolute;inset:0;background:linear-gradient(165deg,rgba(46,230,168,.18),transparent 55%),linear-gradient(0deg,rgba(4,10,9,.6),transparent 45%)}
+  .cover::after{content:'封面';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.1);padding:5px 9px;border-radius:999px;pointer-events:none}
+  .badge{position:absolute;top:9px;left:9px;height:20px;padding:0 8px;border-radius:999px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;backdrop-filter:blur(8px)}
+  .badge.ok{background:rgba(46,230,168,.92);color:#04130f}
+  .badge.no{background:rgba(6,16,14,.75);color:var(--t2);border:1px solid rgba(255,255,255,.12)}
+  .badge.read{left:auto;right:9px;background:rgba(34,211,238,.9);color:#04130f}
+  .hoverbar{position:absolute;left:9px;right:9px;bottom:9px;z-index:3;display:flex;gap:6px;opacity:0;transform:translateY(8px);transition:.18s}
+  .card:hover .hoverbar{opacity:1;transform:none}
+  .hoverbar b{flex:1;height:28px;border-radius:9px;background:rgba(6,16,14,.72);border:1px solid rgba(255,255,255,.18);color:#e8f5f1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:500;backdrop-filter:blur(10px)}
+  .hoverbar b:hover{background:rgba(46,230,168,.9);border-color:transparent;color:#04130f}
+
+  .body{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .num{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.05em;font-variant-numeric:tabular-nums}
+  .ttl{font-size:13.5px;font-weight:650;line-height:1.42;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.84em}
+  .auth{font-size:11px;color:var(--acc);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .auth.mut{color:var(--t3);font-weight:500}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:1px}
+  .tag{font-size:10px;line-height:1;padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--t2);white-space:nowrap}
+  .tag.more{color:var(--acc);background:rgba(46,230,168,.12)}
+  .foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:7px;font-size:10px;color:var(--t3);border-top:1px solid rgba(255,255,255,.06)}
+  .foot .kind{color:var(--acc);font-weight:600}
+  .foot .st{margin-left:auto;color:#f5c451;font-size:12px}
+
+  .pager{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 0 4px}
+  .pages{display:flex;gap:5px}
+  .pages span{min-width:30px;height:30px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--t2);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+  .pages span.on{background:linear-gradient(140deg,#2ee6a8,#22d3ee);border-color:transparent;color:#04130f;font-weight:700}
+  .pages span.dots{border-color:transparent;background:none;cursor:default}
+  .pinfo{font-size:11px;color:var(--t3)}
+
+  /* 详情 */
+  .hero{border-radius:var(--r-l);border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);padding:20px;display:flex;align-items:flex-start;gap:22px;margin-bottom:14px;position:relative;overflow:hidden}
+  .hero::after{content:'';position:absolute;inset:0;background:radial-gradient(500px 220px at 6% 0%,rgba(46,230,168,.16),transparent 70%);pointer-events:none}
+  .hero .cv{width:158px;height:210px;border-radius:var(--r);flex-shrink:0;background:repeating-linear-gradient(135deg,#0d1a17 0 12px,#12231f 12px 24px);border:1px solid var(--line);position:relative}
+  .hero .cv::after{content:'封面';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:.3em;color:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.1);padding:5px 9px;border-radius:5px}
+  .hero .info{flex:1;min-width:0;position:relative}
+  .hero h2{font-size:21px;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+  .hero .meta-line{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:8px;margin-bottom:13px}
+  .hero .meta-line .pill{padding:3px 9px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--acc);font-weight:700}
+  .kv{display:flex;gap:10px;margin-bottom:9px;font-size:12px;align-items:flex-start}
+  .kv .k{color:var(--t3);flex-shrink:0;width:58px;text-align:left;padding-top:3px;font-size:11px}
+  .kv .v{flex:1;display:flex;flex-wrap:wrap;gap:5px}
+  .desc{font-size:12px;line-height:1.8;color:var(--t2);margin:11px 0 0;padding:11px 13px;background:rgba(255,255,255,.035);border-radius:11px}
+  .aside{width:196px;flex-shrink:0;align-self:stretch;border-left:1px solid var(--line);padding-left:20px}
+  .aside h3{font-size:10px;letter-spacing:.12em;color:var(--t3);margin:0 0 11px;font-weight:600}
+  .aside dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;font-size:11px}
+  .aside dt{color:var(--t3)}
+  .aside dd{margin:0;color:var(--t2);text-align:right;font-variant-numeric:tabular-nums}
+
+  .block{border-radius:var(--r-l);border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);padding:15px 17px}
+  .block-h{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+  .block-h h3{font-size:13px;margin:0;font-weight:700}
+  .block-h .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .cbx{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t2)}
+  .cbx i{width:15px;height:15px;border-radius:5px;border:1px solid var(--line-hi);display:flex;align-items:center;justify-content:center;font-size:9px;color:#04130f}
+  .cbx i.on{background:var(--acc);border-color:var(--acc)}
+  .rows{display:flex;flex-direction:column;gap:7px}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,.032);font-size:12px;border:1px solid transparent}
+  .row:hover{background:rgba(255,255,255,.06);border-color:var(--line)}
+  .row .no{font-weight:700;color:var(--t3);font-variant-numeric:tabular-nums;width:86px;flex-shrink:0;font-size:11px;white-space:nowrap}
+  .row .ep{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .act{flex-shrink:0;display:flex;align-items:center;gap:8px}
+  .mini{height:26px;padding:0 12px;border-radius:9px;font:inherit;font-size:11px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--t2)}
+  .mini.pri{background:rgba(46,230,168,.16);border-color:rgba(46,230,168,.45);color:var(--acc);font-weight:700}
+  .mini.ok{background:rgba(46,230,168,.9);border-color:transparent;color:#04130f;font-weight:700}
+  .track{width:100px;height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  .track i{display:block;height:100%;background:linear-gradient(90deg,#2ee6a8,#22d3ee);border-radius:999px;box-shadow:0 0 8px rgba(46,230,168,.6)}
+  .pct{font-size:10px;color:var(--t3);width:34px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* 抽屉 */
+  .drawer-wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+  .drawer{width:520px;flex-shrink:0;border-radius:var(--r-l) 0 0 var(--r-l);background:rgba(10,24,21,.92);backdrop-filter:blur(20px);border:1px solid var(--line);border-right:0;box-shadow:-24px 0 60px rgba(0,0,0,.55);display:flex;flex-direction:column;height:720px}
+  .d-h{height:58px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line)}
+  .d-h h4{margin:0;font-size:14px;font-weight:700}
+  .d-h .x{margin-left:auto;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--t3);cursor:pointer}
+  .d-h .x:hover{background:rgba(255,255,255,.07);color:var(--t1)}
+  .d-b{flex:1;overflow:hidden;padding:16px 18px}
+  .d-f{height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:0 18px;border-top:1px solid var(--line)}
+
+  .md-hero{display:flex;gap:15px;margin-bottom:14px}
+  .md-hero .cv{width:104px;height:138px;border-radius:12px;background:repeating-linear-gradient(135deg,#0d1a17 0 11px,#12231f 11px 22px);border:1px solid var(--line);flex-shrink:0}
+  .md-tabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:11px;padding:3px;margin-bottom:13px}
+  .md-tabs span{flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:12px;color:var(--t2);cursor:pointer}
+  .md-tabs span.on{background:rgba(46,230,168,.16);color:var(--acc);font-weight:700}
+  .ep-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .ep-head .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .ep-row{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:9px;font-size:12px}
+  .ep-row:hover{background:rgba(255,255,255,.045)}
+  .ep-row .no{width:80px;color:var(--t3);font-weight:700;font-size:10px;flex-shrink:0;white-space:nowrap}
+  .ep-row .ep{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill-tag{font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;white-space:nowrap}
+  .pill-tag.done{background:rgba(46,230,168,.16);color:var(--acc)}
+  .pill-tag.read{background:rgba(255,255,255,.07);color:var(--t2)}
+  .pill-tag.info{background:rgba(34,211,238,.16);color:#67e8f9}
+
+  /* 任务抽屉 */
+  .tm-chips{display:flex;gap:7px;padding:10px 18px;border-bottom:1px solid var(--line);overflow:hidden}
+  .tm-chip{height:27px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--t2);font:inherit;font-size:11px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+  .tm-chip.on{background:rgba(46,230,168,.16);border-color:rgba(46,230,168,.45);color:var(--acc);font-weight:700}
+  .tm-chip b{font-size:10px;color:var(--t3)}
+  .tm-chip.on b{color:var(--acc)}
+  .iconbtn{width:30px;height:30px;border-radius:9px;border:0;background:rgba(255,255,255,.05);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .iconbtn:hover{background:rgba(255,255,255,.1);color:var(--t1)}
+  .iconbtn.suc{color:var(--acc)}.iconbtn.warn{color:#f5c451}.iconbtn.err{color:#f87171}
+  .tbl{font-size:11px;padding:0 4px}
+  .tbl .th,.tbl .tr{display:grid;grid-template-columns:24px 1fr 86px 118px;align-items:center;gap:9px;padding:0 12px}
+  .tbl .th{height:30px;color:var(--t3);font-size:10px;letter-spacing:.05em;border-bottom:1px solid var(--line)}
+  .tbl .tr{height:48px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .tbl .tr:hover{background:rgba(255,255,255,.035)}
+  .tbl .nm{display:flex;align-items:center;gap:9px;min-width:0}
+  .tbl .thb{width:28px;height:28px;border-radius:7px;background:repeating-linear-gradient(135deg,#0d1a17 0 7px,#12231f 7px 14px);flex-shrink:0}
+  .tbl .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 居中确认弹窗 */
+  .modal{border-radius:var(--r-l);background:rgba(10,24,21,.96);backdrop-filter:blur(20px);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+  .modal .d-h{height:52px}
+  .modal .d-b{padding:16px 18px}
+  .modal .d-f{height:54px}
+  .lab{font-size:11px;color:var(--t2);margin-bottom:6px;display:block}
+  .inp{height:36px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--t3);font-size:12px}
+  .inp.focus{border-color:rgba(46,230,168,.6);box-shadow:0 0 0 3px rgba(46,230,168,.13);color:var(--t1)}
+  .sw{width:38px;height:21px;border-radius:999px;background:linear-gradient(140deg,#2ee6a8,#22d3ee);position:relative;flex-shrink:0}
+  .sw::after{content:'';position:absolute;top:2.5px;right:2.5px;width:16px;height:16px;border-radius:50%;background:#04130f}
+  .sw.off{background:rgba(255,255,255,.14)}
+  .sw.off::after{right:auto;left:2.5px;background:#8fa8a2}
+  .col2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+  .bd-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+  .bd-row .no{font-weight:700;color:var(--t3);font-size:11px;width:74px;flex-shrink:0;white-space:nowrap}
+  .bd-row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--t2)}
+
+  /* 封面占位标记（原型专用，实际为图片） */
+  .md-hero .cv{position:relative}
+  .md-hero .cv::after{content:'封面';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.1);padding:4px 7px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<svg style="display:none">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.4"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2l7 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.7 5.6 6 .9-4.4 4.3 1.1 6.1L12 17.6 6.6 20.5l1.1-6.1L3.3 10l6-.9z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4.5 19h15"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></symbol>
+  <symbol id="i-cal2" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="m8 13 2.5 2.5L16 10"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 8h12v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M18 10h2a2 2 0 0 1 0 4h-2"/></symbol>
+</svg>
+
+<div class="proto-bar">
+  <span class="lab">方案 B · 玻璃薄荷</span>
+  <button class="on" data-v="list">列表页</button>
+  <button data-v="detail">详情页</button>
+  <button data-v="dialogs">抽屉 / 弹窗</button>
+  <span class="sp"></span>
+  <span class="name">玻璃拟态 + 薄荷渐变 · 圆角 14/18 · 弹窗改抽屉</span>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">JM</div><div class="nm">漫画管理器</div><div class="ver">v2.4</div></div>
+    <nav class="nav">
+      <div class="grp">本地</div>
+      <a class="on"><svg class="i"><use href="#i-folder"/></svg>本地管理</a>
+      <a><svg class="i"><use href="#i-star"/></svg>收藏列表</a>
+      <a><svg class="i"><use href="#i-clock"/></svg>阅读历史</a>
+      <div class="grp">主站</div>
+      <a><svg class="i"><use href="#i-home"/></svg>主站首页</a>
+      <a><svg class="i"><use href="#i-search"/></svg>漫画搜索</a>
+      <a><svg class="i"><use href="#i-new"/></svg>最新发布</a>
+      <a><svg class="i"><use href="#i-tag"/></svg>分类排行</a>
+      <a><svg class="i"><use href="#i-mega"/></svg>推广列表</a>
+      <a><svg class="i"><use href="#i-cal"/></svg>每日连载</a>
+      <a><svg class="i"><use href="#i-cal2"/></svg>每周必看</a>
+      <a><svg class="i"><use href="#i-chat"/></svg>评论区</a>
+    </nav>
+    <div class="user">
+      <div class="row">
+        <div class="avatar">P</div>
+        <div><div class="nm">pigman</div><div class="lv">Lv.12 · 资深读者</div></div>
+      </div>
+      <div class="exp"><i></i></div>
+      <div class="foot"><span>6,240 / 10,000</span><span><b>J</b> 1,280</span></div>
+      <button class="logout">登出</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h1>本地管理</h1>
+      <div class="sync">
+        <button><svg class="i" style="width:13px;height:13px"><use href="#i-refresh"/></svg>重建缓存</button>
+        <button><svg class="i" style="width:13px;height:13px"><use href="#i-dl"/></svg>local→库</button>
+        <button><svg class="i" style="width:13px;height:13px"><use href="#i-dl"/></svg>库→local</button>
+      </div>
+      <div class="right">
+        <button class="tbtn"><svg class="i"><use href="#i-dl"/></svg>下载全部</button>
+        <button class="tbtn hot"><svg class="i"><use href="#i-eye"/></svg>和谐模式</button>
+        <button class="tbtn"><svg class="i"><use href="#i-cal2"/></svg>签到</button>
+        <button class="tbtn"><svg class="i"><use href="#i-list"/></svg>任务<span style="font-size:10px;font-weight:800;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--acc);color:#04130f;display:inline-flex;align-items:center;justify-content:center">3</span></button>
+        <span class="ver-tag">v2.4.1</span>
+      </div>
+    </header>
+
+    <div class="content" id="view-list">
+      <section class="fpanel">
+        <div class="frow">
+          <div class="field"><svg class="i" style="color:var(--t3)"><use href="#i-search"/></svg><span class="ph">搜索标题 / 作者 / 编码…</span></div>
+          <div class="seg"><span class="on">标题</span><span>作者</span><span>编码</span></div>
+          <button class="btn pri">搜索</button>
+          <button class="btn"><svg class="i" style="width:13px;height:13px"><use href="#i-plus"/></svg>快捷拉取</button>
+        </div>
+        <div class="frow2">
+          <button class="addf">＋ 添加筛选</button>
+          <div class="chips">
+            <span class="chip"><b>标签</b> 巨乳<i>×</i></span>
+            <span class="chip"><b>标签</b> 中文<i>×</i></span>
+            <span class="chip gray"><b>作者</b> 山田<i>×</i></span>
+            <span class="chip gray"><b>编码</b> &gt; 400000<i>×</i></span>
+          </div>
+          <div class="sortsel">排序：更新时间 ↓</div>
+          <div class="sortdir"><svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></div>
+        </div>
+      </section>
+
+      <div class="summary"><span>共 <b>1,284</b> 条</span><span>· 已用 <b>4</b> 个条件</span><span>· 排序 更新时间 ↓</span><button class="clr">清空全部条件</button></div>
+
+      <div class="grid">
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge ok">已收录</span><span class="badge read">可读</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,488</div><h3 class="ttl">夏日记忆里的那场雨，和你一起走过的坡道</h3><div class="auth">山田 あき</div>
+            <div class="tags"><span class="tag">校园</span><span class="tag">恋爱</span><span class="tag">中文</span><span class="tag more">+3</span></div>
+            <div class="foot"><span class="kind">同人志</span><span>12.8万</span><span>3.2k</span><span class="st">★</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge no">未收录</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,489</div><h3 class="ttl">深夜便利店的常客小姐</h3><div class="auth">ねこ田</div>
+            <div class="tags"><span class="tag">日常</span><span class="tag">治愈</span><span class="tag">全彩</span></div>
+            <div class="foot"><span class="kind">单行本</span><span>8.4万</span><span>1.9k</span><span class="st">☆</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge ok">已收录</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,490</div><h3 class="ttl">关于我在异世界开咖啡厅这件事</h3><div class="auth">三上 ミナ</div>
+            <div class="tags"><span class="tag">奇幻</span><span class="tag">搞笑</span><span class="tag more">+5</span></div>
+            <div class="foot"><span class="kind">连载</span><span>21.6万</span><span>5.7k</span><span class="st">★</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge ok">已收录</span><span class="badge read">可读</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,491</div><h3 class="ttl">被炉里的猫与冬天的我们</h3><div class="auth">冬野 しおり</div>
+            <div class="tags"><span class="tag">治愈</span><span class="tag">日常</span></div>
+            <div class="foot"><span class="kind">短篇集</span><span>6.1万</span><span>1.2k</span><span class="st">☆</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge no">未收录</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,492</div><h3 class="ttl">海边的旧书店与一封没寄出的信</h3><div class="auth mut">作者未知</div>
+            <div class="tags"><span class="tag">文艺</span><span class="tag">全彩</span></div>
+            <div class="foot"><span class="kind">同人志</span><span>3.8万</span><span>820</span><span class="st">☆</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge ok">已收录</span><span class="badge read">可读</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,493</div><h3 class="ttl">月见坂的魔法少女们</h3><div class="auth">月島 かな</div>
+            <div class="tags"><span class="tag">魔法</span><span class="tag">百合</span><span class="tag more">+2</span></div>
+            <div class="foot"><span class="kind">连载</span><span>15.2万</span><span>4.1k</span><span class="st">★</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge ok">已收录</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,494</div><h3 class="ttl">午后的天台与两支冰淇淋</h3><div class="auth">はるか</div>
+            <div class="tags"><span class="tag">校园</span><span class="tag">纯爱</span></div>
+            <div class="foot"><span class="kind">同人志</span><span>9.9万</span><span>2.3k</span><span class="st">☆</span></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="cover"><div class="tint"></div><span class="badge no">未收录</span>
+            <div class="hoverbar"><b><svg class="i" style="width:14px;height:14px"><use href="#i-eye"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-dl"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-refresh"/></svg></b><b><svg class="i" style="width:14px;height:14px"><use href="#i-star"/></svg></b></div>
+          </div>
+          <div class="body"><div class="num">JM 501,495</div><h3 class="ttl">深夜电台的第七位听众</h3><div class="auth">夜羽 みお</div>
+            <div class="tags"><span class="tag">悬疑</span><span class="tag">全彩</span><span class="tag more">+1</span></div>
+            <div class="foot"><span class="kind">单行本</span><span>4.4万</span><span>960</span><span class="st">☆</span></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="pager">
+        <div class="pages"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span class="dots">…</span><span>129</span><span>›</span></div>
+        <div class="pinfo">共 1,284 条 · 每页 10 条</div>
+      </div>
+    </div>
+
+    <div class="content" id="view-detail" style="display:none">
+      <section class="hero">
+        <div class="cv"></div>
+        <div class="info">
+          <h2>夏日记忆里的那场雨，和你一起走过的坡道</h2>
+          <div class="meta-line"><span class="pill">JM 501488</span><span>同人志</span><span>·</span><span>3 天前更新</span></div>
+          <div class="kv"><span class="k">作者</span><div class="v"><span class="tag">山田 あき</span></div></div>
+          <div class="kv"><span class="k">作品</span><div class="v"><span class="tag">夏日系列</span><span class="tag">坡道物语</span></div></div>
+          <div class="kv"><span class="k">登场人物</span><div class="v"><span class="tag">绫</span><span class="tag">悠</span><span class="tag more">+2</span></div></div>
+          <div class="kv"><span class="k">分类标签</span><div class="v"><span class="tag">校园</span><span class="tag">恋爱</span><span class="tag">中文</span><span class="tag more">+3</span></div></div>
+          <p class="desc">那年夏天，我们在放学后的坡道上躲雨。她说，如果雨一直不停就好了。三年后我回到这座城市，坡道还在，便利店的灯还亮着，只有那场雨再也没有下过。</p>
+        </div>
+        <aside class="aside">
+          <h3>漫画属性</h3>
+          <dl><dt>页数</dt><dd>42</dd><dt>大小</dt><dd>86.4 MB</dd><dt>语言</dt><dd>中文</dd><dt>收录</dt><dd>2026-11-07</dd><dt>浏览</dt><dd>128,442</dd><dt>点赞</dt><dd>3,204</dd><dt>收藏</dt><dd>1,882</dd></dl>
+        </aside>
+      </section>
+      <section class="block">
+        <div class="block-h"><h3>ZIP / 阅读</h3><div class="right"><span class="cbx"><i class="on">✓</i>附带作品信息</span><button class="btn pri" style="height:30px;font-size:11px">全部下载</button></div></div>
+        <div class="rows">
+          <div class="row"><span class="no">JM501488-01</span><span class="ep">第 1 话 · 雨开始的午后</span><div class="act"><button class="mini ok">阅读</button></div></div>
+          <div class="row"><span class="no">JM501488-02</span><span class="ep">第 2 话 · 便利店的关东煮</span><div class="act"><button class="mini ok">阅读</button></div></div>
+          <div class="row"><span class="no">JM501488-03</span><span class="ep">第 3 话 · 没寄出的信</span><div class="act"><div class="track"><i style="width:64%"></i></div><span class="pct">64%</span></div></div>
+          <div class="row"><span class="no">JM501488-04</span><span class="ep">第 4 话 · 坡道的尽头</span><div class="act"><span class="pill-tag info">排队中</span></div></div>
+          <div class="row"><span class="no">JM501488-05</span><span class="ep">第 5 话 · 三年后的夏天</span><div class="act"><button class="mini pri">下载</button></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="content" id="view-dialogs" style="display:none">
+      <div class="drawer-wrap">
+        <!-- 元数据抽屉 -->
+        <div class="drawer">
+          <div class="d-h"><h4>漫画元数据</h4><span class="pill-tag info">云端</span><span class="x"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></span></div>
+          <div class="d-b">
+            <div class="md-hero">
+              <div class="cv"></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px">
+                <div style="font-size:10px;color:var(--t3);letter-spacing:.05em">JM 501488 · 同人志</div>
+                <div style="font-size:15px;font-weight:700;line-height:1.4">夏日记忆里的那场雨，和你一起走过的坡道</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px"><span class="tag">校园</span><span class="tag">恋爱</span><span class="tag">中文</span><span class="tag more">+3</span></div>
+                <div style="font-size:10px;color:var(--t3);margin-top:auto">更新 2026-11-07 · 👁 128,442 · ♥ 3,204</div>
+              </div>
+            </div>
+            <div class="md-tabs"><span class="on">章节列表</span><span>漫画评论 (28)</span></div>
+            <div class="ep-head">
+              <span class="cbx"><i class="on">✓</i>可读</span>
+              <div class="inp" style="height:28px;width:150px;font-size:11px"><span style="color:var(--t3)">筛选章节</span></div>
+              <div class="right"><span class="cbx"><i class="on">✓</i>附带作品信息</span><button class="mini pri">全部下载</button></div>
+            </div>
+            <div style="max-height:330px;overflow:hidden">
+              <div class="ep-row"><span class="no">JM501488-01</span><span class="ep">第 1 话 · 雨开始的午后</span><span class="pill-tag read">已读</span><button class="mini ok">阅读</button></div>
+              <div class="ep-row"><span class="no">JM501488-02</span><span class="ep">第 2 话 · 便利店的关东煮</span><button class="mini ok">阅读</button></div>
+              <div class="ep-row"><span class="no">JM501488-03</span><span class="ep">第 3 话 · 没寄出的信</span><div class="track" style="width:80px"><i style="width:64%"></i></div><span class="pct">64%</span></div>
+              <div class="ep-row"><span class="no">JM501488-04</span><span class="ep">第 4 话 · 坡道的尽头</span><span class="pill-tag info">排队中</span></div>
+              <div class="ep-row"><span class="no">JM501488-05</span><span class="ep">第 5 话 · 三年后的夏天</span><button class="mini pri">下载</button></div>
+              <div class="ep-row"><span class="no">JM501488-06</span><span class="ep">第 6 话 · 番外</span><button class="mini pri">下载</button></div>
+            </div>
+          </div>
+          <div class="d-f"><button class="btn">关闭</button></div>
+        </div>
+
+        <!-- 任务抽屉 -->
+        <div class="drawer" style="width:560px">
+          <div class="d-h">
+            <h4>下载任务</h4>
+            <button class="iconbtn"><svg class="i"><use href="#i-plus"/></svg></button>
+            <button class="iconbtn suc"><svg class="i"><use href="#i-play"/></svg></button>
+            <button class="iconbtn warn"><svg class="i"><use href="#i-pause"/></svg></button>
+            <button class="iconbtn err"><svg class="i"><use href="#i-trash"/></svg></button>
+            <span class="x"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></span>
+          </div>
+          <div style="display:flex;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line)">
+            <div class="inp" style="height:28px;width:110px;font-size:11px">全部标签</div>
+            <div class="inp" style="height:28px;flex:1;font-size:11px"><svg class="i" style="width:12px;height:12px;color:var(--t3)"><use href="#i-search"/></svg><span style="color:var(--t3)">搜索名称 / 编码</span></div>
+          </div>
+          <div class="tm-chips">
+            <button class="tm-chip on">全部<b>24</b></button>
+            <button class="tm-chip">下载中<b>3</b></button>
+            <button class="tm-chip">等待<b>8</b></button>
+            <button class="tm-chip">暂停<b>2</b></button>
+            <button class="tm-chip">失败<b>1</b></button>
+            <button class="tm-chip">完成<b>10</b></button>
+          </div>
+          <div class="d-b" style="padding:8px 14px">
+            <div class="tbl">
+              <div class="th"><span></span><span>名称</span><span>状态</span><span>进度 / 速度</span></div>
+              <div class="tr"><span class="cbx"><i class="on">✓</i></span><span class="nm"><span class="thb"></span><span>夏日记忆里的那场雨</span></span><span><span class="pill-tag info">下载中</span></span><span style="display:flex;align-items:center;gap:6px"><div class="track" style="width:60px"><i style="width:64%"></i></div><span class="pct">64%</span></span></div>
+              <div class="tr"><span class="cbx"><i></i></span><span class="nm"><span class="thb"></span><span>深夜便利店的常客小姐</span></span><span><span class="pill-tag done">已完成</span></span><span style="color:var(--t3)">86.4 MB</span></div>
+              <div class="tr"><span class="cbx"><i></i></span><span class="nm"><span class="thb"></span><span>关于我在异世界开咖啡厅</span></span><span><span class="pill-tag read">等待中</span></span><span style="color:var(--t3)">0%</span></div>
+              <div class="tr"><span class="cbx"><i></i></span><span class="nm"><span class="thb"></span><span>月见坂的魔法少女们</span></span><span><span style="font-size:10px;font-weight:700;color:#f87171">失败</span></span><span style="color:var(--t3)">连接超时</span></div>
+              <div class="tr"><span class="cbx"><i></i></span><span class="nm"><span class="thb"></span><span>春假最后一天的告白练习</span></span><span><span class="pill-tag done">已完成</span></span><span style="color:var(--t3)">42.1 MB</span></div>
+            </div>
+          </div>
+          <div class="d-f" style="justify-content:space-between;font-size:10px;color:var(--t3)"><span>下载中 3 · 等待 8 · 完成 10</span><span style="color:var(--acc)">已选中 2 项</span></div>
+        </div>
+
+        <!-- 右侧居中弹窗列 -->
+        <div class="col2">
+          <div class="modal">
+            <div class="d-h"><h4>批量下载</h4><span class="x"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></span></div>
+            <div class="d-b">
+              <div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+                <span class="cbx"><i class="on">✓</i>全选</span><span style="margin-left:auto;font-size:11px;color:var(--t3)">已选 8 / 10</span>
+              </div>
+              <div class="bd-row"><span class="cbx"><i class="on">✓</i></span><span class="no">JM501488</span><span class="t">夏日记忆里的那场雨</span><span class="pill-tag done">可读</span></div>
+              <div class="bd-row"><span class="cbx"><i class="on">✓</i></span><span class="no">JM501489</span><span class="t">深夜便利店的常客小姐</span><span class="pill-tag info">已收录</span></div>
+              <div class="bd-row" style="border-bottom:0"><span class="cbx"><i></i></span><span class="no">JM501490</span><span class="t">关于我在异世界开咖啡厅</span></div>
+            </div>
+            <div class="d-f"><button class="btn">取消</button><button class="btn pri">开始下载</button></div>
+          </div>
+
+          <div class="modal">
+            <div class="d-h"><h4>设置</h4><span class="x"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></span></div>
+            <div class="d-b">
+              <div style="display:flex;gap:3px;background:rgba(255,255,255,.04);border-radius:11px;padding:3px;margin-bottom:14px">
+                <span style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:11px;background:rgba(46,230,168,.16);color:var(--acc);font-weight:700">基本</span>
+                <span style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:11px;color:var(--t2)">网络</span>
+                <span style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:11px;color:var(--t2)">高级</span>
+                <span style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:11px;color:var(--t2)">下载</span>
+              </div>
+              <label class="lab">下载目录</label>
+              <div style="display:flex;gap:8px;margin-bottom:12px"><div class="inp" style="flex:1">D:\Comic\JM</div><button class="btn" style="height:36px;font-size:11px">浏览</button></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line)">
+                <span style="font-size:12px;color:var(--t2)">和谐模式</span><div class="sw"></div>
+              </div>
+            </div>
+            <div class="d-f"><button class="btn">取消</button><button class="btn pri">保存</button></div>
+          </div>
+
+          <div class="modal">
+            <div class="d-h"><h4>登录 JM 账户</h4><span class="x"><svg class="i" style="width:16px;height:16px"><use href="#i-x"/></svg></span></div>
+            <div class="d-b">
+              <label class="lab">用户名</label><div class="inp focus" style="margin-bottom:12px">pigman</div>
+              <label class="lab">密码</label><div class="inp" style="margin-bottom:12px">••••••••</div>
+              <div style="font-size:11px;color:#f87171;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.24);border-radius:10px;padding:8px 10px">用户名或密码错误</div>
+            </div>
+            <div class="d-f" style="justify-content:stretch"><button class="btn pri" style="flex:1">登录</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bar = document.querySelector('.proto-bar');
+  function showView(v) {
+    if (!['list','detail','dialogs'].includes(v)) v = 'list';
+    bar.querySelectorAll('button[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+    ['list','detail','dialogs'].forEach(k => { document.getElementById('view-'+k).style.display = (k===v?'':'none'); });
+  }
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]');
+    if (b) showView(b.dataset.v);
+  });
+  showView((location.hash || '').replace('#',''));
+</script>
+</body>
+</html>

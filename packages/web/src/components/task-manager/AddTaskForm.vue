@@ -14,7 +14,7 @@
         <div class="tm-add-preview">
           <img v-if="fetchedInfo.cover" class="tm-add-cover xxx-img" width="52" height="52" :src="fetchedInfo.cover" alt="" />
           <div class="tm-add-detail">
-            <div class="tm-add-title">JM{{ fetchedInfo.id }} {{ fetchedInfo.name }}</div>
+            <div class="tm-add-title">JM{{ fetchedInfo.id }} <span class="xxx-text">{{ fetchedInfo.name }}</span></div>
             <n-tag v-if="fetchedInfo.allDone" type="success" size="small">已完成</n-tag>
             <div v-else-if="fetchedInfo.series.length > 1" class="tm-add-ep-label">{{ fetchedInfo.series.length }} 话</div>
             <div v-else class="tm-add-ep-label">单集漫画</div>
@@ -27,7 +27,7 @@
           <div v-for="ep in fetchedInfo.series" :key="ep.id" class="tm-ep-row">
             <n-checkbox v-model:checked="epChecked[ep.id]" />
             <span class="tm-ep-num">JM{{ ep.id }}</span>
-            <span class="tm-ep-title">{{ ep.name }}</span>
+            <span class="tm-ep-title xxx-text">{{ ep.name }}</span>
             <span v-if="ep.done" class="tm-ep-done"><n-tag type="success" size="small">已完成</n-tag></span>
           </div>
         </div>

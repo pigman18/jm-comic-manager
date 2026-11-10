@@ -59,8 +59,8 @@
                 v-if="task.status !== 'completed' && task.stepStatus"
                 class="tm-step"
                 :style="task.stepStatus.color ? { color: task.stepStatus.color } : {}"
-              >{{ task.stepStatus.label }}</span>
-              <span v-else-if="task.status === 'error' && task.error" class="tm-step tm-error">{{ task.error }}</span>
+              >{{ maskText(task.stepStatus.label) }}</span>
+              <span v-else-if="task.status === 'error' && task.error" class="tm-step tm-error">{{ maskText(task.error) }}</span>
             </div>
             <div class="tm-cell tm-cell--progress">
               <div class="tm-bar-track">
@@ -115,6 +115,10 @@ function statusLabel(s: string) { return statuses.value.find((x) => x.status ===
 function displayName(task: TaskItem) {
   const name = task.name || `JM${task.number}`
   return harmonyEnabled.value ? harmonyText(name) : name
+}
+function maskText(s?: string) {
+  if (!s) return s
+  return harmonyEnabled.value ? harmonyText(s) : s
 }
 
 function pct(task: TaskItem) { return Math.round(Math.min(Number(task.progress) || 0, 1) * 100) }
@@ -312,7 +316,7 @@ function onSort(key: string) { emit('sort', key) }
   position: absolute;
   inset: 0 auto 0 0;
   width: 0;
-  background: linear-gradient(90deg, var(--tm-primary), color-mix(in srgb, var(--tm-primary) 78%, #ffffff));
+  background: var(--tm-primary);
   border-radius: 4px;
   transition: width 0.3s ease;
 }

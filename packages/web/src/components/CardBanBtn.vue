@@ -35,9 +35,9 @@ async function handleClick() {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: none;
-  background: rgba(0, 0, 0, 0.55);
-  color: #c4c4d6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 11, 14, 0.66);
+  color: var(--jmz-text-2);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -45,7 +45,8 @@ async function handleClick() {
   transition: background 0.15s, color 0.15s;
 }
 .jmz-card-ban-btn:hover {
-  background: rgba(239, 68, 68, 0.85);
+  background: var(--jmz-err);
+  border-color: transparent;
   color: #fff;
 }
 </style>

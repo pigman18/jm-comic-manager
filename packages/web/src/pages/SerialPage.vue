@@ -260,14 +260,13 @@ function onDayClick(day: number) {
   right: 0;
   bottom: -1px;
   height: 3px;
-  background: rgba(46, 46, 53, 0.4);
-  border-radius: 2px;
+  background: var(--jmz-border);
   overflow: hidden;
 }
 .jmz-cat-bar-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
+  background: #4f7cff;
   background-size: 200% 100%;
   animation: jmz-cat-bar-slide 1s linear infinite;
 }
@@ -278,7 +277,7 @@ function onDayClick(day: number) {
 .jmz-cat-bar-indicator {
   margin-top: 10px;
   font-size: 12px;
-  color: #3b82f6;
+  color: #7d9bff;
   font-weight: 600;
 }
 .jmz-serial-days {
@@ -289,9 +288,9 @@ function onDayClick(day: number) {
 .jmz-serial-day-btn {
   padding: 6px 12px;
   border-radius: 6px;
-  border: 1px solid rgba(46, 46, 53, 0.7);
-  background: transparent;
-  color: #9b9bb4;
+  border: 1px solid var(--jmz-border);
+  background: var(--jmz-field);
+  color: var(--jmz-text-2);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.15s;
@@ -301,12 +300,14 @@ function onDayClick(day: number) {
   cursor: not-allowed;
 }
 .jmz-serial-day-btn:hover {
-  background: rgba(46, 46, 53, 0.8);
-  color: #c4c4d6;
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
 }
 .jmz-serial-day-btn--active {
-  background: #1a5cdb;
-  color: #fff;
+  background: rgba(79, 124, 255, 0.08);
+  border-color: #4f7cff;
+  color: #7d9bff;
+  font-weight: 600;
 }
 
 .jmz-serial-main {
@@ -326,7 +327,7 @@ function onDayClick(day: number) {
 .jmz-serial-info {
   text-align: center;
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 
 .jmz-card-grid-wrap {
@@ -346,7 +347,7 @@ function onDayClick(day: number) {
 }
 .jmz-skel-cover {
   aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #2a2a30 0%, #35353d 50%, #2a2a30 100%);
+  background: linear-gradient(90deg, #1c2029 0%, #272d3a 50%, #1c2029 100%);
   background-size: 200% 100%;
   animation: jmz-shimmer 1.1s ease-in-out infinite;
   border-radius: 8px 8px 0 0;
@@ -355,7 +356,7 @@ function onDayClick(day: number) {
   height: 72px;
   margin: 12px 14px 14px;
   border-radius: 8px;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
@@ -368,43 +369,18 @@ function onDayClick(day: number) {
   gap: 14px;
 }
 
-.jmz-card {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  cursor: pointer;
-  outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
-.jmz-card:hover,
-.jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
-}
 .jmz-card--fetching {
   opacity: 0.6;
   pointer-events: none;
 }
 
+/* .jmz-card 统一由 app.css / App.vue 全局样式提供（去彩色竖条、圆角 10） */
 .jmz-card-cover-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 .jmz-cover-spinner {
   position: absolute;
@@ -424,20 +400,19 @@ function onDayClick(day: number) {
   font-size: 10px;
   font-weight: 700;
   line-height: 1.4;
-  background: rgba(37, 99, 235, 0.85);
+  background: #4f7cff;
   color: #fff;
   pointer-events: none;
 }
 .jmz-card-ribbon--new {
-  background: rgba(80, 80, 90, 0.75);
+  background: #2a2c32;
   color: #b0b0c0;
 }
 .jmz-card-ribbon--read {
   left: auto;
   right: 8px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  background: #30c48d;
 }
 .jmz-card-fetching-mask {
   position: absolute;
@@ -446,7 +421,7 @@ function onDayClick(day: number) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 16, 20, 0.7);
+  background: rgba(14, 15, 17, 0.7);
 }
 .jmz-card-cover {
   width: 100%;
@@ -470,13 +445,13 @@ function onDayClick(day: number) {
 .jmz-card-num {
   font-size: 11px;
   font-weight: 700;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-variant-numeric: tabular-nums;
 }
 .jmz-card-title {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -485,7 +460,7 @@ function onDayClick(day: number) {
 }
 .jmz-card-author {
   font-size: 13px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -493,7 +468,7 @@ function onDayClick(day: number) {
   text-overflow: ellipsis;
 }
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-author-link { color: inherit; }
 .jmz-author-sep { color: inherit; text-decoration: none; white-space: pre; }
@@ -509,7 +484,7 @@ function onDayClick(day: number) {
   gap: 6px;
   margin-top: 4px;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   align-items: center;
 }
 .jmz-card-pages {
@@ -522,7 +497,7 @@ function onDayClick(day: number) {
 }
 .jmz-serial-loading {
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-serial-end {
   font-size: 12px;

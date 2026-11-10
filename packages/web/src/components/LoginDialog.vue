@@ -8,7 +8,6 @@
     :style="{ maxWidth: '400px', width: '90%' }"
     title="登录 JM 账户"
     :bordered="false"
-    :segmented="false"
   >
     <n-form ref="formRef" :model="form" :rules="rules" @submit.prevent="handleLogin">
       <n-form-item label="用户名" path="username">

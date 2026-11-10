@@ -12,7 +12,7 @@
             <button
               v-for="f in folderList"
               :key="f.FID"
-              class="jmz-fav-tab"
+              class="jmz-fav-tab xxx-text"
               :class="{ 'jmz-fav-tab--active': folderId === f.FID }"
               @click="onFolderClick(f.FID)"
             >{{ f.name }}</button>
@@ -367,21 +367,22 @@ async function onDeleteFolder() {
 .jmz-fav-tab {
   padding: 5px 12px;
   border-radius: 6px;
-  border: 1px solid rgba(46, 46, 53, 0.7);
-  background: transparent;
-  color: #9b9bb4;
+  border: 1px solid var(--jmz-border);
+  background: var(--jmz-field);
+  color: var(--jmz-text-2);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
 }
 .jmz-fav-tab:hover {
-  background: rgba(46, 46, 53, 0.8);
-  color: #c4c4d6;
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
 }
 .jmz-fav-tab--active {
-  background: #2563eb;
-  color: #fff;
-  border-color: #2563eb;
+  background: rgba(79, 124, 255, 0.08);
+  color: #7d9bff;
+  border-color: #4f7cff;
+  font-weight: 600;
 }
 .jmz-fav-actions {
   display: flex;
@@ -393,9 +394,9 @@ async function onDeleteFolder() {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid rgba(46, 46, 53, 0.7);
-  background: transparent;
-  color: #9b9bb4;
+  border: 1px solid var(--jmz-border);
+  background: var(--jmz-field);
+  color: var(--jmz-text-2);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -405,8 +406,8 @@ async function onDeleteFolder() {
   transition: all 0.15s;
 }
 .jmz-fav-action-btn:hover {
-  background: rgba(46, 46, 53, 0.8);
-  color: #e0e0e6;
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
 }
 .jmz-fav-action-btn:disabled {
   opacity: 0.5;
@@ -416,7 +417,7 @@ async function onDeleteFolder() {
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid #7a7a8a;
+  border: 2px solid var(--jmz-text-3);
   border-top-color: transparent;
   border-radius: 50%;
   animation: jmz-fav-spin 0.6s linear infinite;
@@ -425,7 +426,7 @@ async function onDeleteFolder() {
   to { transform: rotate(360deg); }
 }
 .jmz-card-move-row {
-  border-top: 1px solid #2a2a30;
+  border-top: 1px solid var(--jmz-border);
   margin-top: 4px;
   padding-top: 4px;
   display: flex;
@@ -439,7 +440,7 @@ async function onDeleteFolder() {
   gap: 3px;
   background: none;
   border: none;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-size: 11px;
   cursor: pointer;
   padding: 2px 4px;
@@ -447,8 +448,8 @@ async function onDeleteFolder() {
   transition: color 0.15s, background 0.15s;
 }
 .jmz-card-move-btn:hover {
-  color: #e0e0e6;
-  background: rgba(46, 46, 53, 0.5);
+  color: var(--jmz-text);
+  background: rgba(255, 255, 255, 0.05);
 }
 .jmz-cat-bar-track {
   position: absolute;
@@ -456,15 +457,13 @@ async function onDeleteFolder() {
   right: 0;
   bottom: -1px;
   height: 3px;
-  background: rgba(46, 46, 53, 0.4);
-  border-radius: 2px;
+  background: var(--jmz-border);
   overflow: hidden;
 }
 .jmz-cat-bar-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
-  background-size: 200% 100%;
+  background: #4f7cff;
   animation: jmz-cat-bar-slide 1s linear infinite;
 }
 @keyframes jmz-cat-bar-slide {
@@ -474,7 +473,7 @@ async function onDeleteFolder() {
 .jmz-cat-bar-indicator {
   margin-top: 10px;
   font-size: 12px;
-  color: #3b82f6;
+  color: #7d9bff;
   font-weight: 600;
 }
 
@@ -503,7 +502,7 @@ async function onDeleteFolder() {
 }
 .jmz-skel-cover {
   aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #2a2a30 0%, #35353d 50%, #2a2a30 100%);
+  background: linear-gradient(90deg, #1c2029 0%, #272d3a 50%, #1c2029 100%);
   background-size: 200% 100%;
   animation: jmz-shimmer 1.1s ease-in-out infinite;
   border-radius: 8px 8px 0 0;
@@ -512,7 +511,7 @@ async function onDeleteFolder() {
   height: 72px;
   margin: 12px 14px 14px;
   border-radius: 8px;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
@@ -525,43 +524,18 @@ async function onDeleteFolder() {
   gap: 14px;
 }
 
-.jmz-card {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  cursor: pointer;
-  outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
-.jmz-card:hover,
-.jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
-}
 .jmz-card--fetching {
   opacity: 0.6;
   pointer-events: none;
 }
 
+/* .jmz-card 统一由 app.css / App.vue 全局样式提供（去彩色竖条、圆角 10） */
 .jmz-card-cover-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 .jmz-cover-spinner {
   position: absolute;
@@ -581,20 +555,19 @@ async function onDeleteFolder() {
   font-size: 10px;
   font-weight: 700;
   line-height: 1.4;
-  background: rgba(37, 99, 235, 0.85);
+  background: #4f7cff;
   color: #fff;
   pointer-events: none;
 }
 .jmz-card-ribbon--new {
-  background: rgba(80, 80, 90, 0.75);
+  background: #2a2c32;
   color: #b0b0c0;
 }
 .jmz-card-ribbon--read {
   left: auto;
   right: 8px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  background: #30c48d;
 }
 .jmz-card-fetching-mask {
   position: absolute;
@@ -603,7 +576,7 @@ async function onDeleteFolder() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 16, 20, 0.7);
+  background: rgba(14, 15, 17, 0.7);
 }
 .jmz-card-cover {
   width: 100%;
@@ -627,13 +600,13 @@ async function onDeleteFolder() {
 .jmz-card-num {
   font-size: 11px;
   font-weight: 700;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-variant-numeric: tabular-nums;
 }
 .jmz-card-title {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -642,7 +615,7 @@ async function onDeleteFolder() {
 }
 .jmz-card-author {
   font-size: 13px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -650,7 +623,7 @@ async function onDeleteFolder() {
   text-overflow: ellipsis;
 }
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-author-link { color: inherit; }
 .jmz-author-sep { color: inherit; text-decoration: none; white-space: pre; }
@@ -666,7 +639,7 @@ async function onDeleteFolder() {
   gap: 6px;
   margin-top: 4px;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   align-items: center;
 }
 .jmz-card-pages {

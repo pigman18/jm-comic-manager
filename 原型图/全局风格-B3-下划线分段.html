@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全局风格 B3 · 墨线极简 · 下划线分段 + 紧凑按钮</title>
+<style>
+  :root{
+    --bg:#0e0f11; --panel:#151619; --panel2:#1a1b1f; --field:#101114;
+    --border:#26282d; --border-hi:#3a3d45;
+    --text:#e6e7ea; --text2:#8f939c; --text3:#63666e;
+    --accent:#4f7cff; --accent-hover:#5d87ff;
+    --success:#30c48d; --warning:#e6a23c;
+    --radius:6px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;min-height:100vh}
+
+  .sidebar{width:184px;flex-shrink:0;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--border)}
+  .side-nav{flex:1;display:flex;flex-direction:column;padding:8px 0;overflow-y:auto}
+  .nav{position:relative;display:flex;align-items:center;gap:9px;height:36px;padding:0 14px 0 16px;font-size:13px;color:var(--text2);text-decoration:none;transition:color .14s,background .14s}
+  .nav .ico{width:18px;text-align:center;font-size:14px;opacity:.9}
+  .nav:hover{color:var(--text);background:rgba(255,255,255,.025)}
+  .nav.active{color:#fff;font-weight:600;background:rgba(255,255,255,.035)}
+  .nav.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--accent)}
+  .side-foot{padding:12px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+  .avatar{width:24px;height:24px;border-radius:4px;border:1px solid var(--border-hi);display:flex;align-items:center;justify-content:center;font-size:11px;color:#c9ccd3}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:20;height:46px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .topbar h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.01em}
+  .sync{display:flex;align-items:center;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sync button{border:0;border-right:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;font-family:inherit;height:26px;padding:0 10px;cursor:pointer;transition:background .14s,color .14s}
+  .sync button:last-child{border-right:0}
+  .sync button:hover{background:var(--panel2);color:var(--text)}
+  .right{margin-left:auto;display:flex;align-items:center;gap:4px}
+  .ghost{border:0;background:transparent;color:var(--text2);font-size:12px;font-family:inherit;height:28px;padding:0 9px;border-radius:4px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:background .14s,color .14s}
+  .ghost:hover{background:var(--panel2);color:var(--text)}
+  .ghost .dot{min-width:16px;height:16px;padding:0 4px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:10px;font-weight:700}
+  .version{font-size:11px;color:var(--text3);padding-left:4px;font-variant-numeric:tabular-nums}
+
+  .content{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .hint{font-size:12px;color:var(--text3);padding:0 2px}
+  .hint b{color:#8fa8ff;font-weight:600}
+
+  .spec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+  .spec .lab{font-size:11px;color:var(--text3);margin-right:2px}
+  .spec .sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+
+  .filter{flex-shrink:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;height:36px;padding:0 11px;background:var(--field);border:1px solid var(--border);border-radius:4px;transition:border-color .14s}
+  .search:focus-within{border-color:var(--accent)}
+  .search svg{width:15px;height:15px;color:var(--text3);flex-shrink:0}
+  .search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:13px;font-family:inherit}
+  .search input::placeholder{color:var(--text3)}
+
+  /* B3：分段控件——下划线 tab，无边框无底色 */
+  .seg{display:inline-flex;align-items:center;gap:2px;height:36px}
+  .seg button{
+    position:relative;height:36px;border:0;background:transparent;color:var(--text2);
+    font-size:12px;font-family:inherit;padding:0 12px;cursor:pointer;transition:color .14s;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.on{color:#fff;font-weight:600}
+  .seg button.on::after{content:'';position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--accent)}
+
+  /* B3：按钮——紧凑、4px 圆角；次按钮纯文字 */
+  .btn{height:34px;padding:0 14px;border-radius:4px;border:1px solid transparent;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:all .14s}
+  .btn.primary{background:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:var(--accent-hover)}
+  .btn.text{background:transparent;color:#c9ccd3;padding:0 12px}
+  .btn.text:hover{background:var(--panel2);color:#fff}
+  .btn.small{height:28px;padding:0 10px;font-size:12px}
+  .btn[disabled]{opacity:.42;cursor:not-allowed}
+  .btn[disabled]:hover{background:var(--accent)}
+
+  .add{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:4px;border:1px dashed var(--border-hi);background:transparent;color:#a8acb6;font-size:12px;font-family:inherit;cursor:pointer;transition:all .14s;flex-shrink:0}
+  .add:hover{border-color:var(--accent);color:#a9bbff}
+
+  .conds{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:120px}
+  .cond{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 5px 0 9px;border-radius:4px;font-size:12px;white-space:nowrap;background:transparent;border:1px solid #33406b;color:#a9bbff}
+  .cond.green{border-color:#2a5f4d;color:#7ddfb9}
+  .cond.gray{border-color:#3a3d45;color:#b9bcc4}
+  .cond .x{border:0;background:transparent;color:inherit;opacity:.55;font-size:12px;line-height:1;cursor:pointer;padding:0 4px}
+  .cond .x:hover{opacity:1}
+  .empty{font-size:12px;color:var(--text3)}
+
+  .sort{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  select{appearance:none;-webkit-appearance:none;height:30px;padding:0 26px 0 10px;border-radius:4px;background:var(--field);border:1px solid var(--border);color:#c9ccd3;font-size:12px;font-family:inherit;outline:0;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#7d818a 50%),linear-gradient(135deg,#7d818a 50%,transparent 50%);background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  select:hover{border-color:var(--border-hi)}
+  .dir{width:30px;height:30px;border-radius:4px;border:1px solid var(--border);background:var(--field);color:#c9ccd3;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .dir:hover{border-color:var(--accent);color:#fff}
+
+  .summary{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text3);padding:0 2px}
+  .summary b{color:#c9ccd3;font-variant-numeric:tabular-nums}
+  .clear{border:0;background:transparent;color:var(--text3);font-family:inherit;font-size:12px;cursor:pointer}
+  .clear:hover{color:#e06c6c}
+
+  /* B3：卡片——保留左侧 2px 颜色线，悬停线加亮 */
+  .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .card{display:flex;flex-direction:column;overflow:hidden;border-radius:4px;background:var(--panel);border:1px solid var(--border);border-left:2px solid var(--accent);transition:background .16s,border-color .16s,box-shadow .16s}
+  .card.t2{border-left-color:#8b5cf6}
+  .card.t3{border-left-color:#10b981}
+  .card.t4{border-left-color:#f59e0b}
+  .card:hover{background:var(--panel2);border-color:var(--border-hi);box-shadow:inset 3px 0 0 rgba(79,124,255,.45)}
+  .card.t2:hover{box-shadow:inset 3px 0 0 rgba(139,92,246,.45)}
+  .card.t3:hover{box-shadow:inset 3px 0 0 rgba(16,185,129,.45)}
+  .card.t4:hover{box-shadow:inset 3px 0 0 rgba(245,158,11,.45)}
+  .cover{aspect-ratio:3/4;position:relative;background:var(--panel2);border-bottom:1px solid var(--border);background-image:linear-gradient(135deg,rgba(255,255,255,.018) 25%,transparent 25%);background-size:16px 16px}
+  .cover::after{content:'封面占位';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3c3f46;font-size:11px;letter-spacing:1px}
+  .cbody{padding:9px 10px 10px;display:flex;flex-direction:column;gap:4px}
+  .num{font-size:11px;font-weight:700;color:var(--text3);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .title{font-size:14px;font-weight:600;line-height:1.4;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em}
+  .author{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;min-height:20px}
+  .tag{font-size:11px;line-height:1;padding:4px 6px;border-radius:3px;background:transparent;color:var(--text2);border:1px solid var(--border)}
+  .foot{margin-top:4px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)}
+  .foot .star{margin-left:auto;color:var(--warning)}
+
+  .pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 4px;font-size:12px;color:var(--text2);flex-wrap:wrap}
+  .pg{min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-variant-numeric:tabular-nums}
+  .pg:hover{border-color:var(--border-hi);color:#fff}
+  .pg.on{background:rgba(79,124,255,.14);border-color:var(--accent);color:#fff;font-weight:700}
+  .pager .total{color:var(--text3);margin-left:8px}
+  @media (max-width:1400px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media (max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="side-nav">
+      <a class="nav active"><span class="ico">📂</span>本地管理</a>
+      <a class="nav"><span class="ico">🏠</span>主站首页</a>
+      <a class="nav"><span class="ico">🔍</span>漫画搜索</a>
+      <a class="nav"><span class="ico">🆕</span>最新发布</a>
+      <a class="nav"><span class="ico">🏷️</span>分类排行</a>
+      <a class="nav"><span class="ico">📢</span>推广列表</a>
+      <a class="nav"><span class="ico">📆</span>每日连载</a>
+      <a class="nav"><span class="ico">📅</span>每周必看</a>
+      <a class="nav"><span class="ico">⭐</span>收藏列表</a>
+      <a class="nav"><span class="ico">🕘</span>阅读历史</a>
+      <a class="nav"><span class="ico">💬</span>评论区</a>
+    </nav>
+    <div class="side-foot"><span class="avatar">示</span>示例用户</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>本地管理</h1>
+      <div class="sync"><button>重建缓存</button><button>local→库</button><button>库→local</button></div>
+      <div class="right">
+        <button class="ghost">⬇ 下载全部</button>
+        <button class="ghost">👁 和谐模式</button>
+        <button class="ghost">📅 每日签到</button>
+        <button class="ghost">☰ 下载任务<span class="dot">2</span></button>
+        <span class="version">v1.1.0</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="hint">全局风格 B3 · <b>墨线极简 + 下划线分段</b>：搜索范围改为无边框下划线 tab，按钮更紧凑（4px 圆角、次按钮纯文字）；卡片保留左侧 2px 颜色线，悬停加亮</div>
+
+      <div class="spec">
+        <span class="lab">按钮规格</span>
+        <button class="btn primary">主按钮</button>
+        <button class="btn text">文字按钮</button>
+        <div class="seg"><button class="on">标题</button><button>作者</button><button>编码</button></div>
+        <span class="sep"></span>
+        <button class="btn primary small">小号主按钮</button>
+        <button class="btn primary" disabled>禁用</button>
+      </div>
+
+      <section class="filter">
+        <div class="row">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input placeholder="搜索标题 / 作者 / JM 编码，回车即可" />
+          </div>
+          <div class="seg"><button class="on">标题</button><button>作者</button><button>编码</button></div>
+          <button class="btn primary">搜索</button>
+          <button class="btn text">＋ 快捷拉取</button>
+        </div>
+        <div class="row">
+          <button class="add">＋ 添加筛选</button>
+          <div class="conds">
+            <span class="cond green">可读<button class="x">×</button></span>
+            <span class="cond">标签：示例标签 A<button class="x">×</button></span>
+            <span class="cond gray">类型：多集<button class="x">×</button></span>
+          </div>
+          <div class="sort">
+            <select><option>元数据更新时间</option><option>JM 编码</option><option>标题</option><option>浏览</option><option>点赞</option></select>
+            <button class="dir">↓</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="summary">
+        <span>共 <b>192,718</b> 条</span><span>· 已用 <b>3</b> 个条件</span><span>· 排序：元数据更新时间 ↓</span>
+        <button class="clear">清空全部条件</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="pager">
+        <span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span>⋯</span><span class="pg">19272</span><span class="pg">›</span>
+        <span class="total">共 192718 条</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const titles=['示例漫画标题一','示例漫画标题二','示例漫画标题三','示例漫画标题四','示例漫画标题五','示例漫画标题六','示例漫画标题七','示例漫画标题八','示例漫画标题九','示例漫画标题十'];
+  const authors=['示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E','示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E'];
+  const tagSets=[['标签 A','标签 B','中文'],['中文','标签 C'],['标签 D','标签 E','+6'],['标签 A','标签 F','+5'],['标签 G','标签 H','+23'],['标签 I','中文'],['标签 J','中文'],['标签 K','+9'],['标签 L','中文'],['中文','+4']];
+  const dates=['2024/10/10','2026/5/31','2025/11/23','2026/6/15','2026/9/23','2026/4/16','2026/7/2','2026/8/11','2025/12/6','2026/3/18'];
+  document.getElementById('grid').innerHTML = titles.map((t,i)=>`
+    <article class="card ${i%4===1?'t2':i%4===2?'t3':i%4===3?'t4':''}">
+      <div class="cover"></div>
+      <div class="cbody">
+        <div class="num">JM10000${i+1}</div>
+        <div class="title">${t}（用于展示两行省略效果）</div>
+        <div class="author">${authors[i]}</div>
+        <div class="tags">${tagSets[i].map(x=>`<span class="tag">${x}</span>`).join('')}</div>
+        <div class="foot"><span>添加 ${dates[i]}</span><span class="star">${i%3===0?'☆':'★'}</span></div>
+      </div>
+    </article>`).join('');
+  document.querySelectorAll('.cond .x').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();b.parentElement.remove()}));
+  document.querySelector('.clear').addEventListener('click',()=>document.querySelectorAll('.cond').forEach(c=>c.remove()));
+  document.querySelector('.dir').addEventListener('click',e=>{e.currentTarget.textContent=e.currentTarget.textContent.trim()==='↓'?'↑':'↓'});
+  document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
+  document.querySelectorAll('.pg').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));p.classList.add('on')}));
+</script>
+</body>
+</html>

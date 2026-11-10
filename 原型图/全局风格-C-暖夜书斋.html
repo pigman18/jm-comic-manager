@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全局风格 C · 暖夜书斋</title>
+<style>
+  :root{
+    --bg:#171519;
+    --panel:#1f1c21;
+    --panel2:#252127;
+    --field:#241f26;
+    --border:#332d34;
+    --border-hi:#4a4148;
+    --text:#f0e9e4;
+    --text2:#b6a9a3;
+    --text3:#857a76;
+    --accent:#f0a24b;
+    --accent-deep:#d9852f;
+    --success:#6fbf8f;
+    --danger:#e07575;
+    --radius:10px;
+    --serif:'Songti SC','Noto Serif SC','Source Han Serif SC',Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    background:
+      radial-gradient(900px 480px at 80% -10%, rgba(240,162,75,.10), transparent 60%),
+      radial-gradient(700px 420px at 0% 110%, rgba(160,110,70,.08), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;min-height:100vh}
+
+  .sidebar{
+    width:180px;flex-shrink:0;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#1b181d,#151317);
+    border-right:1px solid var(--border);
+  }
+  .side-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 8px;overflow-y:auto}
+  .nav{
+    position:relative;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;
+    font-size:13px;color:var(--text2);text-decoration:none;transition:background .16s,color .16s;
+  }
+  .nav .ico{width:20px;text-align:center;font-size:15px}
+  .nav:hover{background:rgba(240,162,75,.07);color:var(--text)}
+  .nav.active{color:#ffe4c4;font-weight:600;background:rgba(240,162,75,.14)}
+  .nav.active::before{
+    content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent);
+  }
+  .side-foot{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+  .avatar{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#f0a24b,#b4692a);display:flex;align-items:center;justify-content:center;color:#2a1c10;font-size:12px;font-weight:800}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    position:sticky;top:0;z-index:20;height:46px;flex-shrink:0;display:flex;align-items:center;gap:12px;
+    padding:0 20px;background:rgba(23,21,25,.92);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar h1{margin:0;font-size:15px;font-weight:700;font-family:var(--serif);letter-spacing:.06em;color:#f6ece2}
+  .sync{display:flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.045)}
+  .sync button{
+    border:0;background:transparent;color:var(--text2);font-size:11px;font-family:inherit;
+    height:24px;padding:0 9px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s;
+  }
+  .sync button:hover{background:rgba(240,162,75,.10);color:#ffdfc0}
+  .right{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .ghost{
+    border:0;background:transparent;color:var(--text2);font-size:12px;font-family:inherit;
+    height:28px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .ghost:hover{background:rgba(240,162,75,.10);color:#ffe4c4}
+  .ghost .dot{
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#2a1c10;font-size:10px;font-weight:800;
+  }
+  .version{font-size:11px;color:var(--text3);padding-left:6px}
+
+  .content{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .hint{font-size:12px;color:var(--text3);padding:0 2px}
+  .hint b{color:#f0c08a;font-weight:600}
+
+  .filter{
+    flex-shrink:0;background:linear-gradient(180deg,#211d23,#1b181d);
+    border:1px solid var(--border);border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.03);
+    padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{
+    flex:1;min-width:220px;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;
+    background:var(--field);border:1px solid var(--border);border-radius:8px;
+    transition:border-color .16s,box-shadow .16s;
+  }
+  .search:focus-within{border-color:rgba(240,162,75,.6);box-shadow:0 0 0 3px rgba(240,162,75,.12)}
+  .search svg{width:15px;height:15px;color:#8e827c;flex-shrink:0}
+  .search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;font-family:inherit}
+  .search input::placeholder{color:var(--text3)}
+  .seg{display:inline-flex;padding:3px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--border);height:38px}
+  .seg button{
+    border:0;background:transparent;color:var(--text2);font-size:12px;font-family:inherit;
+    padding:0 12px;border-radius:6px;cursor:pointer;transition:all .15s;
+  }
+  .seg button:hover{color:#ffe4c4}
+  .seg button.on{background:rgba(240,162,75,.20);color:#ffdcb4;font-weight:600;box-shadow:inset 0 0 0 1px rgba(240,162,75,.35)}
+  .btn{
+    height:38px;padding:0 16px;border-radius:8px;border:1px solid transparent;
+    font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:all .16s;
+  }
+  .btn.primary{background:linear-gradient(135deg,#f0a24b,#d9852f);color:#2a1c10;font-weight:700;box-shadow:0 6px 16px rgba(240,162,75,.24)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.outline{background:rgba(255,255,255,.03);border-color:var(--border);color:#d8ccc4}
+  .btn.outline:hover{border-color:var(--border-hi);background:rgba(255,255,255,.06);color:#fff}
+
+  .add{
+    display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;
+    border:1px dashed rgba(240,162,75,.45);background:rgba(240,162,75,.08);color:#f0c08a;
+    font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s;flex-shrink:0;
+  }
+  .add:hover{background:rgba(240,162,75,.15);border-style:solid;color:#ffe0b8}
+  .conds{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:120px}
+  .cond{
+    display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 6px 0 12px;border-radius:999px;
+    font-size:12px;white-space:nowrap;background:rgba(240,162,75,.13);border:1px solid rgba(240,162,75,.35);color:#f6cf9e;
+  }
+  .cond.green{background:rgba(111,191,143,.12);border-color:rgba(111,191,143,.38);color:#a9dcbe}
+  .cond.gray{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.13);color:#cbc0ba}
+  .cond .x{border:0;background:transparent;color:inherit;opacity:.6;font-size:13px;line-height:1;cursor:pointer;padding:0 5px}
+  .cond .x:hover{opacity:1}
+  .empty{font-size:12px;color:var(--text3)}
+  .sort{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  select{
+    appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;border-radius:8px;
+    background:var(--field);border:1px solid var(--border);color:#d8ccc4;font-size:12px;font-family:inherit;outline:0;cursor:pointer;
+    background-image:linear-gradient(45deg,transparent 50%,#9a8d86 50%),linear-gradient(135deg,#9a8d86 50%,transparent 50%);
+    background-position:calc(100% - 15px) 14px, calc(100% - 10px) 14px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .dir{
+    width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--field);
+    color:#d8ccc4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;
+  }
+  .dir:hover{border-color:rgba(240,162,75,.55);color:#ffe4c4}
+
+  .summary{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text3);padding:0 2px}
+  .summary b{color:#d8ccc4;font-variant-numeric:tabular-nums}
+  .clear{border:0;background:transparent;color:var(--text3);font-family:inherit;font-size:12px;cursor:pointer}
+  .clear:hover{color:var(--danger)}
+
+  .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .card{
+    display:flex;flex-direction:column;overflow:hidden;border-radius:var(--radius);
+    background:linear-gradient(180deg,#231f25,#1a171c);
+    border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.25),0 12px 26px rgba(0,0,0,.26);
+    transition:transform .18s,box-shadow .18s,border-color .18s;
+  }
+  .card:hover{transform:translateY(-3px);border-color:rgba(240,162,75,.35);box-shadow:0 18px 36px rgba(0,0,0,.4)}
+  .cover{
+    aspect-ratio:3/4;position:relative;
+    background:
+      radial-gradient(100% 70% at 15% 0%, rgba(240,162,75,.12), transparent 60%),
+      linear-gradient(160deg,#2a2429,#1c181d 65%,#241d22);
+  }
+  .cover::after{content:'封面占位';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#4a4046;font-size:11px;letter-spacing:2px}
+  .cbody{padding:10px 11px 11px;display:flex;flex-direction:column;gap:5px}
+  .num{font-size:11px;font-weight:700;color:#9a8d86;font-variant-numeric:tabular-nums}
+  .title{font-size:14px;font-weight:700;font-family:var(--serif);line-height:1.45;color:#f4eae1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+  .author{font-size:12px;color:var(--text2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;min-height:22px}
+  .tag{font-size:11px;line-height:1;padding:5px 8px;border-radius:5px;background:rgba(255,255,255,.04);color:#c2b5ae;border:1px solid rgba(255,255,255,.07)}
+  .foot{margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:6px;font-size:11px;color:#8e827c}
+  .foot .star{margin-left:auto;color:var(--accent)}
+
+  .pager{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 0 6px;font-size:12px;color:var(--text2);flex-wrap:wrap}
+  .pg{min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--text2);cursor:pointer}
+  .pg:hover{border-color:var(--border-hi);color:#fff}
+  .pg.on{background:rgba(240,162,75,.18);border-color:rgba(240,162,75,.5);color:#ffdcb4;font-weight:700}
+  .pager .total{color:var(--text3);margin-left:8px}
+  @media (max-width:1400px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media (max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="side-nav">
+      <a class="nav active"><span class="ico">📂</span>本地管理</a>
+      <a class="nav"><span class="ico">🏠</span>主站首页</a>
+      <a class="nav"><span class="ico">🔍</span>漫画搜索</a>
+      <a class="nav"><span class="ico">🆕</span>最新发布</a>
+      <a class="nav"><span class="ico">🏷️</span>分类排行</a>
+      <a class="nav"><span class="ico">📢</span>推广列表</a>
+      <a class="nav"><span class="ico">📆</span>每日连载</a>
+      <a class="nav"><span class="ico">📅</span>每周必看</a>
+      <a class="nav"><span class="ico">⭐</span>收藏列表</a>
+      <a class="nav"><span class="ico">🕘</span>阅读历史</a>
+      <a class="nav"><span class="ico">💬</span>评论区</a>
+    </nav>
+    <div class="side-foot"><span class="avatar">示</span>示例用户</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>本地管理</h1>
+      <div class="sync"><button>重建缓存</button><button>local→库</button><button>库→local</button></div>
+      <div class="right">
+        <button class="ghost">⬇ 下载全部</button>
+        <button class="ghost">👁 和谐模式</button>
+        <button class="ghost">📅 每日签到</button>
+        <button class="ghost">☰ 下载任务<span class="dot">2</span></button>
+        <span class="version">v1.1.0</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="hint">全局风格 C · <b>暖夜书斋</b>：暖调深棕背景 + 琥珀强调色 + 标题衬线字体，圆角 10–12px</div>
+
+      <section class="filter">
+        <div class="row">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input placeholder="搜索标题 / 作者 / JM 编码，回车即可" />
+          </div>
+          <div class="seg"><button class="on">标题</button><button>作者</button><button>编码</button></div>
+          <button class="btn primary">搜索</button>
+          <button class="btn outline">＋ 快捷拉取</button>
+        </div>
+        <div class="row">
+          <button class="add">＋ 添加筛选</button>
+          <div class="conds">
+            <span class="cond green">可读<button class="x">×</button></span>
+            <span class="cond">标签：示例标签 A<button class="x">×</button></span>
+            <span class="cond gray">类型：多集<button class="x">×</button></span>
+          </div>
+          <div class="sort">
+            <select><option>元数据更新时间</option><option>JM 编码</option><option>标题</option><option>浏览</option><option>点赞</option></select>
+            <button class="dir" id="dirBtn">↓</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="summary">
+        <span>共 <b>192,718</b> 条</span><span>· 已用 <b>3</b> 个条件</span><span>· 排序：元数据更新时间 ↓</span>
+        <button class="clear" id="clearBtn">清空全部条件</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="pager">
+        <span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span>⋯</span><span class="pg">19272</span><span class="pg">›</span>
+        <span class="total">共 192718 条</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const titles=['示例漫画标题一','示例漫画标题二','示例漫画标题三','示例漫画标题四','示例漫画标题五','示例漫画标题六','示例漫画标题七','示例漫画标题八','示例漫画标题九','示例漫画标题十'];
+  const authors=['示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E','示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E'];
+  const tagSets=[['标签 A','标签 B','中文'],['中文','标签 C'],['标签 D','标签 E','+6'],['标签 A','标签 F','+5'],['标签 G','标签 H','+23'],['标签 I','中文'],['标签 J','中文'],['标签 K','+9'],['标签 L','中文'],['中文','+4']];
+  const dates=['2024/10/10','2026/5/31','2025/11/23','2026/6/15','2026/9/23','2026/4/16','2026/7/2','2026/8/11','2025/12/6','2026/3/18'];
+  document.getElementById('grid').innerHTML = titles.map((t,i)=>`
+    <article class="card">
+      <div class="cover"></div>
+      <div class="cbody">
+        <div class="num">JM10000${i+1}</div>
+        <div class="title">${t}（用于展示两行省略效果）</div>
+        <div class="author">${authors[i]}</div>
+        <div class="tags">${tagSets[i].map(x=>`<span class="tag">${x}</span>`).join('')}</div>
+        <div class="foot"><span>添加 ${dates[i]}</span><span class="star">${i%3===0?'☆':'★'}</span></div>
+      </div>
+    </article>`).join('');
+
+  document.querySelectorAll('.cond .x').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();b.parentElement.remove()}));
+  document.getElementById('clearBtn').addEventListener('click',()=>document.querySelectorAll('.cond').forEach(c=>c.remove()));
+  document.getElementById('dirBtn').addEventListener('click',e=>{e.currentTarget.textContent=e.currentTarget.textContent.trim()==='↓'?'↑':'↓'});
+  document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
+</script>
+</body>
+</html>

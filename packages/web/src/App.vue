@@ -5,53 +5,55 @@
       <n-dialog-provider>
       <div id="jm-app-root" :class="{ 'jmz-setup-mode': isSetup }">
         <aside class="jmz-sidebar" v-if="!isDetail && !isSetup">
-          <div class="jmz-sidebar-head" style="display:none">
-            <img src="/icon.ico" class="jmz-app-logo" alt="" />
-            <span class="jmz-app-title">JM漫画管理器</span>
+          <div class="jmz-sidebar-head">
+            <div class="jmz-app-logo">JM</div>
+            <span class="jmz-app-title">漫画管理器</span>
           </div>
           <nav class="jmz-sidebar-nav">
+            <div class="jmz-nav-group">本地</div>
             <router-link :to="{ name: 'catalog' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'catalog' }">
-              <span class="jmz-nav-icon">📂</span>
+              <n-icon class="jmz-nav-icon" :component="FolderOutline" />
               <span>本地管理</span>
             </router-link>
-            <router-link :to="{ name: 'home' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'home' }">
-              <span class="jmz-nav-icon">🏠</span>
-              <span>主站首页</span>
-            </router-link>
-            <router-link :to="{ name: 'search' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'search' }">
-              <span class="jmz-nav-icon">🔍</span>
-              <span>漫画搜索</span>
-            </router-link>
-            <router-link :to="{ name: 'latest' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'latest' }">
-              <span class="jmz-nav-icon">🆕</span>
-              <span>最新发布</span>
-            </router-link>
-            <router-link :to="{ name: 'category' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'category' }">
-              <span class="jmz-nav-icon">🏷️</span>
-              <span>分类排行</span>
-            </router-link>
-            <router-link :to="{ name: 'promote-list' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'promote-list' }">
-              <span class="jmz-nav-icon">📢</span>
-              <span>推广列表</span>
-            </router-link>
-            <router-link :to="{ name: 'serial' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'serial' }">
-              <span class="jmz-nav-icon">📆</span>
-              <span>每日连载</span>
-            </router-link>
-            <router-link :to="{ name: 'week' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'week' }">
-              <span class="jmz-nav-icon">📅</span>
-              <span>每周必看</span>
-            </router-link>
             <router-link :to="{ name: 'favorites' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'favorites' }">
-              <span class="jmz-nav-icon">⭐</span>
+              <n-icon class="jmz-nav-icon" :component="StarOutline" />
               <span>收藏列表</span>
             </router-link>
             <router-link :to="{ name: 'history' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'history' }">
-              <span class="jmz-nav-icon">🕘</span>
+              <n-icon class="jmz-nav-icon" :component="TimeOutline" />
               <span>阅读历史</span>
             </router-link>
+            <div class="jmz-nav-group">主站</div>
+            <router-link :to="{ name: 'home' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'home' }">
+              <n-icon class="jmz-nav-icon" :component="HomeOutline" />
+              <span>主站首页</span>
+            </router-link>
+            <router-link :to="{ name: 'search' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'search' }">
+              <n-icon class="jmz-nav-icon" :component="SearchOutline" />
+              <span>漫画搜索</span>
+            </router-link>
+            <router-link :to="{ name: 'latest' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'latest' }">
+              <n-icon class="jmz-nav-icon" :component="SparklesOutline" />
+              <span>最新发布</span>
+            </router-link>
+            <router-link :to="{ name: 'category' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'category' }">
+              <n-icon class="jmz-nav-icon" :component="PricetagsOutline" />
+              <span>分类排行</span>
+            </router-link>
+            <router-link :to="{ name: 'promote-list' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'promote-list' }">
+              <n-icon class="jmz-nav-icon" :component="MegaphoneOutline" />
+              <span>推广列表</span>
+            </router-link>
+            <router-link :to="{ name: 'serial' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'serial' }">
+              <n-icon class="jmz-nav-icon" :component="CalendarNumberOutline" />
+              <span>每日连载</span>
+            </router-link>
+            <router-link :to="{ name: 'week' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'week' }">
+              <n-icon class="jmz-nav-icon" :component="CalendarOutline" />
+              <span>每周必看</span>
+            </router-link>
             <router-link :to="{ name: 'forum' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'forum' }">
-              <span class="jmz-nav-icon">💬</span>
+              <n-icon class="jmz-nav-icon" :component="ChatbubbleEllipsesOutline" />
               <span>评论区</span>
             </router-link>
           </nav>
@@ -159,7 +161,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, provide, onMounted, onUnmounted, nextTick } from 'vue'
 import { zhCN, dateZhCN, darkTheme, createDiscreteApi } from 'naive-ui'
-import { ArrowBack, CloudUploadOutline, CloudDownloadOutline, ListOutline, DownloadOutline, CalendarOutline, EyeOffOutline, EyeOutline, RefreshOutline } from '@vicons/ionicons5'
+import { ArrowBack, CloudUploadOutline, CloudDownloadOutline, ListOutline, DownloadOutline, CalendarOutline, EyeOffOutline, EyeOutline, RefreshOutline, FolderOutline, StarOutline, TimeOutline, HomeOutline, SearchOutline, SparklesOutline, PricetagsOutline, MegaphoneOutline, CalendarNumberOutline, ChatbubbleEllipsesOutline } from '@vicons/ionicons5'
 import { useRoute, useRouter } from 'vue-router'
 import { useJmLiveStore } from '@/stores/jmLive'
 import { useJmTasksStore } from '@/stores/jmTasks'
@@ -175,16 +177,7 @@ import SettingsDialog from '@/components/SettingsDialog.vue'
 import UserBar from '@/components/UserBar.vue'
 import { peekCatalogReturnQuery } from '@/utils/catalogReturn'
 
-import sensitiveWordsRaw from '@/assets/sensitive-words.txt?raw'
 import coverDefaultImg from '@/assets/icons/cover_default.jpg'
-
-const _sensitiveWords = [...new Set(
-  sensitiveWordsRaw.split('\n').map(s => s.trim()).filter(Boolean)
-)].sort((a, b) => b.length - a.length)
-const _sensitiveRe = new RegExp(
-  _sensitiveWords.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
-  'gi'
-)
 
 const route = useRoute()
 const router = useRouter()
@@ -250,20 +243,25 @@ watch(() => route.name, () => {
   if (harmonyEnabled.value) nextTick(applyHarmony)
 })
 
+/** 和谐模式：服务器文本统一显示为 **（仅改 DOM 显示，原始数据保留供筛选等逻辑使用） */
 function harmonyText(text: string): string {
-  if (!text) return text
-  return text.replace(_sensitiveRe, match => '*'.repeat(match.length))
+  return text && text.trim() ? '**' : text
+}
+function maskTextEl(el: Element) {
+  if (!(el instanceof HTMLElement)) return
+  const cur = el.textContent || ''
+  // 内容已重新渲染（非 **）时刷新原始值，保证关闭和谐后能恢复最新文本
+  if (cur !== '**') el.dataset.orig = cur
+  const next = harmonyText(el.dataset.orig || '')
+  if (cur === next) return
+  el.textContent = next
 }
 let _harmonyObserver: MutationObserver | null = null
 
 function applyHarmony() {
   document.documentElement.classList.toggle('harmonize', harmonyEnabled.value)
   if (harmonyEnabled.value) {
-    document.querySelectorAll('.xxx-text').forEach(el => {
-      if (!(el instanceof HTMLElement)) return
-      if (!el.dataset.orig) el.dataset.orig = el.textContent || ''
-      el.textContent = harmonyText(el.dataset.orig)
-    })
+    document.querySelectorAll('.xxx-text').forEach(maskTextEl)
     processImages(document.querySelectorAll('.xxx-img'))
     if (!_harmonyObserver) {
       _harmonyObserver = new MutationObserver(muts => {
@@ -276,7 +274,11 @@ function applyHarmony() {
           }
           for (const n of m.addedNodes) {
             if (n instanceof HTMLImageElement && n.matches('.xxx-img')) { tryProcessImg(n); continue }
-            if (n instanceof Element) { const imgs = n.querySelectorAll('.xxx-img'); if (imgs.length) processImages(imgs) }
+            if (n instanceof Element) {
+              if (n.matches('.xxx-text')) maskTextEl(n)
+              n.querySelectorAll('.xxx-text').forEach(maskTextEl)
+              const imgs = n.querySelectorAll('.xxx-img'); if (imgs.length) processImages(imgs)
+            }
           }
         }
       })
@@ -399,9 +401,113 @@ async function syncApi(dir: 'local2db' | 'db2local' | 'rebuild-cache') {
 
 const themeOverrides = {
   common: {
-    primaryColor: '#2563eb',
-    primaryColorHover: '#3b82f6',
-    primaryColorPressed: '#1d4ed8',
+    primaryColor: '#4f7cff',
+    primaryColorHover: '#6b93ff',
+    primaryColorPressed: '#3f6ae8',
+    borderRadius: '10px',
+    borderRadiusSmall: '6px',
+    textColorBase: '#e9ebf0',
+    textColor1: '#e9ebf0',
+    textColor2: '#9aa0ae',
+    textColor3: '#6a707d',
+    borderColor: '#23262e',
+    dividerColor: '#23262e',
+    bodyColor: '#0a0b0e',
+    cardColor: '#12141a',
+    modalColor: '#12141a',
+    popoverColor: '#171a21',
+    tableColor: '#12141a',
+    inputColor: '#0c0e12',
+  },
+  Card: {
+    borderRadius: '14px',
+    color: '#12141a',
+    borderColor: '#23262e',
+    titleFontSizeMedium: '14px',
+    paddingMedium: '18px 20px',
+    headerPadding: '16px 20px',
+    footerPadding: '14px 20px',
+  },
+  Dialog: {
+    borderRadius: '14px',
+    color: '#12141a',
+    titleFontSize: '14px',
+    padding: '18px 20px',
+  },
+  Button: {
+    borderRadiusTiny: '6px',
+    borderRadiusSmall: '6px',
+    borderRadiusMedium: '10px',
+    borderRadiusLarge: '10px',
+    color: '#0c0e12',
+    colorHover: '#171a21',
+    colorPressed: '#1e222b',
+    colorFocus: '#171a21',
+    textColor: '#c3c8d4',
+    textColorHover: '#ffffff',
+    textColorPressed: '#ffffff',
+    textColorFocus: '#ffffff',
+    textColorDisabled: '#6a707d',
+    border: '1px solid #23262e',
+    borderHover: '1px solid #333844',
+    borderPressed: '1px solid #434a58',
+    borderFocus: '1px solid #333844',
+    borderDisabled: '1px solid #23262e',
+    colorPrimary: 'transparent',
+    colorHoverPrimary: 'rgba(79, 124, 255, 0.12)',
+    colorPressedPrimary: 'rgba(79, 124, 255, 0.18)',
+    colorFocusPrimary: 'rgba(79, 124, 255, 0.12)',
+    textColorPrimary: '#7d9bff',
+    textColorHoverPrimary: '#ffffff',
+    textColorPressedPrimary: '#ffffff',
+    textColorFocusPrimary: '#ffffff',
+    borderPrimary: '1px solid #4f7cff',
+    borderHoverPrimary: '1px solid #6b93ff',
+    borderPressedPrimary: '1px solid #3f6ae8',
+    borderFocusPrimary: '1px solid #4f7cff',
+  },
+  Input: {
+    color: '#0c0e12',
+    colorFocus: '#0c0e12',
+    border: '1px solid #23262e',
+    borderHover: '1px solid #333844',
+    borderFocus: '1px solid #4f7cff',
+    boxShadowFocus: '0 0 0 3px rgba(79, 124, 255, 0.14)',
+    textColor: '#e9ebf0',
+    placeholderColor: '#6a707d',
+    caretColor: '#4f7cff',
+    borderRadius: '10px',
+  },
+  Select: {
+    peers: {
+      InternalSelection: {
+        color: '#0c0e12',
+        colorActive: '#0c0e12',
+        border: '1px solid #23262e',
+        borderHover: '1px solid #333844',
+        borderActive: '1px solid #4f7cff',
+        borderFocus: '1px solid #4f7cff',
+        boxShadowFocus: '0 0 0 3px rgba(79, 124, 255, 0.14)',
+        boxShadowActive: '0 0 0 3px rgba(79, 124, 255, 0.12)',
+        textColor: '#e9ebf0',
+        placeholderColor: '#6a707d',
+        arrowColor: '#9aa0ae',
+        borderRadius: '10px',
+      },
+    },
+  },
+  Pagination: {
+    itemBorderRadius: '7px',
+    itemColor: 'transparent',
+    itemColorHover: 'rgba(255, 255, 255, 0.04)',
+    itemColorActive: 'rgba(79, 124, 255, 0.10)',
+    itemTextColor: '#9aa0ae',
+    itemTextColorHover: '#e9ebf0',
+    itemTextColorActive: '#7d9bff',
+    itemTextColorActiveHover: '#ffffff',
+    itemBorder: '1px solid #23262e',
+    itemBorderHover: '1px solid #333844',
+    itemBorderActive: '1px solid #4f7cff',
   },
 }
 
@@ -528,10 +634,10 @@ onUnmounted(() => {
 }
 
 .jmz-sidebar {
-  width: 180px;
+  width: 196px;
   flex-shrink: 0;
-  background: #16161a;
-  border-right: 1px solid rgba(46, 46, 53, 0.6);
+  background: #0d0f13;
+  border-right: 1px solid var(--jmz-border);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -543,68 +649,101 @@ onUnmounted(() => {
 .jmz-sidebar-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   padding: 0 16px;
-  height: 44px;
-  border-bottom: 1px solid rgba(46, 46, 53, 0.5);
+  height: 52px;
+  border-bottom: 1px solid var(--jmz-border);
   flex-shrink: 0;
 }
 
 .jmz-app-logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   flex-shrink: 0;
+  background: linear-gradient(140deg, #4f7cff, #7d5bff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.02em;
 }
 .jmz-app-title {
-  font-size: 18px;
-  font-weight: 800;
-  color: #e0e0e6;
-  letter-spacing: -0.02em;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--jmz-text);
+  letter-spacing: -0.01em;
 }
 
 .jmz-sidebar-nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 8px;
+  padding: 6px 0 8px;
   overflow-y: auto;
 }
 
+.jmz-nav-group {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--jmz-text-3);
+  letter-spacing: 0.1em;
+  padding: 12px 16px 6px;
+  user-select: none;
+}
+
 .jmz-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 6px;
+  gap: 10px;
+  height: 34px;
+  margin: 0 10px;
+  padding: 0 10px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   text-decoration: none;
-  transition: all 0.15s;
+  transition: background 0.14s ease, color 0.14s ease;
   cursor: pointer;
 }
 .jmz-nav-item:hover {
-  color: #e0e0e6;
+  color: var(--jmz-text);
   background: rgba(255, 255, 255, 0.04);
 }
 .jmz-nav-item--active {
-  color: #e0e0e6;
-  background: rgba(37, 99, 235, 0.15);
+  color: #ffffff;
+  background: rgba(79, 124, 255, 0.13);
   font-weight: 600;
+}
+.jmz-nav-item--active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--jmz-accent);
+}
+.jmz-nav-item--active .jmz-nav-icon {
+  color: var(--jmz-accent-soft);
 }
 
 .jmz-nav-icon {
-  font-size: 15px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  width: 20px;
-  text-align: center;
+  font-size: 16px;
+  opacity: 0.92;
 }
 
 .jmz-sidebar-foot {
-  padding: 10px 12px;
-  border-top: 1px solid rgba(46, 46, 53, 0.5);
+  padding: 12px;
+  border-top: 1px solid var(--jmz-border);
 }
 
 .jmz-main-area {
@@ -617,17 +756,15 @@ onUnmounted(() => {
 .jmz-app-header {
   display: flex;
   align-items: center;
-  padding: 0 20px;
-  height: 44px;
+  padding: 0 18px;
+  height: 50px;
   flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(22, 22, 26, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(46, 46, 53, 0.6);
-  gap: 8px;
+  background: #0a0b0e;
+  border-bottom: 1px solid var(--jmz-border);
+  gap: 12px;
 }
 
 .jmz-header-left {
@@ -639,13 +776,13 @@ onUnmounted(() => {
 .jmz-header-title {
   font-size: 14px;
   font-weight: 600;
-  color: #e8e8f0;
+  color: #e6e7ea;
   white-space: nowrap;
 }
 .jmz-header-divider {
   width: 1px;
   height: 20px;
-  background: rgba(46, 46, 53, 0.6);
+  background: #26282d;
   flex-shrink: 0;
 }
 .jmz-header-actions {
@@ -664,7 +801,7 @@ onUnmounted(() => {
 
 .jmz-app-version {
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   padding: 0 4px;
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -673,54 +810,59 @@ onUnmounted(() => {
 }
 
 .jmz-header-btn {
-  color: #9b9bb4 !important;
-  padding: 0 8px !important;
+  color: var(--jmz-text-2) !important;
+  padding: 0 9px !important;
   font-size: 12px !important;
   height: 28px !important;
+  border-radius: 7px !important;
 }
 .jmz-header-btn:hover {
-  color: #e0e0e6 !important;
+  color: var(--jmz-text) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
 }
 
 .jmz-header-sync-group {
   display: flex;
   align-items: center;
-  gap: 2px;
-  background: rgba(46, 46, 53, 0.35);
-  border-radius: 6px;
-  padding: 2px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 8px;
+  overflow: hidden;
 }
 .jmz-header-sync-group .n-button {
   font-size: 11px !important;
-  height: 24px !important;
+  height: 28px !important;
+  border-radius: 0 !important;
+}
+.jmz-header-sync-group .n-button + .n-button {
+  border-left: 1px solid var(--jmz-border);
 }
 
 .jmz-header-sync-progress {
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   padding: 0 8px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .jmz-app-back {
-  color: #9b9bb4 !important;
+  color: var(--jmz-text-2) !important;
 }
 .jmz-app-back:hover {
-  color: #c4c4d6 !important;
+  color: var(--jmz-text) !important;
 }
 
 .jmz-task-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #2563eb;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--jmz-accent);
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
   margin-left: 2px;
@@ -740,7 +882,7 @@ onUnmounted(() => {
 }
 .jmz-harmony-checkbox .n-checkbox__label {
   font-size: 12px !important;
-  color: #9b9bb4 !important;
+  color: #8f939c !important;
 }
 
 .harmonize img.xxx-img {
@@ -754,7 +896,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #9b9bb4;
+  color: #8f939c;
 }
 .jmz-harmony-threshold {
   padding: 4px 0;
@@ -776,20 +918,32 @@ onUnmounted(() => {
   max-width: none;
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
+  border-radius: var(--jmz-radius);
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
   overflow: hidden;
   cursor: pointer;
   outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.jmz-card:hover,
+.jmz-card:focus-visible {
+  background: var(--jmz-panel-2);
+  border-color: var(--jmz-border-hi);
+  transform: translateY(-2px);
+  box-shadow: var(--jmz-shadow-2);
 }
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
+}
+@media (max-width: 1400px) {
+  .jmz-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .jmz-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .jmz-skel-grid {
   gap: 14px;
@@ -802,40 +956,42 @@ onUnmounted(() => {
 }
 .jmz-skel-cover {
   aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #2a2a30 0%, #35353d 50%, #2a2a30 100%);
+  background: linear-gradient(90deg, #1c2029 0%, #272d3a 50%, #1c2029 100%);
   background-size: 200% 100%;
   animation: jmz-shimmer 1.1s ease-in-out infinite;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--jmz-radius) var(--jmz-radius) 0 0;
 }
 .jmz-skel-lines {
   height: 72px;
   margin: 12px 14px 14px;
-  border-radius: 8px;
-  background: #2a2a30;
+  border-radius: var(--jmz-radius-sm);
+  background: #171a21;
 }
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
 
 @media (max-width: 768px) {
   .jmz-sidebar {
     width: 52px;
   }
+  .jmz-sidebar-head {
+    justify-content: center;
+    padding: 0;
+  }
   .jmz-sidebar-head .jmz-app-title,
+  .jmz-nav-group,
   .jmz-nav-item span:last-child {
     display: none;
   }
   .jmz-nav-item {
     justify-content: center;
-    padding: 9px 0;
+    margin: 0 6px;
+    padding: 0;
   }
   .jmz-nav-icon {
-    width: auto;
+    width: 16px;
   }
 }
 </style>

@@ -70,6 +70,34 @@ function migrateConfig(raw, defaults) {
     }
   }
 
+  // 数组型字段归一化：历史配置里可能被写成 null 或字符串，
+  // 直接透传会让前端拿到 null，再一保存就变成空数组，把域名列表清空
+  for (const f of FIELDS) {
+    if (f.type !== 'string[]') continue;
+    const v = config[f.key];
+    if (Array.isArray(v)) continue;
+    config[f.key] = typeof v === 'string'
+      ? v.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
+      : (Array.isArray(f.default) ? [...f.default] : []);
+    changed = true;
+  }
+
+  // 旧默认值 → 新默认值
+  // 只在「值完全等于旧默认集合」时替换：说明用户从没改过这两项。
+  // 用户自己填过的（哪怕只多一个域名）一律不动。
+  for (const f of FIELDS) {
+    if (!Array.isArray(f.legacyDefaults) || f.legacyDefaults.length === 0) continue;
+    const cur = config[f.key];
+    if (!Array.isArray(cur)) continue;
+    const curKey = cur.join('\n');
+    const isLegacy = f.legacyDefaults.some((arr) => Array.isArray(arr) && arr.join('\n') === curKey);
+    if (!isLegacy) continue;
+    const next = Array.isArray(f.default) ? [...f.default] : [];
+    if (next.join('\n') === curKey) continue;
+    config[f.key] = next;
+    changed = true;
+  }
+
   // 记录结构版本，便于后续迁移判断
   if (config.configSchemaVersion !== CONFIG_SCHEMA_VERSION) {
     config.configSchemaVersion = CONFIG_SCHEMA_VERSION;
@@ -93,11 +121,34 @@ function createConfig(manifest, ctx) {
     ctx.event.on(CHANGE, trigger);
   }
 
+  /**
+   * 读取磁盘配置，区分四种状态。
+   *
+   * 关键：以前用 try/catch 直接返回 null，把「文件不存在」和「文件读不出来」混为一谈，
+   * 导致 config.json 一旦损坏 / 被占用 / 写了一半，就会被当成全新用户，
+   * 用全量默认值覆盖原文件（用户配置瞬间丢失）。
+   *
+   *   missing    文件不存在       → 全新用户，可以写默认值
+   *   ok         正常解析         → 按结构迁移决定是否回写
+   *   invalid    存在但不是合法 JSON 对象 → 绝不覆盖
+   *   unreadable 存在但读不了（权限 / 被占用）→ 绝不覆盖
+   */
   function readRaw() {
+    let text = '';
     try {
-      return JSON.parse(fs.readFileSync(configFile, 'UTF-8'));
-    } catch {
-      return null;
+      text = fs.readFileSync(configFile, 'UTF-8');
+    } catch (e) {
+      if (e && e.code === 'ENOENT') return {state: 'missing', raw: null, text: '', error: null};
+      return {state: 'unreadable', raw: null, text: '', error: e};
+    }
+    try {
+      const raw = JSON.parse(text);
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return {state: 'invalid', raw: null, text, error: new Error('配置内容不是 JSON 对象')};
+      }
+      return {state: 'ok', raw, text};
+    } catch (e) {
+      return {state: 'invalid', raw: null, text, error: e};
     }
   }
 
@@ -113,7 +164,17 @@ function createConfig(manifest, ctx) {
     for (const k of Object.keys(undecryptable)) {
       if (toWrite[k] == null || toWrite[k] === '') toWrite[k] = undecryptable[k];
     }
-    fs.writeFileSync(configFile, JSON.stringify(toWrite, null, 2));
+    const json = JSON.stringify(toWrite, null, 2);
+    // 原子写：先写临时文件再 rename，避免进程中断留下半截 JSON
+    // （半截 JSON 会让下次启动解析失败，进而被默认值覆盖）
+    const tmpFile = `${configFile}.tmp`;
+    try {
+      fs.writeFileSync(tmpFile, json);
+      fs.renameSync(tmpFile, configFile);
+    } catch {
+      try { fs.writeFileSync(configFile, json); } catch {}
+      try { fs.unlinkSync(tmpFile); } catch {}
+    }
   }
 
   /**
@@ -123,12 +184,40 @@ function createConfig(manifest, ctx) {
    */
   let undecryptable = {};
 
+  /** 配置损坏时把原文件另存一份，便于人工找回；原文件保持不动 */
+  function backupBrokenConfig(state, text, error) {
+    const dir = path.dirname(configFile);
+    const reason = (error && error.message) || state;
+    const content = state === 'invalid' && text ? text : null;
+    // 内容没变就不要每次启动都生成一份新备份
+    if (content != null) {
+      try {
+        for (const f of fs.readdirSync(dir)) {
+          if (!f.includes('.broken-')) continue;
+          try {
+            if (fs.readFileSync(path.join(dir, f), 'UTF-8') === content) return;
+          } catch { /* 单个备份读不了就跳过 */ }
+        }
+      } catch { /* 目录读不了就继续走备份流程 */ }
+    }
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const bak = `${configFile}.broken-${stamp}`;
+    try {
+      if (content != null) fs.writeFileSync(bak, content);
+      else fs.copyFileSync(configFile, bak);
+      console.error(`[config] 读取 ${configFile} 失败（${reason}），原文件已备份到 ${bak}`);
+      console.error('[config] 本次以默认配置在内存中运行，不会写盘覆盖原文件；请检查原文件或从备份恢复');
+    } catch (e) {
+      console.error(`[config] 读取 ${configFile} 失败且备份失败：`, e);
+    }
+  }
+
   function get() {
-    const raw = readRaw();
+    const {state, raw, text, error} = readRaw();
     // 先解密敏感字段，再做结构迁移（迁移逻辑只处理结构，不关心值是否加密）
     let decoded = raw;
     undecryptable = {};
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    if (raw) {
       try { decoded = decryptConfig(raw); } catch { decoded = raw; }
       for (const k of SENSITIVE_KEYS) {
         // 空串从不加密，所以「密文解出来是空」= 解密失败
@@ -136,8 +225,16 @@ function createConfig(manifest, ctx) {
       }
     }
     const {config, changed} = migrateConfig(decoded, defaultConfig);
-    // 首次生成或发生迁移时落盘，保证下次读取不再重复迁移
-    if (changed || raw === null) persist(config);
+    if (state === 'missing') {
+      // 全新用户：写入默认配置
+      persist(config);
+    } else if (state === 'ok' && changed) {
+      // 结构迁移：补齐新字段 / 记录版本号
+      persist(config);
+    } else if (state === 'invalid' || state === 'unreadable') {
+      // 读不出来 ≠ 没有配置：只备份，不写盘
+      backupBrokenConfig(state, text, error);
+    }
     return {...config};
   }
 

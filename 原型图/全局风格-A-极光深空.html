@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全局风格 A · 极光深空</title>
+<style>
+  :root{
+    --bg:#0b0d14;
+    --panel:rgba(24,27,38,.72);
+    --panel-solid:#181b26;
+    --field:rgba(30,34,48,.85);
+    --border:rgba(96,106,150,.22);
+    --border-hi:rgba(96,106,150,.42);
+    --text:#e8eaf2;
+    --text2:#9aa1b8;
+    --text3:#6d7488;
+    --primary:#3b82f6;
+    --primary2:#6366f1;
+    --success:#34d399;
+    --warning:#fbbf24;
+    --radius:12px;
+    --radius-sm:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    background:
+      radial-gradient(1200px 620px at 12% -12%, rgba(59,130,246,.18), transparent 62%),
+      radial-gradient(1000px 540px at 108% 4%, rgba(99,102,241,.16), transparent 60%),
+      radial-gradient(900px 500px at 50% 115%, rgba(14,165,233,.08), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;min-height:100vh}
+
+  /* sidebar */
+  .sidebar{
+    width:180px;flex-shrink:0;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg, rgba(17,20,30,.92), rgba(13,15,22,.92));
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-right:1px solid var(--border);
+  }
+  .side-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 8px;overflow-y:auto}
+  .nav{
+    position:relative;display:flex;align-items:center;gap:9px;
+    padding:9px 12px;border-radius:9px;font-size:13px;color:var(--text2);
+    text-decoration:none;transition:background .16s,color .16s;
+  }
+  .nav .ico{width:20px;text-align:center;font-size:15px}
+  .nav:hover{background:rgba(255,255,255,.04);color:#e8eaf2}
+  .nav.active{
+    color:#fff;font-weight:600;
+    background:linear-gradient(90deg, rgba(59,130,246,.30), rgba(99,102,241,.10));
+  }
+  .nav.active::before{
+    content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;
+    background:linear-gradient(180deg,#60a5fa,#818cf8);
+    box-shadow:0 0 12px rgba(96,165,250,.75);
+  }
+  .side-foot{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+  .avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:700}
+
+  /* main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    position:sticky;top:0;z-index:20;height:48px;flex-shrink:0;
+    display:flex;align-items:center;gap:10px;padding:0 20px;
+    background:rgba(13,15,23,.72);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar h1{font-size:14px;font-weight:600;margin:0;letter-spacing:.01em}
+  .sync{
+    display:flex;align-items:center;gap:2px;padding:2px;border-radius:8px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05);
+  }
+  .sync button{
+    border:0;background:transparent;color:var(--text2);font-size:11px;font-family:inherit;
+    height:24px;padding:0 9px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s;
+  }
+  .sync button:hover{background:rgba(255,255,255,.07);color:#fff}
+  .right{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .ghost{
+    border:0;background:transparent;color:var(--text2);font-size:12px;font-family:inherit;
+    height:28px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .ghost:hover{background:rgba(255,255,255,.06);color:#fff}
+  .ghost .dot{
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font-size:10px;font-weight:700;
+  }
+  .version{font-size:11px;color:var(--text3);padding-left:6px}
+
+  .content{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .hint{
+    font-size:12px;color:var(--text3);padding:0 2px;
+  }
+  .hint b{color:#a5b4fc;font-weight:600}
+
+  /* filter card */
+  .filter{
+    position:relative;flex-shrink:0;
+    background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--border);border-radius:14px;
+    box-shadow:0 12px 36px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.05);
+    padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{
+    flex:1;min-width:220px;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;
+    background:var(--field);border:1px solid var(--border);border-radius:9px;
+    transition:border-color .16s,box-shadow .16s,background .16s;
+  }
+  .search:focus-within{border-color:rgba(96,165,250,.65);box-shadow:0 0 0 3px rgba(59,130,246,.16);background:rgba(32,37,52,.95)}
+  .search svg{width:15px;height:15px;color:#7c869e;flex-shrink:0}
+  .search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;font-family:inherit}
+  .search input::placeholder{color:var(--text3)}
+  .seg{display:inline-flex;padding:3px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--border);height:38px}
+  .seg button{
+    border:0;background:transparent;color:var(--text2);font-size:12px;font-family:inherit;
+    padding:0 12px;border-radius:7px;cursor:pointer;transition:all .15s;
+  }
+  .seg button.on{
+    background:linear-gradient(135deg, rgba(59,130,246,.95), rgba(99,102,241,.95));
+    color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(59,130,246,.35);
+  }
+  .btn{
+    height:38px;padding:0 16px;border-radius:9px;border:1px solid transparent;
+    font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:all .16s;
+  }
+  .btn.primary{
+    background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font-weight:600;
+    box-shadow:0 6px 18px rgba(59,130,246,.34);
+  }
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.outline{background:rgba(255,255,255,.04);border-color:var(--border);color:#c7cbdb}
+  .btn.outline:hover{border-color:var(--border-hi);background:rgba(255,255,255,.07);color:#fff}
+
+  /* chips */
+  .add{
+    display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;
+    border:1px dashed rgba(139,139,224,.55);background:rgba(139,139,224,.10);color:#b3b5f5;
+    font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s;flex-shrink:0;
+  }
+  .add:hover{background:rgba(139,139,224,.18);color:#d9daff;border-style:solid}
+  .conds{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:120px}
+  .cond{
+    display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 6px 0 12px;border-radius:999px;
+    font-size:12px;white-space:nowrap;
+    background:rgba(59,130,246,.18);border:1px solid rgba(96,165,250,.55);color:#bfdbfe;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .cond.green{background:rgba(52,211,153,.13);border-color:rgba(52,211,153,.45);color:#a7f3d0}
+  .cond.gray{background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.35);color:#d5dae4}
+  .cond .x{border:0;background:transparent;color:inherit;opacity:.6;font-size:13px;line-height:1;cursor:pointer;padding:0 5px}
+  .cond .x:hover{opacity:1}
+  .empty{font-size:12px;color:var(--text3)}
+  .sort{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  select{
+    appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;border-radius:8px;
+    background:var(--field);border:1px solid var(--border);color:#c7cbdb;font-size:12px;font-family:inherit;outline:0;cursor:pointer;
+    background-image:linear-gradient(45deg,transparent 50%,#8b93a8 50%),linear-gradient(135deg,#8b93a8 50%,transparent 50%);
+    background-position:calc(100% - 15px) 14px, calc(100% - 10px) 14px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .dir{
+    width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--field);
+    color:#c7cbdb;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;
+  }
+  .dir:hover{border-color:rgba(96,165,250,.6);color:#fff}
+
+  .summary{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text3);padding:0 2px}
+  .summary b{color:#c7cbdb;font-variant-numeric:tabular-nums}
+  .clear{border:0;background:transparent;color:var(--text3);font-family:inherit;font-size:12px;cursor:pointer;padding:0 2px}
+  .clear:hover{color:#f87171}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  .card{
+    position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;
+    background:linear-gradient(180deg,#1b1f2c 0%, #141721 100%);
+    border:1px solid rgba(96,106,150,.20);
+    box-shadow:0 1px 2px rgba(0,0,0,.3), 0 14px 30px rgba(0,0,0,.30);
+    transition:transform .2s,box-shadow .2s,border-color .2s;
+  }
+  .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#60a5fa,#6366f1);opacity:.9}
+  .card.t2::before{background:linear-gradient(180deg,#a78bfa,#8b5cf6)}
+  .card.t3::before{background:linear-gradient(180deg,#34d399,#10b981)}
+  .card.t4::before{background:linear-gradient(180deg,#fbbf24,#f59e0b)}
+  .card:hover{transform:translateY(-4px);border-color:rgba(96,165,250,.36);box-shadow:0 2px 4px rgba(59,130,246,.18), 0 22px 44px rgba(0,0,0,.46)}
+  .cover{
+    aspect-ratio:3/4;position:relative;overflow:hidden;
+    background:
+      radial-gradient(120% 80% at 20% 0%, rgba(59,130,246,.16), transparent 60%),
+      linear-gradient(160deg,#232838 0%,#161a25 60%,#1a1f36 100%);
+  }
+  .cover::after{content:'封面占位';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3f4658;font-size:11px;letter-spacing:2px}
+  .cbody{padding:10px 11px 11px;display:flex;flex-direction:column;gap:5px}
+  .num{font-size:11px;font-weight:700;color:#7c869e;font-variant-numeric:tabular-nums}
+  .title{font-size:14px;font-weight:700;line-height:1.4;color:#e8eaf2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em}
+  .author{font-size:12px;color:#9aa1b8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px;min-height:22px}
+  .tag{font-size:11px;line-height:1;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.04);color:#aeb5c6;border:1px solid rgba(255,255,255,.07)}
+  .foot{margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:6px;font-size:11px;color:#7c869e}
+  .foot .star{margin-left:auto;color:var(--warning)}
+
+  .pager{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 0 6px;font-size:12px;color:#9aa1b8;flex-wrap:wrap}
+  .pg{min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:#9aa1b8;cursor:pointer}
+  .pg:hover{border-color:var(--border-hi);color:#fff}
+  .pg.on{background:linear-gradient(135deg,rgba(59,130,246,.9),rgba(99,102,241,.9));border-color:transparent;color:#fff;font-weight:700}
+  .pager .total{color:var(--text3);margin-left:8px}
+  @media (max-width:1400px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media (max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="side-nav">
+      <a class="nav active"><span class="ico">📂</span>本地管理</a>
+      <a class="nav"><span class="ico">🏠</span>主站首页</a>
+      <a class="nav"><span class="ico">🔍</span>漫画搜索</a>
+      <a class="nav"><span class="ico">🆕</span>最新发布</a>
+      <a class="nav"><span class="ico">🏷️</span>分类排行</a>
+      <a class="nav"><span class="ico">📢</span>推广列表</a>
+      <a class="nav"><span class="ico">📆</span>每日连载</a>
+      <a class="nav"><span class="ico">📅</span>每周必看</a>
+      <a class="nav"><span class="ico">⭐</span>收藏列表</a>
+      <a class="nav"><span class="ico">🕘</span>阅读历史</a>
+      <a class="nav"><span class="ico">💬</span>评论区</a>
+    </nav>
+    <div class="side-foot"><span class="avatar">示</span>示例用户</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>本地管理</h1>
+      <div class="sync"><button>重建缓存</button><button>local→库</button><button>库→local</button></div>
+      <div class="right">
+        <button class="ghost">⬇ 下载全部</button>
+        <button class="ghost">👁 和谐模式</button>
+        <button class="ghost">📅 每日签到</button>
+        <button class="ghost">☰ 下载任务<span class="dot">2</span></button>
+        <span class="version">v1.1.0</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="hint">全局风格 A · <b>极光深空</b>：深空渐变背景 + 玻璃拟态面板 + 蓝紫渐变强调色，圆角 12–14px</div>
+
+      <section class="filter">
+        <div class="row">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input placeholder="搜索标题 / 作者 / JM 编码，回车即可" />
+          </div>
+          <div class="seg"><button class="on">标题</button><button>作者</button><button>编码</button></div>
+          <button class="btn primary">搜索</button>
+          <button class="btn outline">＋ 快捷拉取</button>
+        </div>
+        <div class="row">
+          <button class="add">＋ 添加筛选</button>
+          <div class="conds">
+            <span class="cond green">可读<button class="x">×</button></span>
+            <span class="cond">标签：示例标签 A<button class="x">×</button></span>
+            <span class="cond gray">类型：多集<button class="x">×</button></span>
+          </div>
+          <div class="sort">
+            <select><option>元数据更新时间</option><option>JM 编码</option><option>标题</option><option>浏览</option><option>点赞</option></select>
+            <button class="dir" id="dirBtn">↓</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="summary">
+        <span>共 <b>192,718</b> 条</span><span>· 已用 <b>3</b> 个条件</span><span>· 排序：元数据更新时间 ↓</span>
+        <button class="clear" id="clearBtn">清空全部条件</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="pager">
+        <span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span>⋯</span><span class="pg">19272</span><span class="pg">›</span>
+        <span class="total">共 192718 条</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const titles=['示例漫画标题一','示例漫画标题二','示例漫画标题三','示例漫画标题四','示例漫画标题五','示例漫画标题六','示例漫画标题七','示例漫画标题八','示例漫画标题九','示例漫画标题十'];
+  const authors=['示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E','示例作者 A','示例作者 B','示例作者 C','示例作者 D','示例作者 E'];
+  const tagSets=[['标签 A','标签 B','中文'],['中文','标签 C'],['标签 D','标签 E','+6'],['标签 A','标签 F','+5'],['标签 G','标签 H','+23'],['标签 I','中文'],['标签 J','中文'],['标签 K','+9'],['标签 L','中文'],['中文','+4']];
+  const dates=['2024/10/10','2026/5/31','2025/11/23','2026/6/15','2026/9/23','2026/4/16','2026/7/2','2026/8/11','2025/12/6','2026/3/18'];
+  document.getElementById('grid').innerHTML = titles.map((t,i)=>`
+    <article class="card ${i%4===1?'t2':i%4===2?'t3':i%4===3?'t4':''}">
+      <div class="cover"></div>
+      <div class="cbody">
+        <div class="num">JM10000${i+1}</div>
+        <div class="title">${t}（用于展示两行省略效果）</div>
+        <div class="author">${authors[i]}</div>
+        <div class="tags">${tagSets[i].map(x=>`<span class="tag">${x}</span>`).join('')}</div>
+        <div class="foot"><span>添加 ${dates[i]}</span><span class="star">${i%3===0?'☆':'★'}</span></div>
+      </div>
+    </article>`).join('');
+
+  document.querySelectorAll('.cond .x').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();b.parentElement.remove()}));
+  document.getElementById('clearBtn').addEventListener('click',()=>document.querySelectorAll('.cond').forEach(c=>c.remove()));
+  document.getElementById('dirBtn').addEventListener('click',e=>{e.currentTarget.textContent=e.currentTarget.textContent.trim()==='↓'?'↑':'↓'});
+  document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}));
+</script>
+</body>
+</html>

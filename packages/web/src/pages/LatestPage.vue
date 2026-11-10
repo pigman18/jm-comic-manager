@@ -181,7 +181,7 @@ async function loadMore() {
   text-align: center;
   padding: 20px 0;
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-latest-more-end {
   color: #5a5a6a;

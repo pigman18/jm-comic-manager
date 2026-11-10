@@ -666,7 +666,7 @@ const sortOptions = [
               :key="c.key"
               class="jmz-cond"
               :class="'jmz-cond--' + c.kind"
-          >{{ c.label }}<button type="button" class="jmz-cond-x" aria-label="移除" @click="c.remove">×</button></span>
+          ><span class="xxx-text">{{ c.label }}</span><button type="button" class="jmz-cond-x" aria-label="移除" @click="c.remove">×</button></span>
           <span v-if="!activeChips.length" class="jmz-cond-empty">暂无筛选条件</span>
         </div>
 
@@ -850,7 +850,9 @@ const sortOptions = [
   flex-shrink: 0;
   margin: 12px 12px 0;
   padding: 12px 14px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -869,9 +871,22 @@ const sortOptions = [
   gap: 10px;
   flex-shrink: 0;
 }
+/* 搜索范围：三个独立描边按钮，选中项用强调色描边 */
 .jmz-filter-scope { width: 190px; flex-shrink: 0; }
-.jmz-filter-scope :deep(.n-radio-group) { display: flex; width: 100%; }
-.jmz-filter-scope :deep(.n-radio-button) { flex: 1; }
+.jmz-filter-scope :deep(.n-radio-group) { display: flex; gap: 4px; width: 100%; }
+.jmz-filter-scope :deep(.n-radio-button) {
+  flex: 1;
+  border: 1px solid var(--jmz-border);
+  border-radius: 6px;
+  background: var(--jmz-field);
+}
+.jmz-filter-scope :deep(.n-radio-button--checked) {
+  border-color: #4f7cff;
+  background: rgba(79, 124, 255, 0.08);
+}
+.jmz-filter-scope :deep(.n-radio-button__state-border) { display: none; }
+.jmz-filter-scope :deep(.n-radio__label) { color: var(--jmz-text-2); }
+.jmz-filter-scope :deep(.n-radio-button--checked .n-radio__label) { color: #7d9bff; font-weight: 600; }
 
 
 
@@ -880,24 +895,22 @@ const sortOptions = [
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 15px;
-  border: 1px dashed rgba(139, 139, 224, 0.5);
-  background: rgba(139, 139, 224, 0.08);
-  color: #a5a5ee;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px dashed var(--jmz-border-hi);
+  background: transparent;
+  color: #a8acb6;
   font-size: 12px;
   font-family: inherit;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .jmz-add-filter:hover,
 .jmz-add-filter.is-open {
-  background: rgba(139, 139, 224, 0.16);
-  border-style: solid;
-  border-color: #8b8be0;
-  color: #c8c8ff;
+  border-color: #4f7cff;
+  color: #7d9bff;
 }
 .jmz-conds {
   display: flex;
@@ -910,38 +923,36 @@ const sortOptions = [
 .jmz-cond {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 6px 0 12px;
-  border-radius: 15px;
+  gap: 2px;
+  height: 28px;
+  padding: 0 5px 0 9px;
+  border-radius: 6px;
   font-size: 12px;
   white-space: nowrap;
-  background: rgba(37, 99, 235, 0.16);
-  border: 1px solid rgba(59, 130, 246, 0.55);
-  color: #93c5fd;
+  background: transparent;
+  border: 1px solid #33406b;
+  color: #a9bbff;
 }
 .jmz-cond--flag {
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.45);
-  color: #6ee7b7;
+  border-color: #2a5f4d;
+  color: #7ddfb9;
 }
 .jmz-cond--mute {
-  background: rgba(148, 163, 184, 0.1);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #cbd5e1;
+  border-color: var(--jmz-border-hi);
+  color: #b9bcc4;
 }
 .jmz-cond-x {
   border: 0;
   background: transparent;
   color: inherit;
-  opacity: 0.6;
-  font-size: 13px;
+  opacity: 0.55;
+  font-size: 12px;
   line-height: 1;
   padding: 0 4px;
   cursor: pointer;
 }
 .jmz-cond-x:hover { opacity: 1; }
-.jmz-cond-empty { font-size: 12px; color: #5f5f6d; }
+.jmz-cond-empty { font-size: 12px; color: var(--jmz-text-3); }
 .jmz-cond-sort {
   display: flex;
   align-items: center;
@@ -953,7 +964,7 @@ const sortOptions = [
 .jmz-add-menu-title {
   margin: 0 0 8px 2px;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-add-opts {
   display: grid;
@@ -965,21 +976,21 @@ const sortOptions = [
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
-  color: #c4c4d6;
+  color: #c9ccd3;
   font-size: 12px;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
 .jmz-add-opt:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: #3a3a44;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--jmz-border-hi);
 }
 .jmz-add-opt-ico { width: 18px; text-align: center; }
-.jmz-add-menu-tip { margin: 2px; font-size: 11px; color: #6a6a7a; }
+.jmz-add-menu-tip { margin: 2px; font-size: 11px; color: var(--jmz-text-3); }
 
 
 .jmz-cat-bar-track {
@@ -988,15 +999,13 @@ const sortOptions = [
   right: 0;
   bottom: -1px;
   height: 3px;
-  background: rgba(46, 46, 53, 0.4);
-  border-radius: 2px;
+  background: var(--jmz-border);
   overflow: hidden;
 }
 .jmz-cat-bar-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
-  background-size: 200% 100%;
+  background: #4f7cff;
   animation: jmz-cat-bar-slide 1s linear infinite;
 }
 @keyframes jmz-cat-bar-slide {
@@ -1014,13 +1023,14 @@ const sortOptions = [
   gap: 10px;
   padding: 9px 16px 0;
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-filter-summary b {
-  color: #c4c4d6;
+  color: #c9ccd3;
   font-variant-numeric: tabular-nums;
 }
-.jmz-summary-clear { color: #7a7a8a; }
+.jmz-summary-clear { color: var(--jmz-text-3); }
+.jmz-summary-clear:hover { color: var(--jmz-text); }
 .jmz-catalog-main {
   flex: 1;
   min-height: 0;
@@ -1036,7 +1046,7 @@ const sortOptions = [
 .jmz-card-grid,
 .jmz-skel-grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   box-sizing: border-box;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1059,50 +1069,26 @@ const sortOptions = [
 }
 .jmz-skel-cover {
   aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #2a2a30 0%, #35353d 50%, #2a2a30 100%);
+  background: linear-gradient(90deg, #1c2029 0%, #272d3a 50%, #1c2029 100%);
   background-size: 200% 100%;
   animation: jmz-shimmer 1.1s ease-in-out infinite;
 }
 .jmz-skel-lines {
   height: 72px;
   margin: 12px 14px 14px;
-  border-radius: 8px;
-  background: #2a2a30;
+  border-radius: 6px;
+  background: var(--jmz-panel-2);
 }
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
-.jmz-card {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  cursor: pointer;
-  outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
-.jmz-card:hover,
-.jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
-}
+/* .jmz-card 统一由 app.css / App.vue 全局样式提供（去彩色竖条、圆角 10） */
 .jmz-card-cover-wrap {
   position: relative;
   aspect-ratio: 3 / 4;
-  background: linear-gradient(160deg, #2a2a30 0%, #1a1a20 55%, #1c1c3a 100%);
+  background: var(--jmz-panel-2);
+  border-bottom: 1px solid var(--jmz-border);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -1114,8 +1100,8 @@ const sortOptions = [
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: rgba(16, 16, 20, 0.72);
-  color: #6b9fff;
+  background: rgba(14, 15, 17, 0.72);
+  color: #7d9bff;
 }
 .jmz-card-cover {
   width: 100%;
@@ -1137,44 +1123,43 @@ const sortOptions = [
   z-index: 4;
   font-size: 11px;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: #30c48d;
+  color: #ffffff;
   pointer-events: none;
 }
 .jmz-card-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 9px 11px 11px;
+  padding: 9px 10px 10px;
   gap: 4px;
   min-height: 0;
 }
 .jmz-card-num {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   letter-spacing: 0.02em;
 }
 .jmz-card-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.35;
-  color: #e0e0e6;
-  min-height: 2.7em;
-  max-height: 2.7em;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--jmz-text);
+  min-height: 2.8em;
+  max-height: 2.8em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .jmz-card-author {
-  font-size: 13px;
-  color: #9b9bb4;
+  font-size: 12px;
+  color: var(--jmz-text-2);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -1182,7 +1167,7 @@ const sortOptions = [
   text-overflow: ellipsis;
 }
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
   font-weight: 500;
 }
 .jmz-author-link { color: inherit; }
@@ -1190,8 +1175,8 @@ const sortOptions = [
 .jmz-card-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  min-height: 24px;
+  gap: 4px;
+  min-height: 20px;
   align-content: flex-start;
 }
 .jmz-card-dates {
@@ -1199,29 +1184,29 @@ const sortOptions = [
   flex-direction: column;
   gap: 2px;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   min-height: 2.2em;
 }
 .jmz-date b {
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 700;
 }
 .jmz-date--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-card-foot {
   margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #2e2e35;
+  padding-top: 8px;
+  border-top: 1px solid var(--jmz-border);
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  color: #7a7a8a;
+  font-size: 11px;
+  color: var(--jmz-text-3);
 }
 .jmz-card-kind {
-  font-weight: 700;
-  color: #9b9bb4;
+  font-weight: 600;
+  color: var(--jmz-text-2);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1231,6 +1216,6 @@ const sortOptions = [
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 </style>

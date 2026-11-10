@@ -249,15 +249,15 @@ function filterByAuthor(name: string, ev?: Event) {
 const asideRows = computed(() => {
   if (!comic.value) return []
   const c = comic.value
-  const rows: { label: string; val: string }[] = []
-  const push = (label: string, val: any) => {
+  const rows: { label: string; val: string; mask?: boolean }[] = []
+  const push = (label: string, val: any, mask = false) => {
     const s = val == null ? '' : String(val).trim()
-    if (s) rows.push({ label, val: s })
+    if (s) rows.push({ label, val: s, mask })
   }
   push('浏览', c.total_views)
   push('点赞', c.likes)
   push('时间', c.addtime ? fmtTime(c.addtime) : '')
-  push('作者', c.author?.join(', '))
+  push('作者', c.author?.join(', '), true)
   return rows
 })
 
@@ -275,22 +275,22 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
             </div>
             <div class="jmz-detail-meta">
               <h1 class="jmz-detail-title xxx-text">{{ comic.name }}</h1>
-              <p class="jmz-detail-line">JM{{ comic.id }} · {{ comic.displayKindLabel }}</p>
+              <p class="jmz-detail-line">JM{{ comic.id }} · <span class="xxx-text">{{ comic.displayKindLabel }}</span></p>
               <p v-if="comic.author?.length" class="jmz-detail-line">
                 <span class="jmz-detail-author-label">作者：</span>
-                <span v-for="(a, ai) in comic.author" :key="a" class="jmz-author-link xxx-text" role="link" tabindex="0" @click="filterByAuthor(a, $event)" @keyup.enter="filterByAuthor(a, $event)">{{ a }}{{ ai < comic.author.length - 1 ? ' / ' : '' }}</span>
+                <template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click="filterByAuthor(a, $event)" @keyup.enter="filterByAuthor(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template>
               </p>
               <div v-if="comic.tags?.length" class="jmz-detail-tags">
                 <span v-for="t in comic.tags" :key="t" class="jmz-chip jmz-chip--click xxx-text" role="link" tabindex="0" @click="filterByTag(t, $event)" @keyup.enter="filterByTag(t, $event)">{{ t }}</span>
               </div>
-              <p v-if="comic.description" class="jmz-intro">{{ comic.description }}</p>
+              <p v-if="comic.description" class="jmz-intro xxx-text">{{ comic.description }}</p>
             </div>
             <aside v-if="asideRows.length" class="jmz-detail-aside" aria-label="漫画属性">
               <h3 class="jmz-aside-title">漫画属性</h3>
               <dl class="jmz-aside-dl">
                 <template v-for="row in asideRows" :key="row.label">
                   <dt>{{ row.label }}</dt>
-                  <dd>{{ row.val }}</dd>
+                  <dd :class="{ 'xxx-text': row.mask }">{{ row.val }}</dd>
                 </template>
               </dl>
             </aside>
@@ -390,8 +390,8 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   flex-shrink: 0;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid #2e2e35;
-  background: #1e1e22;
+  border: 1px solid var(--jmz-border);
+  background: var(--jmz-panel);
 }
 .jmz-detail-meta {
   grid-area: meta;
@@ -399,14 +399,14 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
 }
 .jmz-detail-aside {
   grid-area: aside;
-  border-top: 1px solid #2e2e35;
+  border-top: 1px solid var(--jmz-border);
   padding-top: 14px;
 }
 @media (min-width: 900px) {
   .jmz-detail-aside {
     border-top: none;
     padding-top: 0;
-    border-left: 1px solid #2e2e35;
+    border-left: 1px solid var(--jmz-border);
     padding-left: 18px;
     margin-left: 0;
   }
@@ -415,7 +415,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   margin: 0 0 10px;
   font-size: 13px;
   font-weight: 800;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   text-transform: none;
   letter-spacing: 0.02em;
 }
@@ -429,7 +429,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
 }
 .jmz-aside-dl dt {
   margin: 0;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -440,7 +440,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   word-break: break-word;
 }
 .jmz-detail-author-label {
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-weight: 500;
 }
 .jmz-detail-tags {
@@ -459,18 +459,18 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   margin: 0 0 8px;
   font-size: 1.35rem;
   line-height: 1.3;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 .jmz-detail-line {
   margin: 0 0 6px;
   font-size: 14px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-intro {
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   white-space: pre-wrap;
 }
 .jmz-zip-head {
@@ -500,7 +500,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   margin: 0 0 12px;
   font-size: 15px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 .jmz-zip-table {
   width: 100%;
@@ -512,10 +512,10 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   padding: 8px 12px;
   border-radius: 8px;
   margin-bottom: 4px;
-  background: #1a1a20;
-  border: 1px solid #2e2e35;
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
 }
-.jmz-zip-row.jmz-zip-tone-1 { border-left: 4px solid #3b82f6; }
+.jmz-zip-row.jmz-zip-tone-1 { border-left: 4px solid #4f7cff; }
 .jmz-zip-row.jmz-zip-tone-2 { border-left: 4px solid #8b5cf6; }
 .jmz-zip-row.jmz-zip-tone-3 { border-left: 4px solid #10b981; }
 .jmz-zip-row.jmz-zip-tone-4 { border-left: 4px solid #f59e0b; }
@@ -526,7 +526,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
 .jmz-zip-cell--num {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   width: 80px;
   flex-shrink: 0;
 }
@@ -536,7 +536,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
 }
 .jmz-zip-cell--action {
   flex-shrink: 0;
@@ -556,13 +556,13 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
   position: relative;
   height: 4px;
   border-radius: 999px;
-  background: #2e2e35;
+  background: var(--jmz-border);
   overflow: hidden;
 }
 .jmz-dl-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  background: #4f7cff;
   transition: width 0.22s ease;
 }
 .jmz-dl-track--busy::after {
@@ -581,7 +581,7 @@ const detailHeroClass = computed(() => asideRows.value.length ? 'jmz-detail-hero
 .jmz-dl-pct-text {
   font-size: 11px;
   line-height: 1.35;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }

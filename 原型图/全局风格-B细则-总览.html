@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 B 细化 · B1 / B2 / B3</title>
+<style>
+  :root{
+    --bg:#0e0f11; --panel:#151619; --panel2:#1a1b1f; --border:#26282d;
+    --text:#e6e7ea; --text2:#8f939c; --text3:#63666e; --accent:#4f7cff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 20px 44px}
+  h1{font-size:19px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--text2);font-size:13px;line-height:1.7;margin:0 0 20px}
+  .sub b{color:#c9ccd3}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+  th{font-size:11px;color:var(--text3);font-weight:600;background:#121316}
+  tr:last-child td{border-bottom:0}
+  td b{color:#c9ccd3}
+  .mini{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .m-btn{height:30px;padding:0 12px;border-radius:6px;font-size:12px;border:1px solid transparent;display:inline-flex;align-items:center}
+  .b1{background:transparent;border-color:var(--accent);color:#7d9bff;font-weight:600}
+  .b2{background:var(--accent);color:#fff;font-weight:600}
+  .b3{background:var(--accent);color:#fff;font-weight:600;border-radius:4px}
+  .m-seg{display:inline-flex;gap:4px}
+  .m-seg span{height:26px;padding:0 9px;font-size:11px;display:inline-flex;align-items:center;border-radius:6px}
+  .s1{border:1px solid var(--accent);color:#7d9bff;background:rgba(79,124,255,.08)}
+  .s1b{border:1px solid var(--border);color:var(--text2)}
+  .s2a{background:var(--accent);color:#fff}
+  .s2b{border-left:1px solid var(--border);color:var(--text2)}
+  .s3a{color:#fff;position:relative;border-radius:0}
+  .s3a::after{content:'';position:absolute;left:4px;right:4px;bottom:-1px;height:2px;background:var(--accent)}
+  .s3b{color:var(--text2);border-radius:0}
+  .line{display:inline-block;width:14px;height:44px;background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--accent)}
+  .line.l4{border-left-width:4px}
+  .line.l2{border-left-width:2px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+  .card h2{margin:0;font-size:14px;font-weight:700}
+  .card p{margin:0;font-size:12px;color:var(--text2);line-height:1.7}
+  .open{height:32px;border-radius:6px;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;text-decoration:none;margin-top:auto}
+  .open:hover{filter:brightness(1.1)}
+  .note{margin-top:16px;font-size:12px;color:var(--text3);line-height:1.8}
+  .note b{color:#c9ccd3}
+  @media (max-width:900px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>方案 B 细化 · B1 / B2 / B3</h1>
+  <p class="sub">
+    三套都保持 B 的<b>纯平深灰底 + 1px 细线 + 单一蓝色强调色</b>，漫画卡片<b>都保留左侧颜色线</b>；
+    差别只在按钮与分段控件的处理方式（圆角、填充、边框、密度）。
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:130px">对比项</th><th>B1 描边</th><th>B2 实心</th><th>B3 下划线分段</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>主按钮</td>
+        <td><div class="mini"><span class="m-btn b1">搜索</span></div><b>透明底 + 强调色描边</b>，文字用浅蓝，悬停才轻填充</td>
+        <td><div class="mini"><span class="m-btn b2">搜索</span></div><b>实心强调色 + 白字</b>，最直观</td>
+        <td><div class="mini"><span class="m-btn b3">搜索</span></div><b>实心强调色 + 白字</b>，4px 圆角、更紧凑</td>
+      </tr>
+      <tr>
+        <td>次按钮</td>
+        <td><b>透明底 + 灰色描边</b>，与主按钮同宽同高</td>
+        <td><b>浅底色 #1a1b1f + 细线</b>，悬停提亮</td>
+        <td><b>纯文字按钮</b>，仅悬停出现浅底</td>
+      </tr>
+      <tr>
+        <td>标题/作者/编码</td>
+        <td>
+          <div class="m-seg"><span class="s1">标题</span><span class="s1b">作者</span></div>
+          <div style="margin-top:4px">独立描边按钮，选中项强调色描边</div>
+        </td>
+        <td>
+          <div class="m-seg"><span class="s2a">标题</span><span class="s2b">作者</span></div>
+          <div style="margin-top:4px">连体分段，选中项整块填充</div>
+        </td>
+        <td>
+          <div class="m-seg"><span class="s3a">标题</span><span class="s3b">作者</span></div>
+          <div style="margin-top:4px">无边框下划线 tab，最轻</div>
+        </td>
+      </tr>
+      <tr>
+        <td>卡片左侧颜色线</td>
+        <td><div class="mini"><span class="line"></span>3 像素线，悬停时底色微亮</div></td>
+        <td><div class="mini"><span class="line l4"></span>4 像素线，与现在一致</div></td>
+        <td><div class="mini"><span class="line l2"></span>2 像素线，悬停时内侧发光加宽</div></td>
+      </tr>
+      <tr>
+        <td>信息密度</td>
+        <td>中（按钮 36px 高）</td>
+        <td>中（按钮 36px 高）</td>
+        <td>高（按钮 34px，边距更紧）</td>
+      </tr>
+      <tr>
+        <td>整体观感</td>
+        <td>克制、专业，像桌面工具</td>
+        <td>干脆、有重点，最稳妥</td>
+        <td>最轻、最“文档型”，按钮不抢眼</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cards">
+    <div class="card">
+      <h2>B1 · 描边按钮</h2>
+      <p>强调色只出现在描边和文字上，整页最安静；适合不想要大面积蓝色块的场合。</p>
+      <a class="open" href="全局风格-B1-描边按钮.html">查看 B1 →</a>
+    </div>
+    <div class="card">
+      <h2>B2 · 实心按钮</h2>
+      <p>主按钮实心强调色，操作入口一眼可见；与当前按钮逻辑最接近，改动风险最小。</p>
+      <a class="open" href="全局风格-B2-实心按钮.html">查看 B2 →</a>
+    </div>
+    <div class="card">
+      <h2>B3 · 下划线分段</h2>
+      <p>搜索范围变成下划线 tab，按钮更紧凑；视觉最轻，靠左侧颜色线保留卡片识别度。</p>
+      <a class="open" href="全局风格-B3-下划线分段.html">查看 B3 →</a>
+    </div>
+  </div>
+
+  <p class="note"><b>说明：</b>三套都可混搭，比如“B1 的次按钮 + B3 的分段控件 + B2 的主按钮”，选定后我按同一套变量落到 app.css / App.vue / CatalogPage / 卡片组件。</p>
+</div>
+</body>
+</html>

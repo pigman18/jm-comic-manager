@@ -404,7 +404,7 @@ watch(model, (show) => {
   color: var(--tm-text2);
   background: transparent;
   border: 1px solid var(--tm-border);
-  border-radius: 13px;
+  border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
   transition: color 0.15s, background-color 0.15s, border-color 0.15s;
@@ -415,8 +415,8 @@ watch(model, (show) => {
 }
 .tm-chip--active {
   color: var(--tm-primary);
-  background: color-mix(in srgb, var(--tm-primary) 18%, transparent);
-  border-color: color-mix(in srgb, var(--tm-primary) 60%, transparent);
+  background: color-mix(in srgb, var(--tm-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--tm-primary) 55%, transparent);
 }
 .tm-chip-n {
   font-size: 11px;

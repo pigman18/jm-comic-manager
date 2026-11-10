@@ -4,8 +4,8 @@
       <img v-if="memberInfo.photo && !memberInfo.photo.startsWith('nopic')" class="jmz-sbar-avatar" :src="avatarUrl" alt="" />
       <div v-else class="jmz-sbar-avatar jmz-sbar-avatar--letter">{{ memberInfo.username.charAt(0).toUpperCase() }}</div>
       <div class="jmz-sbar-info">
-        <div class="jmz-sbar-name">{{ memberInfo.username }}</div>
-        <div class="jmz-sbar-level">{{ memberInfo.level_name }}</div>
+        <div class="jmz-sbar-name xxx-text">{{ memberInfo.username }}</div>
+        <div class="jmz-sbar-level xxx-text">{{ memberInfo.level_name }}</div>
       </div>
     </div>
     <div class="jmz-sbar-exp">
@@ -65,7 +65,7 @@ async function handleLogout() {
   flex-shrink: 0;
 }
 .jmz-sbar-avatar--letter {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: #4f7cff;
   color: #fff;
   display: flex;
   align-items: center;
@@ -80,14 +80,14 @@ async function handleLogout() {
 .jmz-sbar-name {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .jmz-sbar-level {
   font-size: 10px;
-  color: #6b9fff;
+  color: #7d9bff;
   font-weight: 600;
   margin-top: 1px;
 }
@@ -98,13 +98,13 @@ async function handleLogout() {
 }
 .jmz-sbar-exp-track {
   height: 4px;
-  background: #2a2a30;
+  background: var(--jmz-border);
   border-radius: 999px;
   overflow: hidden;
 }
 .jmz-sbar-exp-fill {
   height: 100%;
-  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  background: #4f7cff;
   border-radius: 999px;
   transition: width 0.3s ease;
 }
@@ -112,7 +112,7 @@ async function handleLogout() {
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmz-sbar-coin-icon {
   font-weight: 800;
@@ -122,17 +122,17 @@ async function handleLogout() {
   margin-top: 4px;
   width: 100%;
   padding: 5px 0;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
   background: transparent;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.15s;
 }
 .jmz-sbar-logout:hover {
-  background: #2e2e3566;
-  color: #e0e0e6;
-  border-color: #3d3d4a;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--jmz-text);
+  border-color: var(--jmz-border-hi);
 }
 </style>

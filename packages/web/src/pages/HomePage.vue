@@ -167,30 +167,30 @@ onActivated(() => {
 .jmz-home-section-title {
   font-size: 16px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 .jmz-home-more {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   cursor: pointer;
   user-select: none;
 }
 .jmz-home-more:hover {
-  color: #3b82f6;
+  color: #7d9bff;
 }
 .jmz-home-tag {
   font-size: 11px;
-  color: #7a7a8a;
-  background: #2a2a30;
+  color: var(--jmz-text-3);
+  background: var(--jmz-panel-2);
   padding: 2px 8px;
   border-radius: 4px;
 }
 .jmz-home-placeholder {
   padding: 40px 0;
   text-align: center;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-size: 13px;
-  border: 1px dashed #2e2e35;
+  border: 1px dashed var(--jmz-border);
   border-radius: 6px;
 }
 .jmz-home-card-row {

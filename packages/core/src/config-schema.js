@@ -86,9 +86,15 @@ const FIELDS = [
         type: 'string[]',
         group: 'network',
         default: [
-            'https://cdn-msp.18comic.vip',
-            'https://cdn-msp2.18comic.vip',
-            'https://cdn-msp3.18comic.vip',
+            'https://www.cdnhjk.cc/',
+        ],
+        // 旧版本默认值：值完全等于这些集合时，视为用户从未改过，迁移到新默认值
+        legacyDefaults: [
+            [
+                'https://cdn-msp.18comic.vip',
+                'https://cdn-msp2.18comic.vip',
+                'https://cdn-msp3.18comic.vip',
+            ],
         ],
         placeholder: '输入 CDN 域名后回车',
     },
@@ -98,10 +104,15 @@ const FIELDS = [
         type: 'string[]',
         group: 'network',
         default: [
-            'https://www.cdnhjk.net',
-            'https://www.cdngwc.cc',
-            'https://www.cdngwc.net',
-            'https://www.cdngwc.club',
+            'https://www.cdnhjk.cc/',
+        ],
+        legacyDefaults: [
+            [
+                'https://www.cdnhjk.net',
+                'https://www.cdngwc.cc',
+                'https://www.cdngwc.net',
+                'https://www.cdngwc.club',
+            ],
         ],
         placeholder: '输入 API 域名后回车',
     },

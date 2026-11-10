@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全局风格 · 三套方案总览</title>
+<style>
+  :root{
+    --bg:#0d0e11; --panel:#16171b; --panel2:#1c1d22; --border:#2a2b31;
+    --text:#e6e7ea; --text2:#9094a0; --text3:#63666e; --primary:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+  h1{font-size:20px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--text2);font-size:13px;margin-bottom:24px;line-height:1.7}
+  .sub b{color:#c9ccd3}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .card h2{margin:0;font-size:15px;font-weight:700}
+  .card h2 span{font-size:11px;color:var(--text3);font-weight:500;margin-left:6px}
+  .swatches{display:flex;gap:6px}
+  .sw{width:30px;height:30px;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+  .desc{font-size:12px;color:var(--text2);line-height:1.75;margin:0}
+  .desc em{color:#c9ccd3;font-style:normal;font-weight:600}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11px;padding:4px 7px;border-radius:4px;border:1px solid var(--border);color:var(--text2)}
+  .open{
+    margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    height:34px;border-radius:7px;background:var(--primary);color:#fff;text-decoration:none;
+    font-size:12px;font-weight:600;
+  }
+  .open:hover{filter:brightness(1.1)}
+  .note{
+    margin-top:24px;background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;font-size:12px;color:var(--text2);line-height:1.8;
+  }
+  .note b{color:#c9ccd3}
+  .note ul{margin:6px 0 0;padding-left:18px}
+  @media (max-width:900px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>全局整体风格 · 三套方案</h1>
+  <p class="sub">
+    三套原型都沿用当前页面结构（左侧导航 + 顶部操作栏 + 条件筛选 + 卡片网格 + 分页），只改变<b>色板、圆角、层次与排版</b>，
+    方便直接对比“整体观感”，选定后按同一套变量落到 <b>app.css / App.vue / CatalogPage.vue</b>。
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <h2>方案 A · 极光深空 <span>视觉最强</span></h2>
+      <div class="swatches">
+        <span class="sw" style="background:#0b0d14"></span>
+        <span class="sw" style="background:linear-gradient(135deg,#3b82f6,#6366f1)"></span>
+        <span class="sw" style="background:#181b26"></span>
+        <span class="sw" style="background:#e8eaf2"></span>
+      </div>
+      <p class="desc">
+        <em>深空渐变背景 + 玻璃拟态面板</em>，蓝紫渐变作强调色，圆角 12–14px，卡片带柔光投影与渐变侧条，选中态有发光。
+      </p>
+      <div class="tags"><span class="tag">玻璃模糊</span><span class="tag">渐变按钮</span><span class="tag">大圆角</span><span class="tag">悬浮上浮</span></div>
+      <a class="open" href="全局风格-A-极光深空.html">查看方案 A →</a>
+    </div>
+
+    <div class="card">
+      <h2>方案 B · 墨线极简 <span>最耐看</span></h2>
+      <div class="swatches">
+        <span class="sw" style="background:#0e0f11"></span>
+        <span class="sw" style="background:#4f7cff"></span>
+        <span class="sw" style="background:#151619"></span>
+        <span class="sw" style="background:#e6e7ea"></span>
+      </div>
+      <p class="desc">
+        <em>纯平深灰底 + 1px 细线分隔</em>，单一强调色，圆角 6px，去掉阴影与渐变；导航用 2px 左侧指示条，信息密度更高。
+      </p>
+      <div class="tags"><span class="tag">无阴影</span><span class="tag">细线边框</span><span class="tag">高密度</span><span class="tag">单一强调色</span></div>
+      <a class="open" href="全局风格-B-墨线极简.html">查看方案 B →</a>
+    </div>
+
+    <div class="card">
+      <h2>方案 C · 暖夜书斋 <span>最柔和</span></h2>
+      <div class="swatches">
+        <span class="sw" style="background:#171519"></span>
+        <span class="sw" style="background:#f0a24b"></span>
+        <span class="sw" style="background:#1f1c21"></span>
+        <span class="sw" style="background:#f0e9e4"></span>
+      </div>
+      <p class="desc">
+        <em>暖调深棕背景 + 琥珀强调色</em>，标题使用衬线字体，圆角 10–12px，整体偏“夜读”氛围，长时间浏览更柔和不刺眼。
+      </p>
+      <div class="tags"><span class="tag">暖色调</span><span class="tag">衬线标题</span><span class="tag">低对比</span><span class="tag">书斋氛围</span></div>
+      <a class="open" href="全局风格-C-暖夜书斋.html">查看方案 C →</a>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>落地范围（三套都覆盖）：</b>
+    <ul>
+      <li>全局：背景/正文色、面板色、边框、滚动条、选中色（app.css）</li>
+      <li>框架：侧栏、导航项与选中态、顶栏、顶栏按钮与角标（App.vue）</li>
+      <li>页面：筛选卡片、搜索框、分段按钮、条件标签、汇总行、卡片、分页（CatalogPage 及同类列表页）</li>
+      <li>组件：下载任务弹窗、详情/元数据弹窗跟随同一套面板与按钮变量</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

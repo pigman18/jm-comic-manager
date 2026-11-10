@@ -26,3 +26,9 @@ taskManager/.npmrc
 /packages/desktop/CONOUT$
 /CONOUT$
 releases
+
+# 工具 / 本地工作目录（不入库）
+.workbuddy-ai/
+.trae-html-share-packages/
+# 解包分析用的 APK（体积大，可重新获取）
+解包/*.apk

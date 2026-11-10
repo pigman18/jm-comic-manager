@@ -109,7 +109,7 @@
                         <template #icon><n-icon :component="HappyOutline" size="18" /></template>
                       </n-button>
                     </template>
-                    <div class="jmt-cmt-emoji-grid" style="background:#1e1e22;border:1px solid #2e2e35;border-radius:6px">
+                    <div class="jmt-cmt-emoji-grid" style="background:var(--jmz-panel);border:1px solid var(--jmz-border);border-radius:6px">
                       <img v-for="e in emojis" :key="e" :src="emojiImageUrl(e)" :alt="e" class="jmt-cmt-emoji-item" @click="insertEmoji(e)" />
                     </div>
                   </n-popover>
@@ -135,19 +135,19 @@
                     <img :src="avatarUrl(c.photo)" alt="" class="jmt-cmt-avatar-img" />
                     <div class="jmt-cmt-body">
                       <div class="jmt-cmt-top">
-                        <span class="jmt-cmt-user">{{ c.nickname || c.username }}</span>
+                        <span class="jmt-cmt-user xxx-text">{{ c.nickname || c.username }}</span>
                         <n-tag v-if="c.spoiler === '1'" size="tiny" type="warning" bordered>含剧透</n-tag>
                         <span class="jmt-cmt-time">{{ fmtCommentTime(c.update_at || c.addtime) }}</span>
                       </div>
-                      <div class="jmt-cmt-level">{{ c.expinfo?.level_name || '' }}</div>
-                      <div class="jmt-cmt-content" v-html="c.content"></div>
+                      <div class="jmt-cmt-level xxx-text">{{ c.expinfo?.level_name || '' }}</div>
+                      <div class="jmt-cmt-content" v-html="harmonyEnabled ? '**' : c.content"></div>
                       <div class="jmt-cmt-actions">
                         <span class="jmt-cmt-action-btn" role="button" tabindex="0" @click="startReply(c)" @keyup.enter="startReply(c)">回复</span>
                         <span class="jmt-cmt-likes"><n-icon :component="ThumbsUpOutline" size="12" /> {{ c.likes || 0 }}</span>
                         <span v-if="c.replys?.length" class="jmt-cmt-reply-toggle" @click="toggleReplies(c)">{{ expandedReply(c) ? '收起回复' : `${c.replys.length} 条回复` }}</span>
                       </div>
                       <div v-if="replyingTo === c.CID" class="jmt-cmt-reply-box">
-                        <div class="jmt-cmt-reply-indicator">回复 @{{ c.nickname || c.username }}</div>
+                        <div class="jmt-cmt-reply-indicator">回复 @<span class="xxx-text">{{ c.nickname || c.username }}</span></div>
                         <div class="jmt-cmt-reply-input-wrap">
                           <n-input v-model:value="replyText" type="textarea" placeholder="输入回复内容" :disabled="postingReply" :autosize="{ minRows: 2, maxRows: 4 }" />
                           <n-popover trigger="click" placement="bottom-end">
@@ -156,7 +156,7 @@
                                 <template #icon><n-icon :component="HappyOutline" size="18" /></template>
                               </n-button>
                             </template>
-                            <div class="jmt-cmt-emoji-grid" style="background:#1e1e22;border:1px solid #2e2e35;border-radius:6px">
+                            <div class="jmt-cmt-emoji-grid" style="background:var(--jmz-panel);border:1px solid var(--jmz-border);border-radius:6px">
                               <img v-for="e in emojis" :key="e" :src="emojiImageUrl(e)" :alt="e" class="jmt-cmt-emoji-item" @click="replyText += e" />
                             </div>
                           </n-popover>
@@ -170,14 +170,14 @@
                         <div v-for="r in c.replys" :key="r.CID" class="jmt-cmt-reply">
                           <img :src="avatarUrl(r.photo)" alt="" class="jmt-cmt-reply-avatar" />
                           <div class="jmt-cmt-reply-body">
-                            <span class="jmt-cmt-reply-user">{{ r.nickname || r.username }}</span>
-                            <span class="jmt-cmt-reply-text" v-html="r.content"></span>
+                            <span class="jmt-cmt-reply-user xxx-text">{{ r.nickname || r.username }}</span>
+                            <span class="jmt-cmt-reply-text" v-html="harmonyEnabled ? '**' : r.content"></span>
                             <div class="jmt-cmt-reply-foot">
                               <span class="jmt-cmt-reply-time">{{ fmtCommentTime(r.addtime) }}</span>
                               <span class="jmt-cmt-action-btn" role="button" tabindex="0" @click="startReply(r)" @keyup.enter="startReply(r)">回复</span>
                             </div>
                             <div v-if="replyingTo === r.CID" class="jmt-cmt-reply-box">
-                              <div class="jmt-cmt-reply-indicator">回复 @{{ r.nickname || r.username }}</div>
+                              <div class="jmt-cmt-reply-indicator">回复 @<span class="xxx-text">{{ r.nickname || r.username }}</span></div>
                               <div class="jmt-cmt-reply-input-wrap">
                                 <n-input v-model:value="replyText" type="textarea" placeholder="输入回复内容" :disabled="postingReply" :autosize="{ minRows: 2, maxRows: 4 }" />
                                 <n-popover trigger="click" placement="bottom-end">
@@ -186,7 +186,7 @@
                                       <template #icon><n-icon :component="HappyOutline" size="18" /></template>
                                     </n-button>
                                   </template>
-                                  <div class="jmt-cmt-emoji-grid" style="background:#1e1e22;border:1px solid #2e2e35;border-radius:6px">
+                                  <div class="jmt-cmt-emoji-grid" style="background:var(--jmz-panel);border:1px solid var(--jmz-border);border-radius:6px">
                                     <img v-for="e in emojis" :key="e" :src="emojiImageUrl(e)" :alt="e" class="jmt-cmt-emoji-item" @click="replyText += e" />
                                   </div>
                                 </n-popover>
@@ -218,7 +218,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, nextTick } from 'vue'
+import { ref, computed, watch, inject, nextTick, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMessage, useDialog } from 'naive-ui'
 import { ArrowBackOutline, EyeOutline, HeartOutline, ThumbsUpOutline, HappyOutline, RefreshOutline } from '@vicons/ionicons5'
@@ -252,6 +252,7 @@ const router = useRouter()
 const message = useMessage()
 const nDialog = useDialog()
 const applyHarmony = inject<(() => void) | undefined>('applyHarmony', undefined)
+const harmonyEnabled = inject<Ref<boolean>>('harmonyEnabled', ref(false))
 const live = useJmLiveStore()
 const { openComic } = useZipReader()
 const withMeta = ref(true)
@@ -773,7 +774,7 @@ function fmtBytes(n: number) {
 .jmz-meta-head-title {
   font-size: 16px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -812,9 +813,9 @@ function fmtBytes(n: number) {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
 }
 
 .jmt-meta-hero {
@@ -827,13 +828,13 @@ function fmtBytes(n: number) {
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   flex-shrink: 0;
 }
 .jmz-meta--dialog .jmt-meta-cover-wrap {
   width: 30%;
   border-radius: 4px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
 }
 .jmz-meta--page .jmt-meta-cover-wrap {
   width: 20%;
@@ -875,7 +876,7 @@ function fmtBytes(n: number) {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -887,7 +888,7 @@ function fmtBytes(n: number) {
   flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmt-meta-redeem {
   display: flex;
@@ -911,7 +912,7 @@ function fmtBytes(n: number) {
 }
 .jmt-prev-title {
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   margin-bottom: 6px;
 }
 .jmt-prev-grid {
@@ -923,7 +924,7 @@ function fmtBytes(n: number) {
 .jmt-prev-img {
   height: 120px;
   border-radius: 4px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   flex-shrink: 0;
 }
 
@@ -960,7 +961,7 @@ function fmtBytes(n: number) {
   gap: 8px;
   padding: 5px 10px;
   font-size: 14px;
-  border-bottom: 1px solid #2a2a30;
+  border-bottom: 1px solid var(--jmz-border);
   overflow: hidden;
 }
 .jmt-ep-row:last-child {
@@ -968,7 +969,7 @@ function fmtBytes(n: number) {
 }
 .jmt-ep-num {
   font-weight: 700;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -986,14 +987,14 @@ function fmtBytes(n: number) {
   width: 80px;
   height: 4px;
   border-radius: 999px;
-  background: #2e2e35;
+  background: var(--jmz-border);
   overflow: hidden;
   position: relative;
 }
 .jmz-dl-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  background: #4f7cff;
   transition: width 0.22s ease;
 }
 .jmz-dl-track--busy::after {
@@ -1011,7 +1012,7 @@ function fmtBytes(n: number) {
 }
 .jmz-dl-pct-text {
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   white-space: nowrap;
 }
 
@@ -1019,14 +1020,14 @@ function fmtBytes(n: number) {
 .jmt-meta-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid #2e2e35;
+  border-bottom: 1px solid var(--jmz-border);
   flex-shrink: 0;
 }
 .jmt-meta-tab {
   padding: 6px 16px;
   font-size: 13px;
   cursor: pointer;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   border-bottom: 2px solid transparent;
   transition: color 0.15s, border-color 0.15s;
   user-select: none;
@@ -1035,8 +1036,8 @@ function fmtBytes(n: number) {
   color: #c4c4d6;
 }
 .jmt-meta-tab--active {
-  color: #e0e0e6;
-  border-bottom-color: #3b82f6;
+  color: var(--jmz-text);
+  border-bottom-color: #4f7cff;
 }
 
 /* --- comments --- */
@@ -1065,24 +1066,24 @@ function fmtBytes(n: number) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   padding: 8px;
 }
 .jmt-cmt-loading {
   padding: 30px 0;
   text-align: center;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-size: 13px;
 }
 .jmt-cmt-card {
   display: flex;
   gap: 8px;
   padding: 8px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   border-radius: 6px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
 }
 .jmt-cmt-avatar-img {
   width: 34px;
@@ -1090,11 +1091,11 @@ function fmtBytes(n: number) {
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
 }
 .jmt-cmt-level {
   font-size: 10px;
-  color: #6b9fff;
+  color: #7d9bff;
   font-weight: 600;
 }
 .jmt-cmt-body {
@@ -1109,12 +1110,12 @@ function fmtBytes(n: number) {
 .jmt-cmt-user {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 .jmt-cmt-time {
   margin-left: auto;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmt-cmt-content {
   font-size: 13px;
@@ -1132,7 +1133,7 @@ function fmtBytes(n: number) {
   gap: 10px;
   margin-top: 6px;
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmt-cmt-likes {
   display: flex;
@@ -1141,7 +1142,7 @@ function fmtBytes(n: number) {
 }
 .jmt-cmt-reply-toggle {
   cursor: pointer;
-  color: #3b82f6;
+  color: #4f7cff;
 }
 .jmt-cmt-reply-toggle:hover {
   text-decoration: underline;
@@ -1149,7 +1150,7 @@ function fmtBytes(n: number) {
 .jmt-cmt-replies {
   margin-top: 6px;
   padding-left: 8px;
-  border-left: 2px solid #2e2e35;
+  border-left: 2px solid var(--jmz-border);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1165,7 +1166,7 @@ function fmtBytes(n: number) {
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
 }
 .jmt-cmt-reply-body {
   flex: 1;
@@ -1175,7 +1176,7 @@ function fmtBytes(n: number) {
 }
 .jmt-cmt-reply-user {
   font-weight: 600;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   margin-right: 4px;
 }
 .jmt-cmt-reply-text {
@@ -1194,15 +1195,15 @@ function fmtBytes(n: number) {
 }
 .jmt-cmt-reply-time {
   font-size: 10px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }
 .jmt-cmt-action-btn {
   cursor: pointer;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   user-select: none;
 }
 .jmt-cmt-action-btn:hover {
-  color: #3b82f6;
+  color: #4f7cff;
 }
 .jmt-cmt-reply-box {
   margin-top: 6px;
@@ -1215,7 +1216,7 @@ function fmtBytes(n: number) {
 }
 .jmt-cmt-reply-indicator {
   font-size: 12px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 600;
 }
 .jmt-cmt-reply-input-wrap {
@@ -1265,6 +1266,6 @@ function fmtBytes(n: number) {
   object-fit: contain;
 }
 .jmt-cmt-emoji-item:hover {
-  background: #2e2e35;
+  background: var(--jmz-border);
 }
 </style>

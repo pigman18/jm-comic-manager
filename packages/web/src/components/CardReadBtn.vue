@@ -20,7 +20,7 @@
       <div class="jmz-dl-head">
         <img :src="dlInfo.cover" class="jmz-dl-cover xxx-img" width="80" height="106" alt="" />
         <div class="jmz-dl-meta">
-          <div class="jmz-dl-title">JM{{ dlInfo.id }} {{ dlInfo.name }}</div>
+          <div class="jmz-dl-title">JM{{ dlInfo.id }} <span class="xxx-text">{{ dlInfo.name }}</span></div>
         </div>
       </div>
       <div class="jmt-ep-list">
@@ -30,7 +30,7 @@
         </div>
         <div v-for="ep in filteredSeries" :key="ep.id" class="jmt-ep-row">
           <span class="jmt-ep-num">JM{{ ep.id }}</span>
-          <span class="jmt-ep-title" :class="{ 'jmz-read-ep-name--done': isRead(ep.id) }">{{ ep.name }}</span>
+          <span class="jmt-ep-title xxx-text" :class="{ 'jmz-read-ep-name--done': isRead(ep.id) }">{{ ep.name }}</span>
           <span v-if="isRead(ep.id)" class="jmz-read-tag">已读</span>
           <span v-if="!ep.done" class="jmz-read-need-dl">请先下载</span>
           <n-button v-if="ep.done" size="tiny" type="success" @click="readEpisode(ep)">阅读</n-button>
@@ -120,9 +120,9 @@ function readEpisode(ep: any) {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: none;
-  background: rgba(0, 0, 0, 0.55);
-  color: #c4c4d6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 11, 14, 0.66);
+  color: var(--jmz-text-2);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -130,7 +130,8 @@ function readEpisode(ep: any) {
   transition: background 0.15s, color 0.15s;
 }
 .jmz-card-read-btn:hover {
-  background: rgba(16, 185, 129, 0.85);
+  background: var(--jmz-ok);
+  border-color: transparent;
   color: #fff;
 }
 .jmz-card-read-btn:disabled {
@@ -138,12 +139,12 @@ function readEpisode(ep: any) {
   cursor: not-allowed;
 }
 .jmz-card-read-btn:disabled:hover {
-  background: rgba(0, 0, 0, 0.55);
-  color: #c4c4d6;
+  background: rgba(10, 11, 14, 0.66);
+  color: var(--jmz-text-2);
 }
 
 .jmz-read-ep-name--done {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-read-tag {
   font-size: 11px;
@@ -153,7 +154,7 @@ function readEpisode(ep: any) {
 }
 .jmz-read-need-dl {
   font-size: 11px;
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
   flex-shrink: 0;
 }
 
@@ -179,14 +180,14 @@ function readEpisode(ep: any) {
 .jmz-dl-title {
   font-size: 16px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
 }
 
 .jmt-ep-list {
   margin-top: 10px;
-  border: 1px solid #2e2e35;
+  border: 1px solid var(--jmz-border);
   border-radius: 6px;
-  background: #1e1e22;
+  background: var(--jmz-panel);
   max-height: 180px;
   overflow-y: auto;
 }
@@ -195,8 +196,8 @@ function readEpisode(ep: any) {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-bottom: 1px solid #2e2e35;
-  background: #1a1a20;
+  border-bottom: 1px solid var(--jmz-border);
+  background: var(--jmz-panel-2);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -211,7 +212,7 @@ function readEpisode(ep: any) {
   gap: 8px;
   padding: 5px 10px;
   font-size: 13px;
-  border-bottom: 1px solid #2a2a30;
+  border-bottom: 1px solid var(--jmz-border);
   overflow: hidden;
   cursor: default;
 }
@@ -220,7 +221,7 @@ function readEpisode(ep: any) {
 }
 .jmt-ep-num {
   font-weight: 700;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-variant-numeric: tabular-nums;
 }
 .jmt-ep-title {

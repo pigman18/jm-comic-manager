@@ -142,20 +142,28 @@ function createCrawler(manifest, ctx, message, config) {
 
     /**
      * 拉取最新api域名
+     * 注意：接口返回为空 / 字段变更 / 网络异常时，绝不能拿空数组覆盖用户已有配置
      * @return {Promise<unknown[]>}
      */
     async function fetchLatestApiHosts() {
         let resp = await apiClient.get(`https://rup4a04-c02.tos-cn-hongkong.bytepluses.com/newsvr-2025.txt`, {
             decodeSecret: JmMagicConstants.API_DOMAIN_SERVER_SECRET
         });
-        let apiHosts = (resp?.data?.Setting || []).map((host) => {
-            if (!host.startsWith('http')) {
-                return `https://${host}`;
-            }
-            return host;
-        });
-        config.setValue('apiHosts', apiHosts);
-        return apiHosts;
+        let apiHosts = (resp?.data?.Setting || [])
+            .filter((host) => typeof host === 'string' && host.trim())
+            .map((host) => {
+                const h = host.trim();
+                if (!h.startsWith('http')) {
+                    return `https://${h}`;
+                }
+                return h;
+            });
+        if (apiHosts.length > 0) {
+            config.setValue('apiHosts', apiHosts);
+            return apiHosts;
+        }
+        // 没拿到有效域名：沿用现有配置，不做任何写入
+        return Array.isArray(config.apiHosts) ? config.apiHosts : [];
     }
 
     /**

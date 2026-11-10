@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>整体样式优化 · 七套方案总览</title>
+<style>
+  :root{
+    --bg:#0a0b0e; --panel:#12141a; --panel2:#171a21; --line:#23262e;
+    --t1:#e9ebf0; --t2:#9aa0ae; --t3:#6a707d; --acc:#4f7cff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--t1);
+    font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;font-size:13px;line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 22px 56px}
+  h1{font-size:21px;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--t2);font-size:13px;margin:0 0 8px;line-height:1.85;max-width:880px}
+  .sub b{color:#c9ccd3}
+  h2{font-size:14px;margin:32px 0 12px;font-weight:700;display:flex;align-items:center;gap:9px}
+  h2::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--acc)}
+  h2 span{font-size:11px;color:var(--t3);font-weight:500}
+
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:10px;transition:.18s;position:relative}
+  .card:hover{border-color:#3a4250;transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .card.pick{border-color:rgba(79,124,255,.5);box-shadow:0 0 0 1px rgba(79,124,255,.18) inset}
+  .card .hd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+  .card .hd h3{margin:0;font-size:14.5px;font-weight:700}
+  .card .hd span{font-size:11px;color:var(--t3)}
+  .flag{position:absolute;top:-1px;right:14px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:0 0 6px 6px;background:var(--acc);color:#fff;letter-spacing:.04em}
+  .sw{display:flex;gap:5px}
+  .sw i{width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+  .desc{font-size:11.5px;color:var(--t2);line-height:1.8;margin:0}
+  .desc em{color:#c9ccd3;font-style:normal;font-weight:600}
+  .tags{display:flex;flex-wrap:wrap;gap:4px}
+  .tags span{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);color:var(--t2)}
+  .open{margin-top:auto;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:12px;font-weight:650;color:#fff;background:#4f7cff}
+  .open.b{background:linear-gradient(140deg,#2ee6a8,#22d3ee);color:#04130f}
+  .open.c{background:#e0a03a;color:#1a1006}
+  .open.gh{background:transparent;border:1px solid #333844;color:#e9ebf0}
+  .open:hover{filter:brightness(1.08)}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;color:var(--t3);font-weight:600;letter-spacing:.04em;background:rgba(255,255,255,.02)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:var(--t1);font-weight:600;white-space:nowrap}
+  td b{color:#c9ccd3;font-weight:600}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px;color:#a9bdff}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .box h4{margin:0 0 10px;font-size:12px;font-weight:700;color:#c9ccd3}
+  .box ol,.box ul{margin:0;padding-left:18px;font-size:12px;color:var(--t2);line-height:1.95}
+  .box b{color:#c9ccd3}
+  .note{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:12px;color:var(--t2);line-height:1.85}
+  .note b{color:#c9ccd3}
+  @media(max-width:1000px){.cards,.cards.four,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>整体样式优化 · 七套方案</h1>
+  <p class="sub">
+    每套都完整覆盖现有界面结构（导航 + 顶栏 + 筛选 + 卡片 + 分页 + 全部弹窗），并各自带
+    <b>列表页 / 详情页 / 弹窗集</b> 三个视图，在页面顶部切换。
+  </p>
+  <p class="sub">
+    分两组：<b>A/B/C</b> 是三种基础风格（换色板、圆角、弹窗形态）；<b>D/E/F/G</b> 是「布局 × 配色」的交叉组合，
+    其中 <b>D 就是你要的 C 布局 + A 配色</b>。
+  </p>
+
+  <h2>第一组 · 基础风格 <span>色板 + 圆角 + 弹窗形态</span></h2>
+  <div class="cards">
+    <div class="card">
+      <div class="hd"><h3>A · 深空精修</h3><span>最稳</span></div>
+      <div class="sw"><i style="background:#0a0b0e"></i><i style="background:#12141a"></i><i style="background:#4f7cff"></i><i style="background:#e9ebf0"></i></div>
+      <p class="desc"><em>5 列竖卡 + 中性深灰 + 单一蓝</em>。去掉卡片左侧 4 色竖条，改细边框 + hover 微抬升；圆角 6 → 10/14；操作按钮 hover 滑出。</p>
+      <div class="tags"><span>竖卡 5 列</span><span>圆角 10/14</span><span>居中弹窗</span></div>
+      <a class="open" href="A-深空精修.html">打开 A →</a>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>B · 玻璃薄荷</h3><span>最新鲜</span></div>
+      <div class="sw"><i style="background:#06100e"></i><i style="background:rgba(255,255,255,.1)"></i><i style="background:linear-gradient(140deg,#2ee6a8,#22d3ee)"></i><i style="background:#e8f5f1"></i></div>
+      <p class="desc"><em>5 列竖卡 + 毛玻璃 + 薄荷渐变</em>。面板半透明模糊，圆角 14/18；弹窗改<b>右侧抽屉</b>，浏览上下文不中断。</p>
+      <div class="tags"><span>竖卡 5 列</span><span>玻璃模糊</span><span>抽屉弹窗</span></div>
+      <a class="open b" href="B-玻璃薄荷.html">打开 B →</a>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>C · 墨琥珀密度</h3><span>最省地方</span></div>
+      <div class="sw"><i style="background:#0b0a09"></i><i style="background:#141210"></i><i style="background:#e0a03a"></i><i style="background:#f0e9e0"></i></div>
+      <p class="desc"><em>62px 窄图标栏 + 横向卡片 + 琥珀</em>。侧栏收到图标栏（hover 出文字），卡片封面在左、信息在右，同屏数量翻倍；弹窗标题带 01/02 编号。</p>
+      <div class="tags"><span>窄图标栏</span><span>横向卡片 3 列</span><span>圆角 4/7</span></div>
+      <a class="open c" href="C-墨琥珀密度.html">打开 C →</a>
+    </div>
+  </div>
+
+  <h2>第二组 · 布局 × 配色组合 <span>同一种布局换不同皮</span></h2>
+  <div class="cards four">
+    <div class="card pick">
+      <span class="flag">你点的组合</span>
+      <div class="hd"><h3>D · 深空横向</h3></div>
+      <div class="sw"><i style="background:#0a0b0e"></i><i style="background:#12141a"></i><i style="background:#4f7cff"></i><i style="background:#e9ebf0"></i></div>
+      <p class="desc"><em>C 的布局 + A 的配色</em>。窄图标栏 + 横向卡片，但换成中性深灰与蓝，圆角放大到 10/14，横卡放到 4 列减少右侧留白。</p>
+      <div class="tags"><span>窄图标栏</span><span>横向卡片 4 列</span><span>蓝色</span></div>
+      <a class="open" href="D-深空横向.html">打开 D →</a>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>E · 深空紧凑列表</h3></div>
+      <div class="sw"><i style="background:#0a0b0e"></i><i style="background:#12141a"></i><i style="background:#4f7cff"></i><i style="background:#e9ebf0"></i></div>
+      <p class="desc"><em>A 的配色 + 单列列表</em>。一行一本，带列头（名称 / 作者 / 标签 / 状态 / 浏览 / 点赞 / 更新），同屏 12+ 本，适合管上千本。</p>
+      <div class="tags"><span>单列列表</span><span>密度最高</span><span>可排序</span></div>
+      <a class="open gh" href="E-深空紧凑列表.html">打开 E →</a>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>F · 玻璃横向</h3></div>
+      <div class="sw"><i style="background:#06100e"></i><i style="background:rgba(255,255,255,.1)"></i><i style="background:linear-gradient(140deg,#2ee6a8,#22d3ee)"></i><i style="background:#e8f5f1"></i></div>
+      <p class="desc"><em>C 的布局 + B 的配色</em>。窄图标栏 + 横向卡片，套上玻璃薄荷：半透明面板、胶囊标签、圆角 14/18。</p>
+      <div class="tags"><span>横向卡片 4 列</span><span>玻璃模糊</span><span>薄荷</span></div>
+      <a class="open gh" href="F-玻璃横向.html">打开 F →</a>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>G · 顶部导航</h3></div>
+      <div class="sw"><i style="background:#0a0b0e"></i><i style="background:#12141a"></i><i style="background:#4f7cff"></i><i style="background:#e9ebf0"></i></div>
+      <p class="desc"><em>A 的配色 + 顶部横向导航</em>。彻底去掉侧栏，导航搬到顶部（常用项 + 更多），横向卡片可放 5 列，内容区多出 62px 宽。</p>
+      <div class="tags"><span>无侧栏</span><span>横向卡片 5 列</span><span>蓝色</span></div>
+      <a class="open gh" href="G-顶部导航横向.html">打开 G →</a>
+    </div>
+  </div>
+
+  <h2>怎么选 <span>一句话对照</span></h2>
+  <table>
+    <tr><th style="width:70px">方案</th><th style="width:150px">导航</th><th style="width:170px">列表形态</th><th>适合</th></tr>
+    <tr><td>A</td><td>左侧 196px 文字栏</td><td>竖卡 5 列</td><td>想尽量少改动，封面图最重要</td></tr>
+    <tr><td>B</td><td>左侧 200px 文字栏</td><td>竖卡 5 列</td><td>想要最新鲜的观感，弹窗别挡内容</td></tr>
+    <tr><td>C</td><td>左侧 62px 图标栏</td><td>横向卡 3 列</td><td>喜欢琥珀暖色、紧凑工具感</td></tr>
+    <tr><td><b>D</b></td><td>左侧 62px 图标栏</td><td>横向卡 4 列</td><td><b>C 的布局但不喜欢琥珀</b>，要中性耐看</td></tr>
+    <tr><td>E</td><td>左侧 62px 图标栏</td><td>单列列表</td><td>收藏量很大，要快速扫读和批量操作</td></tr>
+    <tr><td>F</td><td>左侧 62px 图标栏</td><td>横向卡 4 列</td><td>喜欢横向卡片又要玻璃薄荷</td></tr>
+    <tr><td>G</td><td>顶部横向导航</td><td>横向卡 5 列</td><td>屏幕宽、希望内容区最大化</td></tr>
+  </table>
+
+  <h2>所有方案都会统一修的问题 <span>无论选哪套，这些一起改</span></h2>
+  <div class="grid2">
+    <div class="box">
+      <h4>视觉一致性</h4>
+      <ol>
+        <li>卡片左侧 <b>tone-1~4 四色竖条</b>取消，统一边框与 hover 反馈</li>
+        <li>侧栏 <b>emoji 图标</b>（📂🏠🔍…）换统一线性图标</li>
+        <li>顶栏按钮从纯 <code>text</code> 型改为分组容器，主次分明</li>
+        <li>弹窗统一标题高度、内边距、底部按钮区、阴影层级</li>
+        <li>圆角统一到一套 token（现在 3/4/5/6/7/8/9/10/12 混用）</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h4>信息层级</h4>
+      <ol>
+        <li>卡片内「编号 / 标题 / 作者 / 标签 / 统计」字号改为 4 级递进</li>
+        <li>「已收录 / 未收录 / 可读」三个角标改为左侧主状态 + 右上阅读态</li>
+        <li>封面上的下载 / 阅读按钮常驻遮挡画面，改为 hover 滑出</li>
+        <li>筛选区两层 + 摘要行占约 130px，压缩为一行主筛选 + 一行条件 chips</li>
+        <li>加载态只保留骨架屏或顶部细进度条之一，去掉「加载中…」文字叠加</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>功能与弹窗清单 <span>已通读 packages/web/src 全部页面与组件</span></h2>
+  <table>
+    <tr><th style="width:130px">模块</th><th>内容（原型已覆盖或需保持一致）</th></tr>
+    <tr><td>全局壳</td><td>侧栏 11 项导航（本地管理 / 收藏列表 / 阅读历史 / 主站首页 / 漫画搜索 / 最新发布 / 分类排行 / 推广列表 / 每日连载 / 每周必看 / 评论区）+ 底部用户卡（头像、昵称、等级、经验条、J 币、登出）；顶栏：标题、返回、同步三连（重建缓存 / local→库 / 库→local）+ 进度、下载全部、和谐模式（气泡内：彩色马赛克↔封面图 switch、和谐阈值 slider）、每日签到、下载任务（角标）、版本号</td></tr>
+    <tr><td>列表页 ×9</td><td>本地管理（搜索 + 标题/作者/编码分段 + 快捷拉取 + 添加筛选 + 条件 chips + 排序 + 分页 + 每页条数）、漫画搜索（关键词 + 排序 + 热门搜索 + 随机推荐横滑）、分类排行（tab + 子分类/时间/排序 + 标签块）、每日连载（周一到周日）、每周必看（分类 + 类型）、推广列表（分组 tab）、最新发布 / 收藏列表（收藏夹 tab + 新建/删除）/ 阅读历史（清空 + 继续阅读）</td></tr>
+    <tr><td>详情页</td><td>英雄区（封面、标题、编号、类型、作者、作品、登场人物、分类标签、叙述、属性表）、ZIP/阅读区块（附带作品信息、全部下载、每行 阅读/下载/排队中/进度%/失败重试）</td></tr>
+    <tr><td>卡片操作</td><td>封面：下载（章节多选弹窗）、阅读（章节选择弹窗）、拉取元数据、加入黑名单；底部：收藏（选收藏夹）、星标；收藏页额外「移动收藏夹」、历史页额外「删除记录 / 继续阅读」</td></tr>
+    <tr><td>弹窗 ① 登录</td><td>用户名、密码（可切明文）、错误提示条、登录（登录中锁关闭）</td></tr>
+    <tr><td>弹窗 ② 设置</td><td>4 个分段页签（基本 / 网络 / 高级 / 下载），字段类型含 文本 / 密码 / 目录+浏览 / 数字 / 开关 / 字符串数组标签；「修改后需重启」提示；和谐模式开关；取消 / 保存</td></tr>
+    <tr><td>弹窗 ③ 下载任务</td><td>头部：添加、开始/重试、暂停、删除、标签筛选、关键词搜索、关闭；状态 chips 带计数；表格 6 列可排序；底部状态条 + 已选中数量。子弹窗：<b>添加任务</b>（查询添加 / 批量添加 + 选择文件）、<b>确认删除</b>（同时删除本地文件）</td></tr>
+    <tr><td>弹窗 ④ 元数据</td><td>封面、编号、类型、作品 / 登场人物 / 分类标签 / 作者 chips（可展开）、叙述、统计、J 币兑换；预览图；页签「章节列表 / 漫画评论」；章节：可读过滤、筛选、附带作品信息、全部下载、逐行 阅读/下载/排队/进度/重试；评论：发表 + 表情、分页、刷新、回复、点赞、展开回复、含剧透标记</td></tr>
+    <tr><td>弹窗 ⑤ 批量下载</td><td>全选 / 半选、已选计数、逐行勾选 + JM 号 + 标题 + 可读/已收录标签、进度态、取消 / 开始下载 / 完成</td></tr>
+    <tr><td>弹窗 ⑥ 章节选择</td><td>下载版：全选、筛选、已完成标记、附带作品信息；阅读版：可读过滤、筛选、已读标记、请先下载、阅读按钮</td></tr>
+    <tr><td>弹窗 ⑦ 其他</td><td>收藏到（收藏夹下拉）、快捷拉取（编码输入）、添加筛选条件（标签/作品/人物/作者/编码）、新建收藏夹、删除收藏夹、移动到收藏夹、确认删除任务</td></tr>
+  </table>
+
+  <h2>落地映射 <span>选定后按这个顺序改</span></h2>
+  <div class="box">
+    <ol>
+      <li><b>Token 层</b>：<code>app.css</code> 的 <code>:root</code> 变量（颜色 / 圆角 / 阴影 / 间距）+ <code>App.vue</code> 的 <code>themeOverrides</code>（Naive UI 的 Button / Input / Select / Pagination 同步改，否则组件与自定义样式两套观感）</li>
+      <li><b>壳层</b>：<code>App.vue</code> 侧栏导航（或顶部导航）、用户卡、顶栏按钮组</li>
+      <li><b>卡片层</b>：<code>ComicCard.vue</code> + <code>CatalogCard.vue</code> + <code>Card*Btn.vue</code> 五个按钮（两份卡片组件样式重复，建议合并为一份）</li>
+      <li><b>页面层</b>：各页 <code>&lt;style scoped&gt;</code> 的筛选栏、标题栏、分页统一</li>
+      <li><b>弹窗层</b>：<code>LoginDialog</code> / <code>SettingsDialog</code> / <code>BatchDownloadDialog</code> / <code>TaskManagerDialog</code> / <code>MetaPageDialog</code> 统一外壳</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <b>说明：</b>原型里的封面、头像、预览图全部是灰阶占位块（符合项目「开发阶段图片统一空白」的约定），只看布局与配色。
+    每套原型顶部有三个切换按钮，也可以直接在地址后面加 <code>#detail</code> / <code>#dialogs</code> 打开对应视图。
+  </div>
+</div>
+</body>
+</html>

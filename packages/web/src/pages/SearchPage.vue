@@ -200,7 +200,7 @@ function onCoverErr(e: Event, id: number) {
       </div>
       <div v-if="hotTags.length && !keyword.trim()" class="jmz-hot-tags">
         <span class="jmz-hot-tags-label">热门搜索：</span>
-        <span v-for="t in hotTags" :key="t" class="jmz-chip jmz-chip--click" :title="t" @click="onHotTagClick(t)">{{ t }}</span>
+        <span v-for="t in hotTags" :key="t" class="jmz-chip jmz-chip--click xxx-text" :title="t" @click="onHotTagClick(t)">{{ t }}</span>
         <n-button quaternary size="tiny" class="jmz-hot-tags-refresh" :loading="loadingHotTags" @click="loadHotTags">
           <template #icon><n-icon :component="RefreshOutline" /></template>
         </n-button>
@@ -218,7 +218,7 @@ function onCoverErr(e: Event, id: number) {
               <div v-if="!recCoverReady(r.id)" class="jmz-cover-spinner"><n-spin size="small" /></div>
               <img class="jmz-search-suggest-cover xxx-img" :src="r.cover" :alt="r.name" loading="lazy" @load="onRecCoverLoad(r.id)" @error="onRecCoverErr($event, r.id)" />
             </div>
-            <div class="jmz-search-suggest-name">{{ r.name }}</div>
+            <div class="jmz-search-suggest-name xxx-text">{{ r.name }}</div>
           </div>
         </div>
       </div>
@@ -273,7 +273,7 @@ function onCoverErr(e: Event, id: number) {
           <div class="jmz-card-body">
             <div class="jmz-card-num">JM{{ c.id }}</div>
                 <h2 class="jmz-card-title xxx-text" role="link" tabindex="0" @click.stop="metaOpen(c.id)" @keyup.enter.stop="metaOpen(c.id)">{{ c.name }}</h2>
-            <div v-if="c.author?.length" class="jmz-card-author"><template v-for="(a, ai) in c.author" :key="a"><span class="jmz-author-link" role="link" tabindex="0" @click.stop="filterByAuthor(a, $event)" @keyup.enter.stop="filterByAuthor(a, $event)">{{ a }}</span><span v-if="ai < c.author.length - 1" class="jmz-author-sep"> / </span></template></div>
+            <div v-if="c.author?.length" class="jmz-card-author"><template v-for="(a, ai) in c.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click.stop="filterByAuthor(a, $event)" @keyup.enter.stop="filterByAuthor(a, $event)">{{ a }}</span><span v-if="ai < c.author.length - 1" class="jmz-author-sep"> / </span></template></div>
             <div v-else class="jmz-card-author jmz-card-author--muted">作者未知</div>
             <div class="jmz-card-tags" aria-label="标签">
               <span
@@ -285,7 +285,7 @@ function onCoverErr(e: Event, id: number) {
               <span v-if="!c.tags || !c.tags.length" class="jmz-chip jmz-chip--ghost">无标签</span>
             </div>
             <div class="jmz-card-foot">
-              <span v-if="c.displayKindLabel" class="jmz-card-kind">{{ c.displayKindLabel }}</span>
+              <span v-if="c.displayKindLabel" class="jmz-card-kind xxx-text">{{ c.displayKindLabel }}</span>
               <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
               <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
               <span v-if="c.updateDate" class="jmz-card-date">{{ c.updateDate }}</span>
@@ -331,7 +331,7 @@ function onCoverErr(e: Event, id: number) {
 }
 .jmz-skel-cover {
   aspect-ratio: 3 / 4;
-  background: linear-gradient(90deg, #2a2a30 0%, #35353d 50%, #2a2a30 100%);
+  background: linear-gradient(90deg, #1c2029 0%, #272d3a 50%, #1c2029 100%);
   background-size: 200% 100%;
   animation: jmz-shimmer 1.1s ease-in-out infinite;
   border-radius: 8px 8px 0 0;
@@ -340,7 +340,7 @@ function onCoverErr(e: Event, id: number) {
   height: 72px;
   margin: 12px 14px 14px;
   border-radius: 8px;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
@@ -365,15 +365,13 @@ function onCoverErr(e: Event, id: number) {
   right: 0;
   bottom: -1px;
   height: 3px;
-  background: rgba(46, 46, 53, 0.4);
-  border-radius: 2px;
+  background: var(--jmz-border);
   overflow: hidden;
 }
 .jmz-cat-bar-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa, #3b82f6);
-  background-size: 200% 100%;
+  background: #4f7cff;
   animation: jmz-cat-bar-slide 1s linear infinite;
 }
 @keyframes jmz-cat-bar-slide {
@@ -383,7 +381,7 @@ function onCoverErr(e: Event, id: number) {
 .jmz-cat-bar-indicator {
   margin-top: 10px;
   font-size: 12px;
-  color: #3b82f6;
+  color: #7d9bff;
   font-weight: 600;
 }
 
@@ -414,43 +412,18 @@ function onCoverErr(e: Event, id: number) {
   gap: 14px;
 }
 
-.jmz-card {
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #22222a 0%, #1a1a20 100%);
-  border: 1px solid #2e2e35;
-  border-left: 4px solid #3b82f6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  cursor: pointer;
-  outline: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.jmz-card.tone-1 { border-left-color: #3b82f6; }
-.jmz-card.tone-2 { border-left-color: #8b5cf6; }
-.jmz-card.tone-3 { border-left-color: #10b981; }
-.jmz-card.tone-4 { border-left-color: #f59e0b; }
-.jmz-card:hover,
-.jmz-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: #3d3d4a;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.15), 0 18px 40px rgba(0, 0, 0, 0.4);
-}
 .jmz-card--fetching {
   opacity: 0.6;
   pointer-events: none;
 }
 
+/* .jmz-card 统一由 app.css / App.vue 全局样式提供（去彩色竖条、圆角 10） */
 .jmz-card-cover-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
 }
 
 .jmz-cover-spinner {
@@ -472,22 +445,21 @@ function onCoverErr(e: Event, id: number) {
   font-size: 10px;
   font-weight: 700;
   line-height: 1.4;
-  background: rgba(37, 99, 235, 0.85);
+  background: #4f7cff;
   color: #fff;
   pointer-events: none;
 }
 
 .jmz-card-ribbon--new {
-  background: rgba(80, 80, 90, 0.75);
+  background: #2a2c32;
   color: #b0b0c0;
 }
 
 .jmz-card-ribbon--read {
   left: auto;
   right: 8px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  background: #30c48d;
 }
 
 .jmz-card-fetching-mask {
@@ -497,7 +469,7 @@ function onCoverErr(e: Event, id: number) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(16, 16, 20, 0.7);
+  background: rgba(14, 15, 17, 0.7);
 }
 
 .jmz-card-cover {
@@ -524,14 +496,14 @@ function onCoverErr(e: Event, id: number) {
 .jmz-card-num {
   font-size: 11px;
   font-weight: 700;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-variant-numeric: tabular-nums;
 }
 
 .jmz-card-title {
   font-size: 13px;
   font-weight: 700;
-  color: #e0e0e6;
+  color: var(--jmz-text);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -541,7 +513,7 @@ function onCoverErr(e: Event, id: number) {
 
 .jmz-card-author {
   font-size: 13px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   font-weight: 600;
   min-height: 1.35em;
   white-space: nowrap;
@@ -550,7 +522,7 @@ function onCoverErr(e: Event, id: number) {
 }
 
 .jmz-card-author--muted {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
 }
 .jmz-author-link { color: inherit; }
 .jmz-author-sep { color: inherit; text-decoration: none; white-space: pre; }
@@ -568,12 +540,12 @@ function onCoverErr(e: Event, id: number) {
   gap: 6px;
   margin-top: 4px;
   font-size: 11px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   align-items: center;
 }
 
 .jmz-card-kind {
-  color: #8b8be0;
+  color: #7d9bff;
   font-weight: 600;
 }
 
@@ -595,7 +567,7 @@ function onCoverErr(e: Event, id: number) {
 }
 .jmz-hot-tags-label {
   font-size: 12px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   flex-shrink: 0;
 }
 .jmz-hot-tags .jmz-chip {
@@ -635,7 +607,7 @@ function onCoverErr(e: Event, id: number) {
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #2a2a30;
+  background: var(--jmz-panel-2);
   border-radius: 4px;
 }
 .jmz-search-suggest-cover {
@@ -646,7 +618,7 @@ function onCoverErr(e: Event, id: number) {
 }
 .jmz-search-suggest-name {
   font-size: 11px;
-  color: #9b9bb4;
+  color: var(--jmz-text-2);
   margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;

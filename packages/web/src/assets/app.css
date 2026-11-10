@@ -4,6 +4,28 @@
   box-sizing: border-box;
 }
 
+:root {
+  --jmz-bg: #0a0b0e;
+  --jmz-panel: #12141a;
+  --jmz-panel-2: #171a21;
+  --jmz-field: #0c0e12;
+  --jmz-border: #23262e;
+  --jmz-border-hi: #333844;
+  --jmz-text: #e9ebf0;
+  --jmz-text-2: #9aa0ae;
+  --jmz-text-3: #6a707d;
+  --jmz-accent: #4f7cff;
+  --jmz-accent-soft: #7d9bff;
+  --jmz-ok: #30c48d;
+  --jmz-warn: #f5b942;
+  --jmz-err: #f06060;
+  --jmz-radius: 10px;
+  --jmz-radius-sm: 6px;
+  --jmz-radius-lg: 14px;
+  --jmz-shadow-1: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --jmz-shadow-2: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
 html,
 body,
 #app {
@@ -21,13 +43,13 @@ body {
     'PingFang SC',
     'Microsoft YaHei',
     sans-serif;
-  background: #101014;
-  color: #e0e0e6;
+  background: var(--jmz-bg);
+  color: var(--jmz-text);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(37, 99, 235, 0.35);
+  background: rgba(79, 124, 255, 0.35);
   color: #fff;
 }
 
@@ -47,11 +69,11 @@ html.jmz-dev-blank-img img {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2e2e35;
+  background: #26282d;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d3d4a;
+  background: #3a3d45;
 }
 
 .jmz-page {
@@ -59,10 +81,9 @@ html.jmz-dev-blank-img img {
 }
 
 .jmz-panel {
-  background: #1e1e22;
-  border-radius: 8px;
-  border: 1px solid rgba(46, 46, 53, 0.95);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background: var(--jmz-panel);
+  border-radius: var(--jmz-radius);
+  border: 1px solid var(--jmz-border);
 }
 
 .jmz-panel--pad {
@@ -75,38 +96,41 @@ html.jmz-dev-blank-img img {
   line-height: 1;
   padding: 5px 8px;
   border-radius: 4px;
-  background: #2a2a30;
-  color: #b0b0c0;
-  border: 1px solid #35353d;
+  background: transparent;
+  color: var(--jmz-text-2);
+  border: 1px solid var(--jmz-border);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .jmz-chip--more {
-  background: #1c1c3a;
-  color: #8b8be0;
-  border-color: #2e2e55;
+  background: transparent;
+  color: var(--jmz-accent-soft);
+  border-color: #33406b;
 }
 .jmz-chip--click {
   cursor: pointer;
 }
 .jmz-chip--click:hover {
-  border-color: #4a4a8a;
-  background: #222238;
+  border-color: #4a5a8a;
+  color: var(--jmz-text);
 }
 .jmz-chip--ghost {
-  color: #6a6a7a;
+  color: var(--jmz-text-3);
   border-style: dashed;
   background: transparent;
 }
 
 .jmz-author-link {
   cursor: pointer;
-  color: #6b9fff;
+  color: var(--jmz-accent-soft);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.jmz-author-link:hover {
+  color: #ffffff;
 }
 
 /* pagination footer — shared by promote-list, category, search, etc. */
@@ -128,5 +152,5 @@ html.jmz-dev-blank-img img {
 .jmz-pager-info {
   text-align: center;
   font-size: 13px;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
 }

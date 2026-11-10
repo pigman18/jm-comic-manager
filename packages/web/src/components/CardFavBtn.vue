@@ -89,7 +89,7 @@ async function confirm() {
   gap: 3px;
   background: none;
   border: none;
-  color: #7a7a8a;
+  color: var(--jmz-text-3);
   font-size: 11px;
   cursor: pointer;
   padding: 2px 4px;
@@ -97,8 +97,8 @@ async function confirm() {
   transition: color 0.15s, background 0.15s;
 }
 .jmz-card-fav-btn:hover {
-  color: #e0e0e6;
-  background: rgba(46, 46, 53, 0.5);
+  color: var(--jmz-text);
+  background: rgba(255, 255, 255, 0.05);
 }
 .jmz-card-fav-btn--active {
   color: #ef4444;
