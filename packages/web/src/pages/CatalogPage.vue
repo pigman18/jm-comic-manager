@@ -1025,7 +1025,8 @@ const sortOptions = [
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 16px 0;
+  padding: 8px 12px 5px;
+  line-height: 16px;
   font-size: 12px;
   color: var(--jmz-text-3);
 }
@@ -1039,7 +1040,7 @@ const sortOptions = [
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 12px 0;
+  padding: 13px 12px 0;
 }
 .jmz-card-grid-wrap {
   position: relative;
