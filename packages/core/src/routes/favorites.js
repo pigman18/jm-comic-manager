@@ -20,8 +20,7 @@ module.exports = function registerFavoritesRoutes(app, ctx) {
         const data = await crawler.account.getFavorites(page, folderId);
         const items = Array.isArray(data) ? data : (data?.list || data?.rows || []);
         const folders = data?.folder_list || [];
-        const comicDir = path.join(config.dataDir, 'comic');
-        const list = await Promise.all(items.map(async (item) => {
+        const list = items.map((item) => {
             const id = Number(item.aid || item.id);
             const o = {
                 ...item,
@@ -35,12 +34,9 @@ module.exports = function registerFavoritesRoutes(app, ctx) {
                 inStore: false,
                 canRead: false,
             };
-            const merged = rewriteComicMediaUrls(o);
-            const dbRow = await store.comicMeta.get(id);
-            merged.inStore = !!dbRow;
-            merged.canRead = isNotEmptySync(path.join(comicDir, `${id}.zip`));
-            return merged;
-        }));
+            return rewriteComicMediaUrls(o);
+        });
+        await ctx.resolveLocalState(list);
         res.json({ok: true, list, total: list.length, folders});
     }));
 

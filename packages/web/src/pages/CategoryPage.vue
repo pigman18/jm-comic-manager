@@ -33,6 +33,7 @@ const total = ref(0)
 const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
 const applyHarmony = inject<(() => void) | undefined>('applyHarmony', undefined)
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
+onActivated(() => { currentPageComics.value = list.value })
 const pages = ref(0)
 const currentPage = ref(1)
 const sortFilter = ref('mr')

@@ -58,6 +58,7 @@ const page = ref(1)
 
 const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
+onActivated(() => { currentPageComics.value = list.value })
 
 const cachedList = shallowRef<Comic[]>([])
 const cachedPage = ref(1)

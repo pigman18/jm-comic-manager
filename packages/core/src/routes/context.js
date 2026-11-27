@@ -79,10 +79,38 @@ function createRewriteComicMediaUrls({config, toFileUrl}) {
     };
 }
 
+/**
+ * 统一的「本地状态」判定：inStore（库里有记录）/ canRead（有可读 zip）。
+ * 有可读 zip 一定算已收录（下载时一并写入了 info 与库记录），避免出现「可读 + 未收录」。
+ */
+function createLocalStateResolver({config, store}) {
+    const isNotEmptySync = require('../../util/file').isNotEmptySync;
+    const path = require('node:path');
+    const comicDir = path.join(config.dataDir, 'comic');
+    return async function resolveLocalState(comics) {
+        const list = Array.isArray(comics) ? comics : [];
+        await Promise.all(list.map(async (o) => {
+            if (!o || o.id == null) return;
+            o.canRead = isNotEmptySync(path.join(comicDir, `${o.id}.zip`));
+            if (o.canRead) {
+                o.inStore = true;
+                return;
+            }
+            try {
+                o.inStore = !!(await store.comicMeta.get(o.id));
+            } catch {
+                o.inStore = false;
+            }
+        }));
+        return list;
+    };
+}
+
 module.exports = {
     wrapHandler,
     fmtDate,
     activeApiHost,
     createToFileUrl,
     createRewriteComicMediaUrls,
+    createLocalStateResolver,
 };

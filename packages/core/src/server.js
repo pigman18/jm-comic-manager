@@ -9,7 +9,7 @@ const compression = require('compression');
 
 const {isNotEmptySync} = require('../util/file');
 const {replaceOriginHost, url2DataPath} = require('../util/http');
-const {wrapHandler, fmtDate, createToFileUrl, createRewriteComicMediaUrls} = require('./routes/context');
+const {wrapHandler, fmtDate, createToFileUrl, createRewriteComicMediaUrls, createLocalStateResolver} = require('./routes/context');
 
 /** 构建时由 webpack 替换为 dist/bundles/jm.bundle/web-embedded.json；缺失或非对象时走磁盘 web/dist */
 const webEmbedded = (() => {
@@ -70,6 +70,8 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
     // ── 共享工具（依赖 config）────────────────────────────────
     const toFileUrl = createToFileUrl({config, fileUri: FILE_URI, replaceOriginHost, url2DataPath});
     const rewriteComicMediaUrls = createRewriteComicMediaUrls({config, toFileUrl});
+    // 「已收录 / 可读」统一判定：所有列表接口都用这一套，别再各写各的
+    const resolveLocalState = createLocalStateResolver({config, store});
 
     // ── 进度推送（带 200ms 节流 + 终态清理）───────────────────
     let _lastProgressSend = 0;
@@ -151,6 +153,7 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
             fmtDate,
             toFileUrl,
             rewriteComicMediaUrls,
+            resolveLocalState,
             sendMessage,
             buildZipStatusMap,
             getWebEmbedded: () => webEmbedded,
@@ -191,6 +194,7 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
         require('./routes/tasks')(app, context);
         require('./routes/library')(app, context);
         require('./routes/forum')(app, context);
+        require('./routes/ai')(app, context);
 
         // 全局错误处理
         app.use((err, req, res, _next) => {

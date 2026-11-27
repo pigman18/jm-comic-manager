@@ -45,6 +45,8 @@ module.exports = function registerSettingsRoutes(app, ctx) {
                 group: f.group,
                 ui: f.ui,
                 placeholder: f.placeholder,
+                hint: f.hint,
+                options: f.options,
                 requiresRestart: !!f.requiresRestart,
                 min: f.min,
                 max: f.max,

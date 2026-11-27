@@ -63,9 +63,10 @@ module.exports = function registerLibraryRoutes(app, ctx) {
             const episodeId = Number(row.episode_id) || Number(row.album_id);
             j.albumId = Number(row.album_id);
             j.episodeId = episodeId;
-            j.inStore = row.id != null;
             j.readTime = Number(row.read_time) || 0;
             j.canRead = isNotEmptySync(path.join(comicDir, `${episodeId}.zip`));
+            // 有可读 zip 也算已收录，避免「可读 + 未收录」
+            j.inStore = row.id != null || j.canRead;
             return j;
         });
         res.json({ok: true, list, total});

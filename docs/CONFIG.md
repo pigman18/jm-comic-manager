@@ -30,11 +30,11 @@
 | 字段 | 说明 | 类型 | 默认值 | 需重启 |
 |---|---|---|---|---|
 | `listenHost` | 监听地址<br>示例：127.0.0.1（默认，仅本机）或 0.0.0.0（允许局域网访问） | 文本 | `127.0.0.1` | 是 |
-| `host` | JM 主站 | 文本 | `https://18comic.vip` | 是 |
+| `host` | JM 主站 | 文本 | `https://18comic.vip` | 否 |
 | `apiHosts` | API 域名<br>示例：输入 API 域名 | 字符串列表 | `https://www.cdnbtd.cc`、`https://www.cdnutc.cc`、`https://www.cdngwc.net`、`https://www.cdngwc.club`、`https://www.cdnutc.me` | 否 |
 | `apiHost` | 当前 API 域名 | 文本 | 空字符串 | 否 |
 | `timeout` | 请求超时（ms）<br>范围：1000 ~ +∞ | 数字 | `86400000` | 否 |
-| `proxy` | 代理地址<br>示例：http://127.0.0.1:10809 | 文本 | `null` | 是 |
+| `proxy` | 代理地址<br>示例：socks5://127.0.0.1:10808 或 http://127.0.0.1:10809 | 文本 | `null` | 否 |
 
 ## 高级设置
 

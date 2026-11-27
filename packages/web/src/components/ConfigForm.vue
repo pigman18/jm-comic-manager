@@ -159,6 +159,70 @@
           </template>
         </div>
       </n-tab-pane>
+
+      <n-tab-pane name="ai" tab="AI 找本">
+        <div class="jmz-cfg-fields jmz-cfg-ai">
+          <template v-for="f in groups.ai" :key="f.key">
+            <!-- 开关类：行内 label + switch，紧凑一些 -->
+            <div v-if="f.type === 'boolean'" class="jmz-cfg-field jmz-cfg-field--row jmz-cfg-field--wide jmz-cfg-ai-row">
+              <div class="jmz-cfg-ai-label">
+                <label class="jmz-cfg-label">{{ f.label }}</label>
+                <span v-if="f.hint" class="jmz-cfg-hint">{{ f.hint }}</span>
+              </div>
+              <n-switch v-model:value="model[f.key]" :disabled="saving" />
+            </div>
+
+            <!-- 提示词：多行 -->
+            <div v-else-if="f.type === 'text'" class="jmz-cfg-field jmz-cfg-field--wide">
+              <label class="jmz-cfg-label">{{ f.label }}</label>
+              <n-input
+                v-model:value="model[f.key]"
+                type="textarea"
+                :autosize="{ minRows: 4, maxRows: 8 }"
+                :placeholder="f.placeholder || ''"
+                :disabled="saving"
+              />
+              <span v-if="f.hint" class="jmz-cfg-hint">{{ f.hint }}</span>
+            </div>
+
+            <!-- 协议 / 地址 / 密钥 / 数字 -->
+            <div v-else class="jmz-cfg-field" :class="{ 'jmz-cfg-field--wide': f.key === 'aiBaseUrl' }">
+              <label class="jmz-cfg-label">{{ f.label }}</label>
+              <n-select
+                v-if="f.type === 'select'"
+                v-model:value="model[f.key]"
+                :options="f.options || []"
+                :disabled="saving"
+              />
+              <n-input
+                v-else-if="f.type === 'password'"
+                v-model:value="model[f.key]"
+                type="password"
+                show-password-on="click"
+                :placeholder="f.placeholder || ''"
+                :disabled="saving"
+              />
+              <n-input-number
+                v-else-if="f.type === 'number'"
+                v-model:value="model[f.key]"
+                :min="f.min"
+                :max="f.max"
+                :disabled="saving"
+                style="width: 100%"
+              />
+              <n-input
+                v-else
+                v-model:value="model[f.key]"
+                :placeholder="f.placeholder || ''"
+                :disabled="saving"
+              />
+              <span v-if="f.hint" class="jmz-cfg-hint">{{ f.hint }}</span>
+            </div>
+          </template>
+
+          <slot name="ai-test" />
+        </div>
+      </n-tab-pane>
     </n-tabs>
   </div>
 </template>
@@ -173,6 +237,8 @@ export interface ConfigField {
   group: string
   ui?: string
   placeholder?: string
+  hint?: string
+  options?: { label: string; value: string }[]
   requiresRestart?: boolean
   min?: number
   max?: number
@@ -188,11 +254,11 @@ const emit = defineEmits<{
   'update:model': [values: Record<string, any>]
 }>()
 
-const activeGroup = ref<'basic' | 'network' | 'advanced' | 'download'>('basic')
+const activeGroup = ref<'basic' | 'network' | 'advanced' | 'download' | 'ai'>('basic')
 const model = reactive<Record<string, any>>({})
 
 const groups = computed(() => {
-  const out: Record<string, ConfigField[]> = { basic: [], network: [], advanced: [], download: [] }
+  const out: Record<string, ConfigField[]> = { basic: [], network: [], advanced: [], download: [], ai: [] }
   for (const f of props.fields) {
     // ui=none 的字段只参与读写（例如 apiHost 由 api-hosts 列表单选产生），不单独渲染
     if (f.ui === 'none') continue
@@ -290,5 +356,24 @@ defineExpose({ getValues: () => {
 .jmz-cfg-hint {
   font-size: 11px;
   color: var(--jmz-text-3);
+}
+.jmz-cfg-ai {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 18px;
+  align-items: start;
+}
+.jmz-cfg-ai-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 0;
+}
+.jmz-cfg-ai-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 </style>

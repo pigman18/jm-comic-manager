@@ -110,6 +110,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
 const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
+onActivated(() => { currentPageComics.value = list.value })
 
 const coverLoaded = reactive<Record<number, boolean>>({})
 const mainScrollRef = ref<HTMLElement | null>(null)

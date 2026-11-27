@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI 找本 · 聊天 / 思考过程 / 结果 / 设置 · 原型</title>
+<style>
+  :root{
+    --bg:#0a0b0e; --panel:#12141a; --panel-2:#171a21; --field:#0c0e12;
+    --border:#23262e; --border-hi:#333844;
+    --text:#e9ebf0; --text-2:#9aa0ae; --text-3:#6a707d;
+    --accent:#4f7cff; --accent-soft:#7d9bff;
+    --ok:#30c48d; --warn:#f5b942; --err:#f06060;
+    --r:10px; --r-sm:6px; --r-lg:14px;
+    --shadow-2:0 12px 30px rgba(0,0,0,.45);
+    --side:196px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:#07080a;color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;-webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer}
+
+  /* 顶部控制条 */
+  .topbar{
+    position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:12px 20px;background:rgba(10,11,14,.92);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar .logo{
+    width:26px;height:26px;border-radius:6px;background:linear-gradient(140deg,#4f7cff,#8aa6ff);
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;letter-spacing:.5px;
+  }
+  .topbar h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.3px}
+  .sp{flex:1}
+  .seg{display:flex;gap:2px;padding:2px;background:var(--panel);border:1px solid var(--border);border-radius:8px}
+  .seg button{
+    background:transparent;border:0;color:var(--text-2);font-size:12px;padding:6px 12px;border-radius:6px;
+    transition:background .15s,color .15s;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  .topbar .now{font-size:12px;color:var(--text-3)}
+  .topbar .now b{color:var(--accent-soft);font-weight:600}
+
+  .wrap{padding:22px 24px 14px;display:flex;justify-content:center}
+  .stage{
+    position:relative;width:1280px;height:800px;flex:none;overflow:hidden;
+    border-radius:12px;border:1px solid #1b1e26;box-shadow:0 24px 60px rgba(0,0,0,.55);
+    background:var(--bg);
+  }
+
+  /* 外壳 */
+  .app{position:absolute;inset:0;display:flex;background:var(--bg)}
+  .side{width:var(--side);flex:none;border-right:1px solid var(--border);background:#0d0f14;display:flex;flex-direction:column}
+  .side-head{height:50px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--border)}
+  .side-title{font-size:13px;font-weight:600}
+  .side-nav{padding:8px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+  .nav-group{font-size:11px;color:var(--text-3);padding:10px 10px 4px;letter-spacing:.5px}
+  .nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-sm);font-size:13px;color:var(--text-2);transition:.15s}
+  .nav:hover{background:rgba(255,255,255,.04);color:var(--text)}
+  .nav.on{background:rgba(79,124,255,.13);color:var(--accent-soft)}
+  .nav .ic{width:16px;height:16px;border-radius:5px;background:#20242e;border:1px solid #2c313c;flex:none}
+  .nav.on .ic{background:rgba(79,124,255,.28);border-color:rgba(125,155,255,.45)}
+  .nav .new{font-size:10px;color:#fff;background:rgba(79,124,255,.8);border-radius:999px;padding:1px 6px;letter-spacing:.5px}
+  .side-foot{margin-top:auto;padding:10px;border-top:1px solid var(--border)}
+  .user{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text-2)}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(140deg,#2c313d,#3a4150);flex:none}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .hdbar{height:50px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 18px}
+  .crumb{font-size:14px;font-weight:600}
+  .pill{font-size:11px;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+  .ghost{
+    background:transparent;border:1px solid var(--border);color:var(--text-2);
+    font-size:12px;padding:5px 11px;border-radius:var(--r-sm);transition:.15s;
+  }
+  .ghost:hover{color:var(--text);border-color:var(--border-hi);background:rgba(255,255,255,.03)}
+  .ghost.on{color:var(--accent-soft);border-color:rgba(79,124,255,.5);background:rgba(79,124,255,.12)}
+
+  .body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+
+  /* 通用 */
+  .btnp{background:var(--accent);border:0;color:#fff;font-size:12px;padding:6px 15px;border-radius:var(--r-sm);transition:.15s}
+  .btnp:hover{background:#5f89ff}
+  .btn{background:transparent;border:1px solid var(--border);color:var(--text-2);font-size:12px;padding:6px 13px;border-radius:var(--r-sm);transition:.15s}
+  .btn:hover{color:var(--text);border-color:var(--border-hi);background:rgba(255,255,255,.03)}
+  .ib{
+    width:28px;height:28px;flex:none;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text-2);
+    display:flex;align-items:center;justify-content:center;font-size:12px;transition:.15s;
+  }
+  .ib:hover{color:var(--text);border-color:var(--border-hi);background:rgba(255,255,255,.05)}
+  .ib.x:hover{color:#fff;border-color:rgba(240,96,96,.55);background:rgba(240,96,96,.16)}
+  .inp{
+    height:30px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:var(--text-2);
+    background:var(--field);border:1px solid var(--border);border-radius:var(--r-sm);
+  }
+  .inp.v{color:var(--text)}
+  .tabs{display:flex;align-items:center;gap:4px}
+  .tab{font-size:13px;color:var(--text-2);padding:0 13px;height:30px;line-height:30px;border:0;background:transparent;transition:.15s}
+  .tab:hover{color:var(--text)}
+  .tab.on{color:var(--accent-soft);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+  .tabbar{border-bottom:1px solid var(--border);padding-bottom:2px}
+  .tag{display:inline-flex;align-items:center;font-size:11px;padding:2px 7px;border-radius:4px;white-space:nowrap;line-height:1.5}
+  .tag.ok{color:var(--ok);background:rgba(48,196,141,.12)}
+  .tag.warn{color:var(--warn);background:rgba(245,185,66,.12)}
+  .tag.err{color:var(--err);background:rgba(240,96,96,.12)}
+  .tag.run{color:var(--accent-soft);background:rgba(79,124,255,.13)}
+  .tag.idle{color:var(--text-3);background:rgba(255,255,255,.05)}
+  .muted{color:var(--text-3)}
+  .t2{color:var(--text-2)}
+
+  /* ============ 聊天页 ============ */
+  .chatpage{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+  .msgs{flex:1;min-height:0;overflow:auto;padding:18px 22px 4px;display:flex;flex-direction:column;gap:18px;scrollbar-width:thin;scrollbar-color:#2c313c transparent}
+  .msgs::-webkit-scrollbar{width:8px}
+  .msgs::-webkit-scrollbar-thumb{background:#2c313c;border-radius:8px}
+  .msg{display:flex;gap:10px;width:100%;max-width:900px}
+  .msg.user{margin-left:auto;max-width:620px;justify-content:flex-end}
+  .msg .av{
+    width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:#dfe7ff;background:linear-gradient(140deg,#4f7cff,#8aa6ff);margin-top:2px;
+  }
+  .msg.user .av{background:linear-gradient(140deg,#2c313d,#3a4150);color:var(--text-2);font-weight:600}
+  .msg .col{min-width:0;display:flex;flex-direction:column;gap:10px;flex:1}
+  .msg.user .col{flex:none;align-items:flex-end}
+  .bub{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:9px 12px;
+    font-size:13px;line-height:1.75;color:var(--text);width:fit-content;max-width:100%;
+  }
+  .msg.user .bub{background:rgba(79,124,255,.13);border-color:rgba(79,124,255,.32);color:#e3eaff}
+  .who{font-size:11px;color:var(--text-3);margin-bottom:-4px}
+
+  /* 思考过程 */
+  .think{border:1px solid var(--border);background:var(--panel-2);border-radius:10px;overflow:hidden;max-width:640px}
+  .think .thd{
+    display:flex;align-items:center;gap:8px;padding:8px 11px;font-size:12px;color:var(--text-2);cursor:pointer;user-select:none;
+  }
+  .think .thd:hover{color:var(--text)}
+  .think .thd .chev{color:var(--text-3);transition:transform .18s;font-size:10px}
+  .think.open .thd .chev{transform:rotate(90deg)}
+  .think .stp{display:none;flex-direction:column;gap:7px;padding:0 12px 11px;border-top:1px dashed rgba(35,38,46,.9);margin-top:0;padding-top:9px}
+  .think.open .stp{display:flex}
+  .srow{display:flex;gap:8px;font-size:12px;color:var(--text-3);line-height:1.6}
+  .srow .n{width:15px;height:15px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;margin-top:1px}
+  .srow .n.done{color:var(--ok);background:rgba(48,196,141,.12)}
+  .srow .n.live{color:var(--accent-soft);background:rgba(79,124,255,.14)}
+  .srow b{color:var(--text-2);font-weight:600}
+  .srow .mono{font-family:Consolas,ui-monospace,monospace;font-size:11px;color:#8b93a3}
+
+  /* 结果卡片 */
+  .ans{font-size:13px;line-height:1.8;color:var(--text);max-width:760px}
+  .ans b{color:var(--accent-soft);font-weight:600}
+  .rg{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:9px;max-width:860px;width:100%;
+  }
+  .rc{
+    display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;
+    gap:5px 9px;padding:9px;align-items:start;
+    background:var(--panel);border:1px solid var(--border);border-radius:9px;transition:.16s;
+  }
+  .rc:hover{border-color:var(--border-hi);background:#151821;transform:translateY(-1px)}
+  .rc .th{
+    grid-row:1 / 3;width:48px;height:62px;border-radius:5px;overflow:hidden;position:relative;flex:none;
+    background:linear-gradient(150deg,#2a3550,#151a24 60%,#202a3a);border:1px solid #2c3342;
+  }
+  .rc .th .art{
+    position:absolute;inset:0;opacity:.5;
+    background:repeating-linear-gradient(118deg,rgba(125,155,255,.16) 0 2px,transparent 2px 8px);
+  }
+  .rc .th .kn{position:absolute;left:4px;bottom:3px;font-size:9px;color:#93a2c4;letter-spacing:.5px}
+  .rc .hd{display:flex;align-items:center;gap:6px;min-width:0}
+  .rc .nm{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc .ins{flex:none;font-size:10px;color:var(--ok);border:1px solid rgba(48,196,141,.35);background:rgba(48,196,141,.1);border-radius:3px;padding:0 4px;line-height:15px}
+  .rc .ins.no{color:var(--text-3);border-color:var(--border);background:transparent}
+  .rc .sub{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc .tg{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;grid-column:2}
+  .rc .tg span{font-size:10px;color:#8f9bb3;background:#1a1f29;border:1px solid #252b36;border-radius:4px;padding:0 5px;line-height:16px;flex:none}
+  .rc .ft{grid-column:3;grid-row:1 / 3;display:flex;flex-direction:column;justify-content:center;gap:5px;align-items:flex-end}
+  .rc .lk{font-size:11px;color:var(--text-3);cursor:pointer;white-space:nowrap}
+  .rc .lk:hover{color:var(--accent-soft)}
+  .rc .dl{font-size:11px;color:var(--text-2);border:1px solid var(--border);border-radius:4px;padding:1px 7px;background:transparent;white-space:nowrap}
+  .rc .dl:hover{color:var(--text);border-color:var(--border-hi)}
+  .rc .dl.pri{color:var(--accent-soft);border-color:rgba(79,124,255,.42);background:rgba(79,124,255,.09)}
+
+  /* 输入区 */
+  .composer{flex:none;border-top:1px solid var(--border);background:#0d0f14;padding:10px 22px 14px}
+  .cbox{background:var(--field);border:1px solid var(--border);border-radius:12px;padding:9px 10px 8px;transition:.15s}
+  .cbox:hover{border-color:var(--border-hi)}
+  .cbox .ph{font-size:13px;color:var(--text-3);min-height:24px;line-height:24px}
+  .cbox .cf{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .chip{font-size:11px;color:var(--text-2);border:1px solid var(--border);border-radius:999px;padding:3px 9px;background:transparent;transition:.15s}
+  .chip:hover{color:var(--accent-soft);border-color:rgba(79,124,255,.45)}
+  .send{background:var(--accent);border:0;color:#fff;font-size:12px;padding:5px 14px;border-radius:7px}
+  .send:hover{background:#5f89ff}
+  .send.hollow{background:transparent;border:1px solid rgba(79,124,255,.5);color:var(--accent-soft)}
+  .hintbar{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:var(--text-3)}
+
+  /* B 双栏 */
+  .splitchat{position:absolute;inset:0;display:flex;background:var(--bg)}
+  .splitchat .left{width:400px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;background:#0d0f14}
+  .splitchat .right{flex:1;display:flex;flex-direction:column;min-width:0}
+  .panehd{height:44px;flex:none;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12px;color:var(--text-2)}
+  .splitchat .msgs{padding:14px 14px 4px;gap:14px}
+  .splitchat .msg{max-width:none}
+  .splitchat .bub{font-size:12.5px;padding:8px 10px}
+  .splitchat .think{max-width:none}
+  .rcontent{flex:1;min-height:0;overflow:auto;padding:14px 18px;scrollbar-width:thin;scrollbar-color:#2c313c transparent}
+  .rcontent::-webkit-scrollbar{width:8px}
+  .rcontent::-webkit-scrollbar-thumb{background:#2c313c;border-radius:8px}
+  .rhead{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text-3)}
+  .splitchat .rg{grid-template-columns:repeat(2,1fr);max-width:none}
+
+  /* C 搜索式 */
+  .searchpage{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+  .hero{flex:none;padding:22px 26px 14px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(79,124,255,.055),transparent)}
+  .hero .ttl{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .hero .ttl .ai{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#4f7cff,#8aa6ff);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+  .hero .sub{font-size:12px;color:var(--text-3);margin:6px 0 12px}
+  .bigin{display:flex;align-items:center;gap:10px;height:42px;padding:0 6px 0 13px;border:1px solid var(--border-hi);border-radius:10px;background:var(--field)}
+  .bigin .q{flex:1;font-size:13px;color:var(--text)}
+  .bigin .q .cur{display:inline-block;width:1px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:1px;animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .hchips{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  .sres{flex:1;min-height:0;overflow:auto;padding:16px 26px 20px;scrollbar-width:thin;scrollbar-color:#2c313c transparent}
+  .sres::-webkit-scrollbar{width:8px}
+  .sres::-webkit-scrollbar-thumb{background:#2c313c;border-radius:8px}
+  .sans{font-size:13px;line-height:1.85;max-width:860px}
+  .sans b{color:var(--accent-soft)}
+  .callout{
+    display:flex;align-items:center;gap:9px;margin:12px 0 14px;padding:7px 11px;border:1px solid var(--border);
+    background:var(--panel-2);border-radius:8px;font-size:12px;color:var(--text-2);max-width:860px;cursor:pointer;
+  }
+  .callout .chev{color:var(--text-3);font-size:10px;transition:transform .18s}
+  .callout.open .chev{transform:rotate(90deg)}
+  .callout .mono{font-family:Consolas,ui-monospace,monospace;font-size:11px;color:#8b93a3}
+  .callout-detail{display:none;flex-direction:column;gap:6px;max-width:860px;margin:-6px 0 14px;padding:9px 12px;border:1px solid var(--border);border-top:0;border-radius:0 0 8px 8px;background:var(--panel)}
+  .callout.open + .callout-detail{display:flex}
+  .searchpage .rg{grid-template-columns:repeat(3,1fr);max-width:none}
+
+  /* 设置弹窗 */
+  .mask{position:absolute;inset:0;background:rgba(5,6,9,.62)}
+  .win{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:700px;height:700px;display:flex;flex-direction:column;
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-2);overflow:hidden;
+  }
+  .win .whd{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--border)}
+  .win .ttl{font-size:14px;font-weight:600}
+  .win .wbd{flex:1;min-height:0;padding:12px 16px 0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .win .wft{flex:none;min-height:52px;border-top:1px solid var(--border);background:var(--panel-2);display:flex;align-items:center;gap:10px;padding:0 16px}
+  .wscroll{flex:1;min-height:0;overflow:auto;padding-right:4px;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:#2c313c transparent}
+  .wscroll::-webkit-scrollbar{width:8px}
+  .wscroll::-webkit-scrollbar-thumb{background:#2c313c;border-radius:8px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:11px 18px}
+  .fld .lb{font-size:12px;color:var(--text-2);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .fld .hint{font-size:11px;color:var(--text-3);margin-top:5px;line-height:1.5}
+  .fld.wide{grid-column:1/-1}
+  .sect{font-size:12px;color:var(--text-3);letter-spacing:.4px;margin:14px 0 9px;display:flex;align-items:center;gap:8px}
+  .sect:first-child{margin-top:2px}
+  .sect::after{content:"";flex:1;height:1px;background:var(--border)}
+  .ta{
+    height:86px;overflow:auto;background:var(--field);border:1px solid var(--border);border-radius:var(--r-sm);
+    padding:8px 10px;font-size:12px;line-height:1.65;color:var(--text-2);scrollbar-width:thin;scrollbar-color:#2c313c transparent;
+  }
+  .sel{display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 10px;background:var(--field);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;color:var(--text)}
+  .sw{width:34px;height:18px;border-radius:999px;background:rgba(79,124,255,.9);position:relative;flex:none}
+  .sw i{position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+  .rowo{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .rowo .lbl{font-size:12px;color:var(--text-2);flex:none}
+  .rowo .sp2{flex:1}
+  .cbx{width:14px;height:14px;border-radius:4px;border:1px solid var(--border-hi);background:transparent;flex:none}
+  .cbx.on{background:rgba(79,124,255,.2);border-color:rgba(79,124,255,.65);position:relative}
+  .cbx.on::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--accent-soft)}
+  .testrow{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel-2);margin-top:4px}
+  .testrow .sp2{flex:1}
+
+  /* 未配置空态 */
+  .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:
+    radial-gradient(60% 50% at 50% 12%,rgba(79,124,255,.07),transparent 70%)}
+  .ecard{width:560px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px 24px;box-shadow:var(--shadow-2)}
+  .ecard .eic{width:44px;height:44px;border-radius:12px;background:linear-gradient(140deg,rgba(79,124,255,.3),rgba(125,155,255,.13));border:1px solid rgba(79,124,255,.4);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#cfdcff}
+  .ecard h2{font-size:15px;margin:14px 0 6px;font-weight:600}
+  .ecard p{font-size:12.5px;color:var(--text-3);line-height:1.75;margin:0 0 14px}
+  .needlist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .need{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);background:var(--panel-2);border:1px solid var(--border);border-radius:7px;padding:7px 9px}
+  .need .d{width:6px;height:6px;border-radius:50%;background:var(--err);flex:none}
+  .need .d.ok{background:var(--ok)}
+  .need .sp3{flex:1}
+  .need .v{font-size:11px;color:var(--text-3)}
+  .ecard .efit{display:flex;gap:8px}
+  .ecard .tip{font-size:11px;color:var(--text-3);margin-top:12px;line-height:1.6}
+
+  .legend{padding:0 20px 26px;max-width:1360px;margin:0 auto;font-size:12px;color:var(--text-3);line-height:1.75}
+  .legend b{color:var(--text-2);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">JM</div>
+  <h1>AI 找本 · 原型</h1>
+  <div class="seg" id="segView">
+    <button data-v="chat">A 对话流</button>
+    <button data-v="split">B 双栏</button>
+    <button data-v="search">C 搜索式</button>
+    <button data-v="setting">AI 设置</button>
+    <button data-v="empty">未配置</button>
+  </div>
+  <div class="sp"></div>
+  <div class="now" id="now"></div>
+</div>
+
+<div class="wrap"><div class="stage" id="stage"></div></div>
+<div class="legend" id="legend"></div>
+
+<script>
+const S = { v: 'chat' };
+
+const NAVS = [
+  ['智能', [['AI 找本', true, true]]],
+  ['本地', [['本地管理', false], ['收藏列表', false], ['阅读历史', false]]],
+  ['主站', [['主站首页', false], ['漫画搜索', false], ['最新发布', false], ['分类排行', false], ['推广列表', false], ['每日连载', false], ['每周必看', false], ['评论区', false]]],
+];
+
+const RESULTS = [
+  { t: '深夜便利店', id: 'JM1471116', au: '作者 三上', tg: ['剧情', '全彩', '都市'], p: '128 页', in: true,  note: '2026-11-26 更新' },
+  { t: '旧巷三号',   id: 'JM1468214', au: '作者 陈野', tg: ['剧情', '写实', '全彩'], p: '96 页',  in: true,  note: '2026-11-21 更新' },
+  { t: '雨停之前',   id: 'JM1492129', au: '作者 佐伯', tg: ['剧情', '长篇', '黑白'], p: '212 页', in: true,  note: '2026-11-24 更新' },
+  { t: '夏日回声',   id: 'JM1481206', au: '作者 千夏', tg: ['剧情', '治愈', '全彩'], p: '88 页',  in: false, note: '未入库' },
+  { t: '潮汐笔记',   id: 'JM1490031', au: '作者 若林', tg: ['剧情', '写实'], p: '164 页', in: false, note: '未入库' },
+  { t: '黑猫与旧唱片', id: 'JM1459033', au: '作者 阿久', tg: ['剧情', '日常', '全彩'], p: '120 页', in: false, note: '未入库' },
+];
+
+const cardHTML = (r) => `
+  <div class="rc">
+    <div class="th"><div class="art"></div></div>
+    <div class="hd"><span class="nm">${r.t}</span><span class="ins ${r.in ? '' : 'no'}">${r.in ? '在库' : '未入库'}</span></div>
+    <div class="sub">${r.id} · ${r.au} · ${r.p}</div>
+    <div class="tg">${r.tg.map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="ft">
+      <span class="lk">详情</span>
+      <button class="dl ${r.in ? 'pri' : ''}">${r.in ? '打开' : '下载'}</button>
+    </div>
+  </div>`;
+
+const gridHTML = (cols) => `
+  <div class="rg" style="${cols ? 'grid-template-columns:repeat(' + cols + ',1fr)' : ''}">
+    ${RESULTS.map(cardHTML).join('')}
+  </div>`;
+
+const THINK_STEPS = `
+  <div class="srow"><span class="n done">✓</span><span>解析意图：<b>写实画风</b> + <b>有剧情</b> + <b>长篇</b> + <b>全彩</b></span></div>
+  <div class="srow"><span class="n done">✓</span><span>检索本地库 <b>192,763</b> 条，命中标签「剧情 / 写实 / 全彩」</span></div>
+  <div class="srow"><span class="n done">✓</span><span>按页数 ≥ 80 过滤，剩 <b>214</b> 本 <span class="mono">session=lib</span></span></div>
+  <div class="srow"><span class="n done">✓</span><span>按更新时间倒序取前 6 本 <span class="mono">limit=6</span></span></div>`;
+
+const thinkHTML = (open, secs) => `
+  <div class="think ${open ? 'open' : ''}" onclick="this.classList.toggle('open')">
+    <div class="thd"><span class="chev">▶</span><span>已思考 ${secs || '6.2s'} · 4 步</span><span class="sp"></span><span class="muted">${open ? '收起' : '点开查看'}</span></div>
+    <div class="stp">${THINK_STEPS}</div>
+  </div>`;
+
+const userMsg = (text) => `
+  <div class="msg user">
+    <div class="col"><div class="bub">${text}</div></div>
+    <div class="av">你</div>
+  </div>`;
+
+const aiHead = `
+  <div class="msg">
+    <div class="av">AI</div>
+    <div class="col" style="gap:10px">
+      <div class="who">AI 找本</div>
+      ${thinkHTML(true)}
+    </div>
+  </div>`;
+
+const composerHTML = (big) => `
+  <div class="composer">
+    <div class="cbox">
+      <div class="ph">想找什么样的本子？说人话就行，比如「全彩、剧情向、最好有 100 页以上」</div>
+      <div class="cf">
+        <button class="chip">推荐冷门佳作</button>
+        <button class="chip">找全彩长篇</button>
+        <button class="chip">上次没看完的</button>
+        <div class="sp"></div>
+        <button class="send">发送</button>
+      </div>
+    </div>
+    <div class="hintbar"><span>Enter 发送 · Shift + Enter 换行</span><span class="sp"></span><span>当前模型：deepseek-flash · 本地库 192,763 条</span></div>
+  </div>`;
+
+/* A 对话流 */
+function chatPage() {
+  return `<div class="chatpage">
+    <div class="msgs">
+      ${userMsg('帮我找点画风偏写实、有剧情的长篇，最好是全彩的，最近更新过的优先')}
+      <div class="msg">
+        <div class="av">AI</div>
+        <div class="col">
+          <div class="who">AI 找本</div>
+          ${thinkHTML(true)}
+          <div class="ans">本地库里有 <b>6 本</b>比较对味。按「页数够、有完整剧情线、画风偏写实」排了个序：前 3 本已经在本地，可以直接打开；后 3 本还没入库，点下载会走主站拉取。</div>
+          ${gridHTML(2)}
+          <div class="hintbar" style="margin-top:-2px"><span>以上结果来自本地库检索，未联网</span><span class="sp"></span><span class="lk" style="color:var(--accent-soft);cursor:pointer">换一批</span><span style="margin:0 6px" class="muted">·</span><span class="lk" style="color:var(--accent-soft);cursor:pointer">只看已下载</span></div>
+        </div>
+      </div>
+      ${userMsg('第 5 本《潮汐笔记》和《旧巷三号》是同一个作者吗？')}
+      <div class="msg">
+        <div class="av">AI</div>
+        <div class="col">
+          <div class="who">AI 找本</div>
+          ${thinkHTML(false, '2.1s')}
+          <div class="ans">不是。《潮汐笔记》作者是「若林」，《旧巷三号》是「陈野」，画风都是偏写实，但不是同一个人。要我按「若林」再找几本吗？</div>
+        </div>
+      </div>
+    </div>
+    ${composerHTML()}
+  </div>`;
+}
+
+/* B 双栏 */
+function splitPage() {
+  return `<div class="splitchat">
+    <div class="left">
+      <div class="panehd"><span class="sp"></span><span class="muted">新对话</span></div>
+      <div class="msgs">
+        ${userMsg('画风偏写实、有剧情、长篇、全彩，最近更新的优先')}
+        <div class="msg">
+          <div class="av">AI</div>
+          <div class="col">
+            <div class="who">AI 找本</div>
+            ${thinkHTML(true)}
+            <div class="ans" style="font-size:12.5px">筛出 <b>6 本</b>，已在右侧列出；其中 3 本在本地可直接打开。</div>
+          </div>
+        </div>
+      </div>
+      <div class="composer" style="padding:10px 12px 12px">
+        <div class="cbox">
+          <div class="ph" style="font-size:12px">继续说条件，或问某一本…</div>
+          <div class="cf"><div class="sp"></div><button class="send" style="padding:4px 12px">发送</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="panehd">结果 <span class="tag idle">6 本</span><span class="sp"></span><button class="chip">只看已下载</button><button class="chip">按页数</button><button class="chip">按更新</button></div>
+      <div class="rcontent">
+        <div class="rhead">AI 按「页数 / 剧情完整度 / 更新时间」排的序，点卡片看详情</div>
+        ${gridHTML(2)}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* C 搜索式 */
+function searchPage() {
+  return `<div class="searchpage">
+    <div class="hero">
+      <div class="ttl"><span class="ai">AI</span>AI 找本</div>
+      <div class="sub">用一句话描述你想看的，AI 会在本地 192,763 条里挑，必要时再去主站搜。</div>
+      <div class="bigin">
+        <span class="q">画风偏写实、有剧情的长篇，最好是全彩的<span class="cur"></span></span>
+        <button class="send">查找</button>
+      </div>
+      <div class="hchips">
+        <button class="chip">最近更新</button><button class="chip">评分高</button><button class="chip">已下载优先</button><button class="chip">冷门宝藏</button>
+      </div>
+    </div>
+    <div class="sres">
+      <div class="sans">找到 <b>6 本</b>比较符合的。我按「页数够、剧情完整、画风偏写实」排了序：前 3 本已在本地可直接打开，后 3 本未入库，点下载会去主站拉。</div>
+      <div class="callout open" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
+        <span class="chev">▶</span><span>已完成 4 步思考 · 6.2s</span><span class="sp"></span><span class="mono">local_search → filter → sort</span>
+      </div>
+      <div class="callout-detail open">${THINK_STEPS}</div>
+      ${gridHTML(3)}
+      <div class="hintbar" style="margin-top:12px"><span>结果来自本地库检索</span><span class="sp"></span><span style="color:var(--accent-soft);cursor:pointer">换一批</span></div>
+    </div>
+  </div>`;
+}
+
+/* 设置弹窗 */
+function settingWin() {
+  return `<div class="mask"></div>
+  <div class="win">
+    <div class="whd"><span class="ttl">设置</span><span class="sp"></span><button class="ib x">✕</button></div>
+    <div class="wbd">
+      <div class="tabs tabbar" style="flex:none">
+        <button class="tab">基本设置</button><button class="tab">网络设置</button><button class="tab">高级设置</button><button class="tab">下载设置</button><button class="tab on">AI 找本</button>
+      </div>
+      <div class="wscroll">
+        <div class="sect">服务接入</div>
+        <div class="rowo" style="padding-top:0">
+          <span class="lbl">启用 AI 找本</span>
+          <span class="sp2"></span><span class="sw"><i></i></span>
+        </div>
+        <div class="hint" style="margin:-2px 0 0;color:var(--text-3);font-size:11px">关闭后侧栏入口隐藏，不影响其他功能</div>
+        <div class="fields" style="margin-top:6px">
+          <div class="fld">
+            <div class="lb">API 协议</div>
+            <div class="sel">OpenAI 兼容（/chat/completions）<span class="muted">▾</span></div>
+            <div class="hint">OpenAI 兼容 / Anthropic Messages / 自定义</div>
+          </div>
+          <div class="fld">
+            <div class="lb">模型 ID</div>
+            <div class="inp v">deepseek-flash</div>
+            <div class="hint">填服务端实际支持的模型名</div>
+          </div>
+          <div class="fld wide">
+            <div class="lb">API 地址</div>
+            <div class="inp v">http://127.0.0.1:8787/v1</div>
+            <div class="hint">填到 /v1 为止，程序自动拼 /chat/completions；不要在末尾加斜杠</div>
+          </div>
+          <div class="fld wide">
+            <div class="lb">API 密钥 <span class="tag ok">已设置</span></div>
+            <div class="inp" style="justify-content:space-between">••••••••••••••••••••  <span class="muted" style="font-size:11px">留空表示不修改</span></div>
+          </div>
+        </div>
+        <div class="testrow" style="margin-top:2px">
+          <button class="btn">测试连接</button>
+          <span class="tag ok">连接成功</span><span class="muted" style="font-size:11px">412 ms · deepseek-flash 可用</span>
+          <span class="sp2"></span><span class="muted" style="font-size:11px">会发一条最小请求验证地址与密钥</span>
+        </div>
+
+        <div class="sect">行为</div>
+        <div class="fields">
+          <div class="fld">
+            <div class="lb">温度</div>
+            <div class="inp" style="justify-content:space-between">0.3<span class="muted">0 — 2</span></div>
+            <div class="hint">越低越稳定，找本建议 0.2 ~ 0.4</div>
+          </div>
+          <div class="fld">
+            <div class="lb">单次最多返回</div>
+            <div class="inp" style="justify-content:space-between">8<span class="muted">本</span></div>
+          </div>
+          <div class="fld">
+            <div class="lb">最大工具调用轮次</div>
+            <div class="inp" style="justify-content:space-between">6</div>
+            <div class="hint">防止模型在库里反复检索不收敛</div>
+          </div>
+          <div class="fld">
+            <div class="lb">请求超时（ms）</div>
+            <div class="inp" style="justify-content:space-between">60000</div>
+          </div>
+        </div>
+
+        <div class="sect">可用工具</div>
+        <div class="fields">
+          <div class="rowo" style="padding:0"><span class="cbx on"></span><span class="lbl">检索本地库（标题 / 作者 / 标签）</span></div>
+          <div class="rowo" style="padding:0"><span class="cbx on"></span><span class="lbl">读取章节与下载状态</span></div>
+          <div class="rowo" style="padding:0"><span class="cbx on"></span><span class="lbl">在线搜索主站（较慢）</span></div>
+          <div class="rowo" style="padding:0"><span class="cbx"></span><span class="lbl">加入下载队列</span></div>
+        </div>
+
+        <div class="sect">提示词</div>
+        <div class="fld">
+          <div class="ta">你是一个本地漫画库的找本助手。用户会用自然语言描述想看的类型、画风、篇幅、作者或情节，你要调用检索工具在本地库中查找，必要时再到主站搜索。
+<ul style="margin:6px 0 0 16px;padding:0">
+  <li>先用本地库检索，结果不足再联网</li>
+  <li>返回时先说结论，再列书名，不要超过 8 本</li>
+  <li>不确定的条件不要编造，直接说库里没有</li>
+</ul></div>
+          <div class="hint">支持 {{library_size}}、{{today}} 占位符；留空则使用内置提示词。测试连接会发一条「你好」的最小请求，不消耗检索工具。</div>
+        </div>
+      </div>
+    </div>
+    <div class="wft"><span class="muted" style="font-size:11px">密钥只保存在本机 config.json</span><div class="sp"></div><button class="btn">取消</button><button class="btnp">保存</button></div>
+  </div>`;
+}
+
+/* 未配置空态 */
+function emptyPage() {
+  return `<div class="empty">
+    <div class="ecard">
+      <div class="eic">AI</div>
+      <h2>AI 找本还没配置</h2>
+      <p>这个功能需要一个兼容 OpenAI 协议的模型服务。填好地址、密钥和模型 ID 就能用，提示词可以留空走内置的。</p>
+      <div class="needlist">
+        <div class="need"><span class="d"></span>API 地址<span class="sp3"></span><span class="v">未填</span></div>
+        <div class="need"><span class="d"></span>API 密钥<span class="sp3"></span><span class="v">未填</span></div>
+        <div class="need"><span class="d"></span>模型 ID<span class="sp3"></span><span class="v">未填</span></div>
+        <div class="need"><span class="d ok"></span>提示词<span class="sp3"></span><span class="v">用内置</span></div>
+      </div>
+      <div class="efit"><button class="btnp">去设置里配置</button><button class="btn">看看它能做什么</button></div>
+      <div class="tip">配置好后，直接在输入框里说「找点写实画风的剧情长篇」就行；模型只在检索时读库，不会上传你的漫画文件。</div>
+    </div>
+  </div>`;
+}
+
+const shellHTML = (crumb, right) => `
+  <div class="app">
+    <aside class="side">
+      <div class="side-head"><div class="logo" style="width:24px;height:24px">JM</div><span class="side-title">JM漫画管理器</span></div>
+      <div class="side-nav">
+        ${NAVS.map(([g, items]) => `
+          <div class="nav-group">${g}</div>
+          ${items.map(([n, on, isNew]) => `<div class="nav ${on ? 'on' : ''}"><span class="ic"></span>${n}${isNew ? '<span class="new">NEW</span>' : ''}</div>`).join('')}
+        `).join('')}
+      </div>
+      <div class="side-foot"><div class="user"><div class="avatar"></div><div>pigman<br><span class="muted">Lv.7</span></div></div></div>
+    </aside>
+    <div class="main">
+      <div class="hdbar">
+        <span class="crumb">${crumb}</span>
+        ${right || ''}
+        <span class="sp"></span>
+        <button class="ghost">下载任务</button>
+        <button class="ghost">设置</button>
+      </div>
+      <div class="body" id="body"></div>
+    </div>
+  </div>`;
+
+const LEGEND = {
+  chat: `<b>A · 对话流</b> 一条竖着的对话，AI 回复里先折叠「思考过程」，再给结论，下面接 2 列漫画卡片。信息流最自然，聊天记录能一直往下翻；缺点是结果多了要滚一段才能看到全部。`,
+  split: `<b>B · 双栏</b> 左边 400px 是对话与思考，右边固定结果面板，卡片 2 列。适合「边聊边筛」，AI 再补条件时只刷新右侧结果；代价是两边都窄，聊天里的长句会折行。`,
+  search: `<b>C · 搜索式</b> 顶部一个大输入框 + 快捷条件，下面是一次性的「回答 + 思考折叠条 + 3 列结果」。最像搜索工具，一屏能看到 6 本；缺点是不保留多轮对话的连续感。`,
+  setting: `<b>AI 设置</b> 设置窗新增第 5 个 tab：启用开关、API 协议 / 模型 ID / 地址 / 密钥、提示词（支持占位符）、温度 / 返回条数 / 工具轮次 / 超时、工具勾选、连接测试。字段排布沿用现有 2 列栅格。`,
+  empty: `<b>未配置空态</b> 没填地址或密钥时，聊天页不进入输入状态，而是显示缺哪几项 + 去设置按钮，避免用户对着输入框发呆。`,
+};
+
+function render() {
+  const stage = document.getElementById('stage');
+  const bodyOf = () => document.getElementById('body');
+
+  if (S.v === 'setting') {
+    stage.innerHTML = shellHTML('AI 找本<span class="pill" style="margin-left:6px">设置</span>') + settingWin();
+  } else {
+    const right = S.v === 'empty'
+      ? ''
+      : `<span class="pill" style="margin-left:6px">deepseek-flash</span><button class="ghost" style="margin-left:6px">新对话</button>`;
+    stage.innerHTML = shellHTML('AI 找本', right);
+    const b = bodyOf();
+    if (S.v === 'chat') b.innerHTML = chatPage();
+    else if (S.v === 'split') b.innerHTML = splitPage();
+    else if (S.v === 'search') b.innerHTML = searchPage();
+    else b.innerHTML = emptyPage();
+  }
+
+  document.getElementById('now').innerHTML = `<b>${{ chat: 'A 对话流', split: 'B 双栏', search: 'C 搜索式', setting: 'AI 设置', empty: '未配置' }[S.v]}</b>`;
+  document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', b.dataset.v === S.v));
+  document.getElementById('legend').innerHTML = LEGEND[S.v];
+  fit();
+}
+
+document.querySelectorAll('#segView button').forEach(b => { b.onclick = () => { S.v = b.dataset.v; render(); }; });
+function fit() {
+  const stage = document.getElementById('stage');
+  const z = Math.min(1, (document.documentElement.clientWidth - 48) / 1280);
+  stage.style.zoom = z;
+}
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

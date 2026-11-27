@@ -60,7 +60,7 @@ test('加解密可逆', () => {
 });
 
 test('敏感字段集合正确', () => {
-  assert.deepStrictEqual(SENSITIVE_KEYS.sort(), ['cookie', 'password', 'token'].sort());
+  assert.deepStrictEqual(SENSITIVE_KEYS.sort(), ['aiApiKey', 'cookie', 'password', 'token'].sort());
 });
 
 test('非敏感字段不加密', () => {

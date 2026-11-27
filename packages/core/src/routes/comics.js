@@ -53,6 +53,7 @@ module.exports = function registerComicsRoutes(app, ctx) {
         const comicDir = comicDirOf();
         const list = rows.map((row) => {
             const j = rewriteComicMediaUrls(store.dbRowToJson(row));
+            j.inStore = true; // 这条记录的来源就是本地库
             j.canRead = isNotEmptySync(path.join(comicDir, `${j.id}.zip`));
             return j;
         });
@@ -157,7 +158,6 @@ module.exports = function registerComicsRoutes(app, ctx) {
         const comicDir = comicDirOf();
         const list = await Promise.all((result.content || []).map(async (item) => {
             const id = Number(item.id);
-            const dbRow = await store.comicMeta.get(id);
             const o = {
                 ...item,
                 id,
@@ -171,11 +171,13 @@ module.exports = function registerComicsRoutes(app, ctx) {
                 kind: String((item.category || {}).title || (item.category_sub || {}).title || ''),
                 displayKindLabel: String((item.category_sub || {}).title || (item.category || {}).title || ''),
                 updateDate: item.update_at ? fmtDate(item.update_at) : '',
-                inStore: !!dbRow,
-                canRead: isNotEmptySync(path.join(comicDir, `${id}.zip`)),
+                inStore: false,
+                canRead: false,
             };
             return rewriteComicMediaUrls(o);
         }));
+        // 用统一判定：库里有记录或有可读 zip 都算已收录
+        await ctx.resolveLocalState(list);
         res.json({ok: true, list, total: result.total || 0, pages: result.pages || 1});
     }));
 
@@ -186,10 +188,10 @@ module.exports = function registerComicsRoutes(app, ctx) {
 
     app.get(`${api}/search/random-recommend`, wrapHandler(async (_req, res) => {
         const list = await crawler.search.randomRecommend();
-        const comicDir = comicDirOf();
         const items = (list || []).map((item) => {
             const id = Number(item.id);
             const o = {
+                ...item,
                 id,
                 name: String(item.name || ''),
                 cover: String(item.image || ''),
@@ -200,11 +202,12 @@ module.exports = function registerComicsRoutes(app, ctx) {
                 liked: !!item.liked,
                 is_favorite: !!item.is_favorite,
                 update_at: item.update_at || 0,
-                inStore: isNotEmptySync(path.join(config.dataDir, 'info', `${id}.json`)),
-                canRead: isNotEmptySync(path.join(comicDir, `${id}.zip`)),
+                inStore: false,
+                canRead: false,
             };
             return rewriteComicMediaUrls(o);
         });
+        await ctx.resolveLocalState(items);
         res.json({ok: true, list: items});
     }));
 };

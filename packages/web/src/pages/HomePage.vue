@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onActivated, inject, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onActivated, inject, nextTick } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { getJson } from '@/api'
@@ -53,6 +53,9 @@ const message = useMessage()
 const currentPageComics = inject<{ value: Comic[] }>('currentPageComics')
 
 const list = ref<any[]>([])
+// 「下载全部」只认当前页面正在展示的卡片：本页是分区结构，要把每个分区的 content 汇总
+const homeComics = computed<Comic[]>(() => (list.value || []).flatMap((sec: any) => (Array.isArray(sec?.content) ? sec.content : [])))
+watch(homeComics, (v) => { if (currentPageComics) currentPageComics.value = v }, { immediate: true })
 const loading = ref(true)
 const showMeta = ref(false)
 const metaNum = ref(0)
@@ -132,6 +135,7 @@ onBeforeRouteLeave((_to, _from, next) => {
 })
 
 onActivated(() => {
+  if (currentPageComics) currentPageComics.value = homeComics.value
   if (!list.value.length) {
     loadData()
   } else {

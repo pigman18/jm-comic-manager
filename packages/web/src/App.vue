@@ -56,6 +56,11 @@
               <n-icon class="jmz-nav-icon" :component="ChatbubbleEllipsesOutline" />
               <span>评论区</span>
             </router-link>
+            <div class="jmz-nav-group">智能</div>
+            <router-link :to="{ name: 'ai' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'ai' }">
+              <n-icon class="jmz-nav-icon" :component="SparklesOutline" />
+              <span>AI 找本</span>
+            </router-link>
           </nav>
           <div class="jmz-sidebar-foot">
             <UserBar @logout="onUserLogout" />
@@ -142,14 +147,14 @@
           </header>
           <main class="jmz-app-main">
             <router-view v-slot="{ Component }">
-              <keep-alive :include="['CatalogPage', 'HomePage', 'SearchPage', 'WeekPage', 'CategoryPage', 'SerialPage', 'PromoteListPage', 'ForumPage', 'LatestPage', 'FavoritesPage', 'HistoryPage']">
+              <keep-alive :include="['CatalogPage', 'HomePage', 'SearchPage', 'WeekPage', 'CategoryPage', 'SerialPage', 'PromoteListPage', 'ForumPage', 'LatestPage', 'FavoritesPage', 'HistoryPage', 'AIPage']">
                 <component :is="Component" />
               </keep-alive>
             </router-view>
           </main>
         </div>
         <LoginDialog v-model:show="showLoginDialog" @login-success="onLoginSuccess" />
-        <TaskManagerDialog v-model:show="showTasks" />
+        <TaskManagerDialog v-model:show="showTasks" @open-settings="openSettingsFromTasks" />
         <BatchDownloadDialog v-model:show="showBatchDownload" :comics="currentPageComics" />
         <SettingsDialog v-model:show="showSettings" @harmony-changed="onHarmonyChanged" />
       </div>
@@ -205,12 +210,18 @@ const pageTitle = computed(() => {
     latest: '最新发布',
     favorites: '收藏列表',
     history: '阅读历史',
+    ai: 'AI 找本',
     detail: '漫画详情',
     meta: '漫画元数据',
   }
   return map[String(route.name)] || ''
 })
 provide('jmzOpenTasks', () => { showTasks.value = true })
+provide('jmzOpenSettings', () => { showSettings.value = true })
+function openSettingsFromTasks() {
+  showTasks.value = false
+  showSettings.value = true
+}
 provide('sendWs', (msg: string) => { try { ws?.send(msg) } catch {} })
 
 const currentPageComics = ref<Comic[]>([])

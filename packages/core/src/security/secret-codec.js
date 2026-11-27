@@ -15,7 +15,7 @@
 const ENC_PREFIX = 'enc:v1:';
 
 /** 需要加密的配置键 */
-const SENSITIVE_KEYS = ['password', 'token', 'cookie'];
+const SENSITIVE_KEYS = ['password', 'token', 'cookie', 'aiApiKey'];
 
 /** @type {null | {encrypt:(s:string)=>string, decrypt:(s:string)=>string}} */
 let _codec = null;

@@ -14,6 +14,7 @@ import PromoteListPage from '@/pages/PromoteListPage.vue'
 import LatestPage from '@/pages/LatestPage.vue'
 import FavoritesPage from '@/pages/FavoritesPage.vue'
 import HistoryPage from '@/pages/HistoryPage.vue'
+import AIPage from '@/pages/AIPage.vue'
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -30,6 +31,7 @@ export const router = createRouter({
     { path: '/latest', name: 'latest', component: LatestPage },
     { path: '/favorites', name: 'favorites', component: FavoritesPage },
     { path: '/history', name: 'history', component: HistoryPage },
+    { path: '/ai', name: 'ai', component: AIPage },
     {
       // 详情/元数据页体积大，仍保持懒加载（点卡片时才会用）
       path: '/detail/:num',
@@ -63,6 +65,7 @@ router.afterEach((to) => {
   else if (to.name === 'latest') document.title = '最新发布'
   else if (to.name === 'favorites') document.title = '收藏列表'
   else if (to.name === 'history') document.title = '阅读历史'
+  else if (to.name === 'ai') document.title = 'AI 找本'
   else if (to.name === 'detail') document.title = `JM${to.params.num}`
   else if (to.name === 'meta') document.title = `JM${to.params.num} 元数据`
   else document.title = 'JM'

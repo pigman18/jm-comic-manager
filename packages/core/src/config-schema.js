@@ -193,6 +193,119 @@ const FIELDS = [
         placeholder: '0 表示不限速',
     },
 
+    // ── AI 找本 ───────────────────────────────────────────────
+    {
+        key: 'aiProtocol',
+        label: 'API 协议',
+        type: 'select',
+        group: 'ai',
+        default: 'openai',
+        options: [
+            {label: 'OpenAI 兼容（/chat/completions）', value: 'openai'},
+            {label: 'Anthropic Messages（/messages）', value: 'anthropic'},
+        ],
+        hint: '绝大多数中转 / 本地服务都用 OpenAI 兼容',
+    },
+    {
+        key: 'aiModel',
+        label: '模型 ID',
+        type: 'string',
+        group: 'ai',
+        default: '',
+        placeholder: '如 deepseek-flash',
+        hint: '填服务端实际支持的模型名',
+    },
+    {
+        key: 'aiBaseUrl',
+        label: 'API 地址',
+        type: 'string',
+        group: 'ai',
+        default: '',
+        placeholder: 'http://127.0.0.1:8787/v1',
+        hint: '填到 /v1 为止，程序自动拼 /chat/completions',
+    },
+    {
+        key: 'aiApiKey',
+        label: 'API 密钥',
+        type: 'password',
+        group: 'ai',
+        default: '',
+        placeholder: '本地服务可留空',
+        hint: '加密保存在本机 config.json，留空表示不修改',
+    },
+    {
+        key: 'aiTemperature',
+        label: '温度',
+        type: 'number',
+        group: 'ai',
+        default: 0.3,
+        min: 0,
+        max: 2,
+        hint: '找本建议 0.2 ~ 0.4，越低越稳定',
+    },
+    {
+        key: 'aiMaxResults',
+        label: '单次最多返回',
+        type: 'number',
+        group: 'ai',
+        default: 8,
+        min: 1,
+        max: 20,
+        hint: '给模型的上限，也是卡片最多显示的数量',
+    },
+    {
+        key: 'aiMaxSteps',
+        label: '最大工具调用轮次',
+        type: 'number',
+        group: 'ai',
+        default: 4,
+        min: 1,
+        max: 12,
+        hint: '防止模型在库里反复检索不收敛；3~4 轮足够',
+    },
+    {
+        key: 'aiTimeout',
+        label: '请求超时（ms）',
+        type: 'number',
+        group: 'ai',
+        default: 60000,
+        min: 5000,
+        max: 300000,
+    },
+    {
+        key: 'aiToolLocal',
+        label: '检索本地库',
+        type: 'boolean',
+        group: 'ai',
+        default: true,
+        hint: '标题 / 作者 / 标签关键词检索',
+    },
+    {
+        key: 'aiToolComic',
+        label: '读取章节与下载状态',
+        type: 'boolean',
+        group: 'ai',
+        default: true,
+        hint: '确认能不能直接读、有几章已下载',
+    },
+    {
+        key: 'aiToolOnline',
+        label: '在线搜索主站',
+        type: 'boolean',
+        group: 'ai',
+        default: true,
+        hint: '本地没有时再联网，受网络与登录状态影响',
+    },
+    {
+        key: 'aiPrompt',
+        label: '提示词',
+        type: 'text',
+        group: 'ai',
+        default: '',
+        placeholder: '留空使用内置提示词',
+        hint: '支持 {{max_results}}、{{library_size}}、{{today}} 占位符',
+    },
+
     // ── 内部字段（不参与 UI）────────────────────────────────────
     { key: 'token', label: '登录 Token', type: 'string', group: 'internal', default: '', hidden: true },
     { key: 'cookie', label: '登录 Cookie', type: 'string', group: 'internal', default: '', hidden: true },
@@ -215,7 +328,7 @@ function visibleFields() {
 
 /** 按 group 分组的可见字段 */
 function fieldsByGroup() {
-    const out = { basic: [], network: [], advanced: [], download: [] }
+    const out = { basic: [], network: [], advanced: [], download: [], ai: [] }
     for (const f of visibleFields()) {
         if (out[f.group]) out[f.group].push(f)
     }
@@ -272,9 +385,17 @@ function coerceValue(field, raw) {
         }
         case 'object':
             return { ok: true, value: raw ?? null }
+        case 'select': {
+            const s = String(raw ?? '').trim()
+            if (field.options && !field.options.some((o) => o.value === s)) {
+                return {ok: false, message: `${field.label} 取值无效`}
+            }
+            return {ok: true, value: s}
+        }
         case 'password':
         case 'dir':
         case 'file':
+        case 'text':
         case 'string':
         default: {
             let s = raw == null ? '' : String(raw)

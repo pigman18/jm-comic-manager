@@ -407,6 +407,7 @@ onBeforeRouteLeave(() => {
 let _firstActivation = true;
 
 onActivated(() => {
+  currentPageComics.value = list.value;
   if (_firstActivation) { _firstActivation = false; return; }
   if (Object.keys(route.query).length > 0) {
     readFiltersFromRoute();

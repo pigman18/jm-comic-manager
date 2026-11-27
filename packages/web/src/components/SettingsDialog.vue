@@ -26,7 +26,17 @@
             :initial-values="values"
             :saving="saving"
             @update:model="onModel"
-          />
+          >
+            <template #ai-test>
+              <div class="jmz-ai-test">
+                <n-button size="small" :loading="aiTesting" :disabled="saving || loading" @click="testAi">测试连接</n-button>
+                <span v-if="aiTestOk === true" class="jmz-ai-test-ok">连接成功 · {{ aiTestMs }} ms<span v-if="latest.aiModel"> · {{ latest.aiModel }}</span></span>
+                <span v-else-if="aiTestOk === false" class="jmz-ai-test-err" :title="aiTestMsg">{{ aiTestMsg }}</span>
+                <span v-if="aiTestOk === true && aiTestReply" class="jmz-ai-test-reply">回复：{{ aiTestReply }}</span>
+              </div>
+              <div class="jmz-ai-test-hint">会发一条「你好」的最小请求验证地址与密钥，不消耗检索工具。</div>
+            </template>
+          </ConfigForm>
 
           <div class="jmz-settings-extra">
             <div class="jmz-settings-row">
@@ -73,6 +83,11 @@ const loading = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
 const localHarmony = ref(false)
+const aiTesting = ref(false)
+const aiTestOk = ref<boolean | null>(null)
+const aiTestMsg = ref('')
+const aiTestMs = ref(0)
+const aiTestReply = ref('')
 let latest: Record<string, any> = {}
 
 function close() {
@@ -87,6 +102,8 @@ function onModel(v: Record<string, any>) {
 async function loadConfig() {
   loading.value = true
   errorMsg.value = ''
+  aiTestOk.value = null
+  aiTestMsg.value = ''
   try {
     const [cfg, settings] = await Promise.all([
       getJson('/config'),
@@ -111,8 +128,32 @@ async function loadConfig() {
 
 watch(() => props.show, (v) => { if (v) loadConfig() })
 
-async function handleSave() {
-  saving.value = true
+/** 用当前表单里的值测连接，不要求先保存 */
+async function testAi() {
+  aiTesting.value = true
+  aiTestOk.value = null
+  aiTestMsg.value = ''
+  aiTestReply.value = ''
+  try {
+    const j = await postJson('/ai/test', {
+      protocol: latest.aiProtocol,
+      baseUrl: latest.aiBaseUrl,
+      apiKey: latest.aiApiKey,
+      model: latest.aiModel,
+    })
+    aiTestOk.value = !!j.ok
+    aiTestMs.value = Number(j.durationMs) || 0
+    aiTestReply.value = String(j.reply || '').trim()
+    if (!j.ok) aiTestMsg.value = String(j.message || '连接失败')
+  } catch (e: any) {
+    aiTestOk.value = false
+    aiTestMsg.value = String(e?.message || e)
+  } finally {
+    aiTesting.value = false
+  }
+}
+
+async function handleSave() {  saving.value = true
   errorMsg.value = ''
   try {
     const j = await postJson('/config', { values: latest })
@@ -158,5 +199,36 @@ async function handleSave() {
   margin-top: 4px;
   font-size: 11px;
   color: var(--jmz-text-3);
+}
+.jmz-ai-test {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.jmz-ai-test-ok {
+  font-size: 11px;
+  color: var(--jmz-ok);
+}
+.jmz-ai-test-err {
+  font-size: 11px;
+  color: var(--jmz-err);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jmz-ai-test-reply {
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-test-hint {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--jmz-text-3);
+  margin-top: -6px;
+  padding-bottom: 2px;
 }
 </style>

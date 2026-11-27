@@ -16,15 +16,8 @@ module.exports = function registerRankRoutes(app, ctx) {
 
     const comicDirOf = () => path.join(config.dataDir, 'comic');
 
-    /** 批量补全 inStore / canRead */
-    async function enrichStoreFlags(list) {
-        const comicDir = comicDirOf();
-        await Promise.all(list.map(async (o) => {
-            const dbRow = await store.comicMeta.get(o.id);
-            o.inStore = !!dbRow;
-            o.canRead = isNotEmptySync(path.join(comicDir, `${o.id}.zip`));
-        }));
-    }
+    /** 批量补全 inStore / canRead（统一走 ctx.resolveLocalState：有可读 zip 一定算已收录）*/
+    const enrichStoreFlags = (list) => ctx.resolveLocalState(list);
 
     // ── 每周必看 ───────────────────────────────────────────────
     app.get(`${api}/week/info`, wrapHandler(async (_req, res) => {
@@ -155,6 +148,7 @@ module.exports = function registerRankRoutes(app, ctx) {
             content: (s.content || []).map((item) => {
                 const id = Number(item.id || item.aid);
                 const o = {
+                    ...item,
                     id,
                     name: String(item.name || item.title || ''),
                     author: Array.isArray(item.author) ? item.author : (item.author ? [String(item.author)] : []),
@@ -164,10 +158,14 @@ module.exports = function registerRankRoutes(app, ctx) {
                     liked: !!item.liked,
                     is_favorite: !!item.is_favorite,
                     update_at: item.update_at || 0,
+                    inStore: false,
+                    canRead: false,
                 };
                 return rewriteComicMediaUrls(o);
             }),
         }));
+        // 首页卡片也要正确显示「已收录 / 可读」，不能一律当未收录
+        await enrichStoreFlags(sections.flatMap((s) => s.content));
         res.json({ok: true, list: sections});
     }));
 

@@ -2,12 +2,12 @@
   <n-modal v-model:show="model" title="批量下载" preset="card" style="width:90vw;max-width:700px;max-height:85vh" :bordered="false" closable>
     <div v-if="state === 'select'" class="jm-bd-list">
       <div class="jm-bd-head">
-        <n-checkbox v-model:checked="allChecked" :indeterminate="someChecked" />全选
-        <span class="jm-bd-count">已选 {{ checkedIds.length }} / {{ comics.length }}</span>
+        <n-checkbox v-model:checked="allChecked" :indeterminate="someChecked" :disabled="pendingComics.length === 0" />全选
+        <span class="jm-bd-count">已选 {{ checkedIds.length }} / {{ pendingComics.length }} 待下载</span>
       </div>
       <div class="jm-bd-body">
-        <div v-for="c in comics" :key="c.id" class="jm-bd-row">
-          <n-checkbox v-model:checked="selected[c.id]" />
+        <div v-for="c in comics" :key="c.id" class="jm-bd-row" :class="{ 'jm-bd-row--done': c.canRead }">
+          <n-checkbox v-model:checked="selected[c.id]" :disabled="!!c.canRead" />
           <span class="jm-bd-num">JM{{ c.id }}</span>
           <span class="jm-bd-title xxx-text">{{ c.name || '未知标题' }}</span>
           <span v-if="c.canRead" class="jm-bd-tag jm-bd-tag--read">可读</span>
@@ -49,11 +49,12 @@ const selected = ref<Record<number, boolean>>({})
 const progressDone = ref(0)
 const progressTotal = ref(0)
 
+/** 待下载 = 还没有可读 zip 的；已可读的行复选框禁用，不参与勾选/统计 */
+const pendingComics = computed(() => props.comics.filter((c) => !c.canRead))
+
 watch(() => props.comics, (comics) => {
   const s: Record<number, boolean> = {}
-  for (const c of comics) {
-    s[c.id] = !c.canRead
-  }
+  for (const c of comics) s[c.id] = !c.canRead
   selected.value = s
 }, { immediate: true })
 
@@ -62,20 +63,20 @@ watch(model, (v) => {
 })
 
 const checkedIds = computed(() => {
-  return Object.entries(selected.value)
-    .filter(([, v]) => v)
-    .map(([k]) => Number(k))
+  return pendingComics.value
+    .filter((c) => selected.value[c.id])
+    .map((c) => c.id)
 })
 
 const allChecked = computed({
-  get: () => props.comics.length > 0 && checkedIds.value.length === props.comics.length,
+  get: () => pendingComics.value.length > 0 && checkedIds.value.length === pendingComics.value.length,
   set: (v) => {
     const s: Record<number, boolean> = {}
-    for (const c of props.comics) s[c.id] = v
+    for (const c of props.comics) s[c.id] = c.canRead ? false : v
     selected.value = s
   },
 })
-const someChecked = computed(() => checkedIds.value.length > 0 && checkedIds.value.length < props.comics.length)
+const someChecked = computed(() => checkedIds.value.length > 0 && checkedIds.value.length < pendingComics.value.length)
 const progressPct = computed(() => progressTotal.value > 0 ? Math.round(progressDone.value / progressTotal.value * 100) : 0)
 
 async function startDownload() {
@@ -123,6 +124,9 @@ async function startDownload() {
 }
 .jm-bd-row:last-child {
   border-bottom: none;
+}
+.jm-bd-row--done {
+  opacity: 0.5;
 }
 .jm-bd-num {
   font-weight: 700;
