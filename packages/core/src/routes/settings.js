@@ -7,6 +7,7 @@
  *   POST /api/sync/*        本地↔数据库同步
  */
 const {FIELD_MAP, visibleFields, coerceValue} = require('../config-schema');
+const {testApiHost} = require('../api-probe');
 
 module.exports = function registerSettingsRoutes(app, ctx) {
     const {api, config, manifest, store, wrapHandler} = ctx;
@@ -42,6 +43,7 @@ module.exports = function registerSettingsRoutes(app, ctx) {
                 label: f.label,
                 type: f.type,
                 group: f.group,
+                ui: f.ui,
                 placeholder: f.placeholder,
                 requiresRestart: !!f.requiresRestart,
                 min: f.min,
@@ -100,6 +102,19 @@ module.exports = function registerSettingsRoutes(app, ctx) {
             res.json({ok: false, message: String(e.message || e)});
         }
     });
+
+    // ── 域名连通性测试 ─────────────────────────────────────────
+    // 用 /album?id=114514 探测：能返回并解密出这一本的元信息才算可用
+    // 允许前端传入「当前填写的代理」：测试立刻按输入框里的值走，不必先保存配置
+    app.post(`${api}/config/test-api-host`, wrapHandler(async (req, res) => {
+        const host = req.body && req.body.host;
+        const bodyProxy = req.body && req.body.proxy;
+        const proxy = typeof bodyProxy === 'string' && bodyProxy.trim()
+            ? bodyProxy.trim()
+            : config.proxy;
+        const result = await testApiHost(host, {proxy});
+        res.json({ok: !!result.ok, host: result.host, message: result.message, albumName: result.albumName, durationMs: result.durationMs, proxy: proxy || ''});
+    }));
 
     // ── 本地 ↔ 数据库同步 ──────────────────────────────────────
     app.post(`${api}/sync/local2db`, wrapHandler(async (_req, res) => {

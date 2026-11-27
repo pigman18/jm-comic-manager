@@ -36,8 +36,6 @@ function createCrawler(manifest, ctx, message, config) {
     // 3、获取爬虫相关域名
     let {
         host,
-        cdnHosts,
-        apiHosts,
         dataDir
     } = config;
     // 2、设置 info目录、album_missing目录、episodes目录
@@ -143,13 +141,15 @@ function createCrawler(manifest, ctx, message, config) {
     /**
      * 拉取最新api域名
      * 注意：接口返回为空 / 字段变更 / 网络异常时，绝不能拿空数组覆盖用户已有配置
-     * @return {Promise<unknown[]>}
+     * 只做「追加」：新域名补进候选列表，用户自己添加/已有的域名一律保留，
+     * 当前生效域名（apiHost）不受影响。
+     * @return {Promise<string[]>}
      */
     async function fetchLatestApiHosts() {
         let resp = await apiClient.get(`https://rup4a04-c02.tos-cn-hongkong.bytepluses.com/newsvr-2025.txt`, {
             decodeSecret: JmMagicConstants.API_DOMAIN_SERVER_SECRET
         });
-        let apiHosts = (resp?.data?.Setting || [])
+        let fetched = (resp?.data?.Setting || [])
             .filter((host) => typeof host === 'string' && host.trim())
             .map((host) => {
                 const h = host.trim();
@@ -157,21 +157,32 @@ function createCrawler(manifest, ctx, message, config) {
                     return `https://${h}`;
                 }
                 return h;
-            });
-        if (apiHosts.length > 0) {
-            config.setValue('apiHosts', apiHosts);
-            return apiHosts;
+            })
+            .map((h) => h.replace(/\/+$/, ''));
+        const current = Array.isArray(config.apiHosts) ? config.apiHosts : [];
+        const merged = [...current];
+        let added = 0;
+        for (const h of fetched) {
+            if (!h || merged.includes(h)) continue;
+            merged.push(h);
+            added++;
         }
-        // 没拿到有效域名：沿用现有配置，不做任何写入
-        return Array.isArray(config.apiHosts) ? config.apiHosts : [];
+        if (added > 0) {
+            config.setValue('apiHosts', merged);
+        }
+        return merged;
     }
 
     /**
-     * 获取apiHost
-     * @return {*}
+     * 获取当前生效的 apiHost
+     * 实时读配置，设置页切换域名后无需重启即可生效
+     * @return {string}
      */
     function getApiHost() {
-        return apiHosts[Math.floor(Math.random() * apiHosts.length)];
+        const active = String(config.apiHost || '').trim().replace(/\/+$/, '');
+        if (active) return active;
+        const candidates = Array.isArray(config.apiHosts) ? config.apiHosts : [];
+        return candidates.length > 0 ? String(candidates[0]).replace(/\/+$/, '') : '';
     }
 
     /**

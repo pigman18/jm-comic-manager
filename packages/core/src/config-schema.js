@@ -16,6 +16,8 @@
  *   requiresRestart true = 修改后需要重启应用生效
  *   placeholder    输入框占位符
  *   min/max        number 类型范围
+ *   ui             前端特殊渲染方式（api-hosts = 域名单选列表；none = 只参与读写、不渲染）
+ *   hosts          true = 值按域名归一化（补协议、去尾部斜杠）
  */
 const FIELDS = [
     // ── 基本设置 ───────────────────────────────────────────────
@@ -78,35 +80,26 @@ const FIELDS = [
         type: 'string',
         group: 'network',
         default: 'https://18comic.vip',
-        requiresRestart: true,
     },
     {
-        key: 'cdnHosts',
-        label: 'CDN 域名',
-        type: 'string[]',
-        group: 'network',
-        default: [
-            'https://www.cdnhjk.cc/',
-        ],
-        // 旧版本默认值：值完全等于这些集合时，视为用户从未改过，迁移到新默认值
-        legacyDefaults: [
-            [
-                'https://cdn-msp.18comic.vip',
-                'https://cdn-msp2.18comic.vip',
-                'https://cdn-msp3.18comic.vip',
-            ],
-        ],
-        placeholder: '输入 CDN 域名后回车',
-    },
-    {
+        // 候选域名列表：前端渲染成单选列表，每行带「测试」按钮，可追加新域名
         key: 'apiHosts',
         label: 'API 域名',
         type: 'string[]',
         group: 'network',
+        ui: 'api-hosts',
+        hosts: true,
         default: [
-            'https://www.cdnhjk.cc/',
+            'https://www.cdnbtd.cc',
+            'https://www.cdnutc.cc',
+            'https://www.cdngwc.net',
+            'https://www.cdngwc.club',
+            'https://www.cdnutc.me',
         ],
+        // 旧版本默认值：值完全等于这些集合时，视为用户从未改过，迁移到新默认值
         legacyDefaults: [
+            ['https://www.cdnhjk.cc/'],
+            ['https://www.cdnhjk.cc'],
             [
                 'https://www.cdnhjk.net',
                 'https://www.cdngwc.cc',
@@ -114,7 +107,17 @@ const FIELDS = [
                 'https://www.cdngwc.club',
             ],
         ],
-        placeholder: '输入 API 域名后回车',
+        placeholder: '输入 API 域名',
+    },
+    {
+        // 实际生效的那一个域名，由 apiHosts 列表单选产生，不在表单里单独渲染
+        key: 'apiHost',
+        label: '当前 API 域名',
+        type: 'string',
+        group: 'network',
+        ui: 'none',
+        hosts: true,
+        default: '',
     },
     {
         key: 'timeout',
@@ -130,8 +133,7 @@ const FIELDS = [
         type: 'string',
         group: 'network',
         default: null,
-        requiresRestart: true,
-        placeholder: 'http://127.0.0.1:10809',
+        placeholder: 'socks5://127.0.0.1:10808 或 http://127.0.0.1:10809',
     },
 
     // ── 高级设置 ───────────────────────────────────────────────
@@ -233,6 +235,18 @@ function buildDefaults(dataDirFallback) {
 }
 
 /**
+ * 域名归一化：补 https:// 前缀，去掉尾部斜杠与首尾空白
+ * @param {*} v
+ * @return {string}
+ */
+function normalizeHost(v) {
+    let s = String(v ?? '').trim();
+    if (!s) return '';
+    if (!/^http(s)?:\/\//i.test(s)) s = `https://${s}`;
+    return s.replace(/\/+$/, '')
+}
+
+/**
  * 按 schema 校验并转换单个值。
  * @returns {{ok: true, value: *} | {ok: false, message: string}}
  */
@@ -252,7 +266,8 @@ function coerceValue(field, raw) {
             const arr = Array.isArray(raw)
                 ? raw
                 : String(raw ?? '').split(/[\n,]/)
-            const cleaned = arr.map((s) => String(s).trim()).filter(Boolean)
+            let cleaned = arr.map((s) => String(s).trim()).filter(Boolean)
+            if (field.hosts) cleaned = cleaned.map(normalizeHost).filter(Boolean)
             return { ok: true, value: cleaned }
         }
         case 'object':
@@ -262,7 +277,8 @@ function coerceValue(field, raw) {
         case 'file':
         case 'string':
         default: {
-            const s = raw == null ? '' : String(raw)
+            let s = raw == null ? '' : String(raw)
+            if (field.hosts) s = normalizeHost(s)
             return { ok: true, value: s }
         }
     }
@@ -275,4 +291,5 @@ module.exports = {
     fieldsByGroup,
     buildDefaults,
     coerceValue,
+    normalizeHost,
 }

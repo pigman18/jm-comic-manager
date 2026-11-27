@@ -42,21 +42,36 @@ function toQueryString(params) {
 }
 
 /**
- * 获取CDN链接的原始链接
- * @param cdnUrl {string}       CDN链接
- * @param host {string}         原始域名
- * @param cdnHosts {string[]}   多个CDN域名
+ * 当前生效的 API 域名
+ * apiHost 优先；为空时回落到候选列表第一个
+ * @param config {object}
+ * @return {string} 不含尾部斜杠
+ */
+function activeApiHost(config = {}) {
+    const active = String(config.apiHost || '').trim().replace(/\/+$/, '');
+    if (active) return active;
+    const list = Array.isArray(config.apiHosts) ? config.apiHosts : [];
+    return list.length > 0 ? String(list[0] || '').trim().replace(/\/+$/, '') : '';
+}
+
+/**
+ * 把主站链接换成当前 API 域名的链接
+ * @param url {string}         原始链接
+ * @param originHost {string}  主站域名（config.host）
+ * @param targetHost {string}  当前 API 域名（config.apiHost）
  * @return {string}
  */
-function cdn2OriginUrl(cdnUrl, host, cdnHosts) {
-    if (!cdnUrl) {
-        return cdnUrl;
+function replaceOriginHost(url, originHost, targetHost) {
+    if (!url) {
+        return url;
     }
-    if (!cdnUrl.startsWith(host)) {
-        return cdnUrl;
+    if (!originHost || !targetHost) {
+        return url;
     }
-    let cdnHost = cdnHosts[Math.floor(Math.random() * cdnHosts.length)];
-    return cdnUrl.split(host).join(cdnHost);
+    if (!url.startsWith(originHost)) {
+        return url;
+    }
+    return url.split(originHost).join(String(targetHost).replace(/\/+$/, ''));
 }
 
 /**
@@ -470,7 +485,8 @@ async function downloadResume(url, filePath, options = {}) {
 }
 
 module.exports = {
-    cdn2OriginUrl,
+    activeApiHost,
+    replaceOriginHost,
     saveAxiosResponse,
     getResponseStream,
     getAxiosResponseText,

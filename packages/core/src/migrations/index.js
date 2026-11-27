@@ -171,15 +171,11 @@ async function ensureAssocTable(db, {table, column, jsonColumn, indexName}) {
     } catch (_) { /* 填充失败不阻断启动，后续可通过 rebuild-cache 重建 */ }
 }
 
-/** 读取当前库版本 */
+/** 读取当前库版本（读取失败会抛出：绝不能假装版本是 0 然后跑基线 DDL） */
 async function getSchemaVersion(db) {
-    try {
-        const row = await db.prepare('PRAGMA user_version').get({});
-        const v = row ? (row.user_version ?? Object.values(row)[0]) : 0;
-        return Number(v) || 0;
-    } catch {
-        return 0;
-    }
+    const row = await db.prepare('PRAGMA user_version').get({});
+    const v = row ? (row.user_version ?? Object.values(row)[0]) : 0;
+    return Number(v) || 0;
 }
 
 /**
@@ -189,7 +185,13 @@ async function getSchemaVersion(db) {
  * @return {{from:number, to:number, applied:string[]}}
  */
 async function migrate(db, log = () => {}) {
-    const current = await getSchemaVersion(db);
+    let current;
+    try {
+        current = await getSchemaVersion(db);
+    } catch (e) {
+        // 读不到版本时若当成 0，会误判为全新库并执行基线 DDL，风险更大
+        throw new Error(`数据库无法读取（可能被其他实例占用或磁盘异常）：${e.message || e}`);
+    }
     const target = MIGRATIONS.length ? MIGRATIONS[MIGRATIONS.length - 1].version : 0;
 
     // 库版本高于代码：只可能是用户降级了应用。

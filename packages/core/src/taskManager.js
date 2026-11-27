@@ -7,6 +7,7 @@ const toast = require('powertoast');
 const { PHASE, STATE, STEP } = require('./protocol');
 const {saveB64Image} = require('../util/app');
 const {harmonizeImage} = require('../util/image');
+const {activeApiHost} = require('../util/http');
 
 const STATUSES = [
     { status: 'downloading', label: '下载中', icon: 'CloudDownloadOutline', color: '#1BA784' },
@@ -233,8 +234,8 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
                     fields.labels = [meta.name, ...(meta.tags || [])];
                     if (!task.coverBase64) {
                         try {
-                            let cdnHost = config.cdnHosts[Math.floor(Math.random() * config.cdnHosts.length)];
-                            const coverUrl = meta.cover || `${cdnHost}/media/albums/${task.id}.jpg`;
+                            let apiHost = activeApiHost(config);
+                            const coverUrl = meta.cover || (apiHost ? `${apiHost}/media/albums/${task.id}.jpg` : '');
                             const resp = await crawler.httpClient.get(coverUrl, { responseType: 'arraybuffer', timeout: 5000 });
                             if (resp && resp.data) {
                                 const buf = Buffer.from(resp.data);

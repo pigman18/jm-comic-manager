@@ -345,20 +345,25 @@ function reProcessHarmony() {
 
 function tryApplyHarmonyImg(img: HTMLImageElement, origSrc: string) {
   delete img.dataset._harmonyPending
-  img.dataset._harmonyOrig = origSrc
+  // 记录原图地址；已是和谐结果时不要覆盖（避免把占位图当成原图）
+  if (origSrc !== img.dataset._harmonySrc) img.dataset._harmonyOrig = origSrc
+  // 统一用赋值后的绝对地址写入 _harmonySrc：coverDefaultImg 是相对路径，
+  // 直接拿相对路径与 img.src（绝对地址）比较会永远不相等，导致 MutationObserver 无限重处理
+  const applySrc = (url: string) => {
+    img.src = url
+    img.dataset._harmonySrc = img.src
+  }
   try {
     if (harmonyUseCover.value) {
-      img.dataset._harmonySrc = coverDefaultImg
-      img.src = coverDefaultImg
+      applySrc(coverDefaultImg)
     } else {
       const dw = parseInt(img.getAttribute('width') || '240', 10)
       const dh = parseInt(img.getAttribute('height') || '320', 10)
-      const dataUrl = createHarmonyDataUrl(img, dw, dh, harmonyThreshold.value)
-      img.dataset._harmonySrc = dataUrl
-      img.src = dataUrl
+      applySrc(createHarmonyDataUrl(img, dw, dh, harmonyThreshold.value))
     }
   } catch {
-    if (origSrc) img.src = origSrc
+    // 画布处理失败（如跨域图片污染画布）时退回占位图，绝不把原图露出来
+    applySrc(coverDefaultImg)
   }
   img.dataset.harmonyReady = '1'
 }
@@ -603,10 +608,12 @@ onMounted(async () => {
     showLoginDialog.value = true
   }
   ;(window as any).__showSettingsModal = () => { showSettings.value = true }
+  // 开发调试默认只开和谐模式（图片正常显示，不置空）；生产按用户配置
+  if (import.meta.env.DEV) harmonyEnabled.value = true
   try {
     const j = await getJson('/settings')
     if (j.ok && j.bundleConfig) {
-      if (j.bundleConfig.harmony) harmonyEnabled.value = true
+      if (!import.meta.env.DEV && j.bundleConfig.harmony) harmonyEnabled.value = true
       if (j.bundleConfig.harmonyThreshold != null) harmonyThreshold.value = j.bundleConfig.harmonyThreshold
       if (j.bundleConfig.harmonyUseCover != null) harmonyUseCover.value = j.bundleConfig.harmonyUseCover
     }
@@ -651,7 +658,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 9px;
   padding: 0 16px;
-  height: 52px;
+  /* 与右侧 .jmz-app-header 同高（50px），让两条底边线在同一水平线上接成十字 */
+  height: 50px;
   border-bottom: 1px solid var(--jmz-border);
   flex-shrink: 0;
 }
@@ -936,14 +944,9 @@ onUnmounted(() => {
 }
 .jmz-card-grid {
   display: grid;
+  /* 全局固定每行 5 个卡片，不随窗口宽度降列 */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
-}
-@media (max-width: 1400px) {
-  .jmz-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (max-width: 1000px) {
-  .jmz-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .jmz-skel-grid {
   gap: 14px;

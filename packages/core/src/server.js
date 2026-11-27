@@ -8,7 +8,7 @@ const expressWs = require('express-ws');
 const compression = require('compression');
 
 const {isNotEmptySync} = require('../util/file');
-const {cdn2OriginUrl, url2DataPath} = require('../util/http');
+const {replaceOriginHost, url2DataPath} = require('../util/http');
 const {wrapHandler, fmtDate, createToFileUrl, createRewriteComicMediaUrls} = require('./routes/context');
 
 /** 构建时由 webpack 替换为 dist/bundles/jm.bundle/web-embedded.json；缺失或非对象时走磁盘 web/dist */
@@ -68,7 +68,7 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
     let homeUrl = `${serverOrigin}${hp.startsWith('/') ? hp : `/${hp}`}`;
 
     // ── 共享工具（依赖 config）────────────────────────────────
-    const toFileUrl = createToFileUrl({config, fileUri: FILE_URI, cdn2OriginUrl, url2DataPath});
+    const toFileUrl = createToFileUrl({config, fileUri: FILE_URI, replaceOriginHost, url2DataPath});
     const rewriteComicMediaUrls = createRewriteComicMediaUrls({config, toFileUrl});
 
     // ── 进度推送（带 200ms 节流 + 终态清理）───────────────────

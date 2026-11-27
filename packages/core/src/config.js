@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {appDataDir} = require('../util/app');
 const {mkdirSyncIfNotExists} = require('../util/file');
-const {buildDefaults, FIELDS} = require('./config-schema');
+const {buildDefaults, FIELDS, normalizeHost} = require('./config-schema');
 const {encryptConfig, decryptConfig, SENSITIVE_KEYS, isEncrypted} = require('./security/secret-codec');
 
 const CHANGE = 'handleChangeConfig';
@@ -13,7 +13,10 @@ const CHANGE = 'handleChangeConfig';
 let defaultConfig = buildDefaults(path.join(appDataDir(), 'data'));
 
 /** 配置结构版本：用于识别需要迁移的旧 config.json */
-const CONFIG_SCHEMA_VERSION = 2;
+const CONFIG_SCHEMA_VERSION = 3;
+
+/** 已经从配置中移除的字段（升级时直接删掉，避免残留旧值误导） */
+const REMOVED_KEYS = ['cdnHosts'];
 
 /**
  * 把磁盘上的原始配置规范化：
@@ -74,12 +77,22 @@ function migrateConfig(raw, defaults) {
   // 直接透传会让前端拿到 null，再一保存就变成空数组，把域名列表清空
   for (const f of FIELDS) {
     if (f.type !== 'string[]') continue;
-    const v = config[f.key];
-    if (Array.isArray(v)) continue;
-    config[f.key] = typeof v === 'string'
-      ? v.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
-      : (Array.isArray(f.default) ? [...f.default] : []);
-    changed = true;
+    let v = config[f.key];
+    if (!Array.isArray(v)) {
+      v = typeof v === 'string'
+        ? v.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
+        : (Array.isArray(f.default) ? [...f.default] : []);
+      changed = true;
+    }
+    // 域名型列表统一补协议、去尾斜杠，保证与 apiHost 比较时不出偏差
+    if (f.hosts) {
+      const normalized = v.map(normalizeHost).filter(Boolean);
+      if (normalized.join('\n') !== v.join('\n')) {
+        v = normalized;
+        changed = true;
+      }
+    }
+    config[f.key] = v;
   }
 
   // 旧默认值 → 新默认值
@@ -89,12 +102,31 @@ function migrateConfig(raw, defaults) {
     if (!Array.isArray(f.legacyDefaults) || f.legacyDefaults.length === 0) continue;
     const cur = config[f.key];
     if (!Array.isArray(cur)) continue;
-    const curKey = cur.join('\n');
-    const isLegacy = f.legacyDefaults.some((arr) => Array.isArray(arr) && arr.join('\n') === curKey);
+    // 上面的归一化会把 https://x/ 变成 https://x，旧默认值也要同样归一化后再比
+    const norm = (arr) => (f.hosts ? arr.map(normalizeHost).filter(Boolean) : arr);
+    const curKey = norm(cur).join('\n');
+    const isLegacy = f.legacyDefaults.some((arr) => Array.isArray(arr) && norm(arr).join('\n') === curKey);
     if (!isLegacy) continue;
     const next = Array.isArray(f.default) ? [...f.default] : [];
     if (next.join('\n') === curKey) continue;
     config[f.key] = next;
+    changed = true;
+  }
+
+  // 移除已废弃字段（如 CDN 域名并入 API 域名）
+  for (const k of REMOVED_KEYS) {
+    if (k in config) {
+      delete config[k];
+      changed = true;
+    }
+  }
+
+  // 生效的 API 域名必须是候选列表里的一个：
+  // 为空、或指向已删除的域名时回落到列表第一个
+  const apiCandidates = Array.isArray(config.apiHosts) ? config.apiHosts : [];
+  const activeApiHost = normalizeHost(config.apiHost);
+  if (!activeApiHost || !apiCandidates.includes(activeApiHost)) {
+    config.apiHost = apiCandidates[0] || '';
     changed = true;
   }
 

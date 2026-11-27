@@ -9,11 +9,11 @@
  * 策略：
  * 1、协议仅允许 http / https
  * 2、主机名必须在白名单内（精确匹配或子域匹配）
- * 3、白名单来自配置：host / cdnHosts / apiHosts 的域名 + 内置站点域名
+ * 3、白名单来自配置：host / apiHosts / apiHost 的域名 + 内置站点域名
  * 4、拒绝 IP 直连、localhost、内网段（即使被误加入白名单）
  */
 
-/** 内置允许的站点域名（与 config.host / cdnHosts / apiHosts 合并） */
+/** 内置允许的站点域名（与 config.host / apiHosts / apiHost 合并） */
 const BUILTIN_HOSTS = [
     '18comic.vip',
     '18comic.org',
@@ -79,7 +79,7 @@ function isPrivateIpv4(hostname) {
 
 /**
  * 构建白名单校验器
- * @param {object} config 用户配置（读取 host / cdnHosts / apiHosts / allowedFileHosts）
+ * @param {object} config 用户配置（读取 host / apiHosts / apiHost / allowedFileHosts）
  * @param {object} [opts]
  * @param {string[]} [opts.extraHosts] 额外允许的域名
  * @return {(url:string)=>{ok:boolean, reason?:string, hostname?:string}}
@@ -94,8 +94,8 @@ function createFileHostGuard(config = {}, opts = {}) {
 
     for (const h of BUILTIN_HOSTS) add(h);
     add(config.host);
-    for (const h of (Array.isArray(config.cdnHosts) ? config.cdnHosts : [])) add(h);
     for (const h of (Array.isArray(config.apiHosts) ? config.apiHosts : [])) add(h);
+    add(config.apiHost);
     for (const h of (Array.isArray(config.allowedFileHosts) ? config.allowedFileHosts : [])) add(h);
     for (const h of (Array.isArray(opts.extraHosts) ? opts.extraHosts : [])) add(h);
 

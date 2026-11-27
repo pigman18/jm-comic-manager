@@ -55,7 +55,25 @@ test('老用户（无 setupCompleted）→ setupCompleted=true，不被强制引
   assert.strictEqual(config.password, 'oldpass', '密码不能丢');
   assert.strictEqual(config.dataDir, 'F:/jm', '数据目录不能丢');
   assert.strictEqual(config.token, 'abc', 'token 不能丢');
+  assert.ok(!('cdnHosts' in config), 'CDN 域名字段应被移除');
+  assert.strictEqual(config.apiHost, 'https://www.cdngwc.cc', '生效域名应落到候选列表第一个');
   assert.strictEqual(changed, true);
+});
+
+// 2.1 旧的单一默认域名 → 迁移到新的候选列表
+test('旧默认 apiHosts（cdnhjk.cc）→ 迁移为新的 5 个候选域名', () => {
+  const old = {apiHosts: ['https://www.cdnhjk.cc/'], setupCompleted: true};
+  const {config} = migrateConfig(old, DEFAULTS);
+  assert.deepStrictEqual(config.apiHosts, DEFAULTS.apiHosts, '应换成新默认列表');
+  assert.strictEqual(config.apiHost, DEFAULTS.apiHosts[0], '生效域名应为列表第一个');
+});
+
+// 2.2 用户自己加的域名不被旧默认迁移覆盖
+test('用户自定义域名保留，生效域名跟随', () => {
+  const old = {apiHosts: ['https://www.cdnutc.cc', 'https://www.cdnbtd.cc'], apiHost: 'https://www.cdnbtd.cc', setupCompleted: true};
+  const {config} = migrateConfig(old, DEFAULTS);
+  assert.deepStrictEqual(config.apiHosts, ['https://www.cdnutc.cc', 'https://www.cdnbtd.cc']);
+  assert.strictEqual(config.apiHost, 'https://www.cdnbtd.cc');
 });
 
 // 3. 已完成引导的新用户：保持不变
@@ -143,6 +161,8 @@ test('真实文件往返：老配置升级后持久化且可重复读取', () =>
   const disk = JSON.parse(fs.readFileSync(cfgFile, 'utf-8'));
   assert.strictEqual(disk.setupCompleted, true, 'setupCompleted 应写入磁盘');
   assert.strictEqual(disk.username, 'legacy', '用户数据应保留');
+  assert.ok(!('cdnHosts' in disk), 'CDN 域名字段应已从磁盘移除');
+  assert.strictEqual(disk.apiHost, 'https://www.cdnhjk.net', '生效域名应写入磁盘');
 
   // 二次读取保持一致
   const second = cfg.get();

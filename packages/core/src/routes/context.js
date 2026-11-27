@@ -1,5 +1,7 @@
 'use strict';
 
+const {activeApiHost} = require('../../util/http');
+
 /**
  * 路由层共享上下文
  *
@@ -51,10 +53,10 @@ function fmtDate(ts) {
 }
 
 /** 把远端图片 URL 转为同源路径 */
-function createToFileUrl({config, fileUri, cdn2OriginUrl, url2DataPath}) {
+function createToFileUrl({config, fileUri, replaceOriginHost, url2DataPath}) {
     return function toFileUrl(originUrl) {
         let url = String(originUrl || '').trim();
-        url = cdn2OriginUrl(url, config.host, config.cdnHosts);
+        url = replaceOriginHost(url, config.host, activeApiHost(config));
         const dataPath = url2DataPath(url, '');
         return `${fileUri}${dataPath}?originUrl=${encodeURIComponent(originUrl)}`;
     };
@@ -65,10 +67,10 @@ function createRewriteComicMediaUrls({config, toFileUrl}) {
     return function rewriteComicMediaUrls(c) {
         if (!c) return c;
         const o = {...c};
-        const cdnHost = config.cdnHosts[Math.floor(Math.random() * config.cdnHosts.length)];
-        o.cover = o.cover || `${cdnHost}/media/albums/${c.id}.jpg`;
-        if (o.cover.startsWith('/media')) {
-            o.cover = `${cdnHost}${o.cover}`;
+        const apiHost = activeApiHost(config);
+        o.cover = o.cover || (apiHost ? `${apiHost}/media/albums/${c.id}.jpg` : '');
+        if (o.cover && o.cover.startsWith('/media')) {
+            o.cover = `${apiHost}${o.cover}`;
         }
         if (o.cover) o.cover = toFileUrl(o.cover);
         if (Array.isArray(o.zoomImages)) o.zoomImages = o.zoomImages.map((x) => toFileUrl(x));
@@ -80,6 +82,7 @@ function createRewriteComicMediaUrls({config, toFileUrl}) {
 module.exports = {
     wrapHandler,
     fmtDate,
+    activeApiHost,
     createToFileUrl,
     createRewriteComicMediaUrls,
 };

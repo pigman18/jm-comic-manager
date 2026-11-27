@@ -21,8 +21,8 @@ function test(name, fn) {
 
 const config = {
   host: 'https://18comic.vip',
-  cdnHosts: ['https://cdn-msp.18comic.vip', 'https://www.cdngwc.cc'],
-  apiHosts: ['https://www.cdnhjk.net'],
+  apiHosts: ['https://www.cdnbtd.cc'],
+  apiHost: 'https://www.cdnutc.me',
 };
 const guard = createFileHostGuard(config);
 
@@ -32,13 +32,12 @@ test('允许主站域名', () => {
   assert.strictEqual(guard('https://18comic.vip/media/a.jpg').ok, true);
 });
 
-test('允许 CDN 域名', () => {
-  assert.strictEqual(guard('https://cdn-msp.18comic.vip/media/a.jpg').ok, true);
-  assert.strictEqual(guard('https://www.cdngwc.cc/media/a.jpg').ok, true);
+test('允许候选列表里的 API 域名', () => {
+  assert.strictEqual(guard('https://www.cdnbtd.cc/media/a.jpg').ok, true);
 });
 
-test('允许 API 域名', () => {
-  assert.strictEqual(guard('https://www.cdnhjk.net/x').ok, true);
+test('允许当前生效的 API 域名（apiHost）', () => {
+  assert.strictEqual(guard('https://www.cdnutc.me/media/a.jpg').ok, true);
 });
 
 test('允许白名单域名的子域', () => {

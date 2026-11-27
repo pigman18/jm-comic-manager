@@ -9,6 +9,7 @@ const PQueue = require('p-queue').default;
 const {ERR} = require('./protocol');
 const {sleep, shuffleArray, formatDuration} = require('../util/common');
 const {touchFileSync, writeToFileSync, isNotEmptySync} = require('../util/file');
+const {activeApiHost} = require('../util/http');
 const {parseNumber} = require("./parser");
 
 function createCli(
@@ -154,7 +155,7 @@ function createCli(
         .command('config')
         .description('交互式配置')
         .action(async () => {
-            const {intro, outro, text, multiline, confirm, isCancel, note, log} = require('@clack/prompts');
+            const {intro, outro, text, multiline, confirm, select, isCancel, note, log} = require('@clack/prompts');
 
             intro('JM漫画管理器 配置');
 
@@ -173,8 +174,8 @@ function createCli(
                 {key: 'port',       label: '端口'},
                 {key: 'comicViewer',label: '漫画阅读器'},
                 {key: 'host',       label: 'JM 主站'},
-                {key: 'cdnHosts',   label: 'CDN 域名'},
                 {key: 'apiHosts',   label: 'API 域名'},
+                {key: 'apiHost',    label: '当前 API 域名'},
                 {key: 'timeout',    label: '请求超时'},
                 {key: 'debug',      label: '调试模式'},
             ];
@@ -243,18 +244,31 @@ function createCli(
                 } else if (key === 'host') {
                     const v = await text({message: 'JM 主站', initialValue: cfg.host || 'https://18comic.vip'});
                     if (!isCancel(v)) setVal('host', v ?? 'https://18comic.vip');
-                } else if (key === 'cdnHosts') {
-                    const v = await multiline({
-                        message: 'CDN 域名（每行一个，空行提交）',
-                        initialValue: (cfg.cdnHosts || []).join('\n'),
-                    });
-                    if (!isCancel(v)) setVal('cdnHosts', (v ?? '').split('\n').map(s => s.trim()).filter(Boolean));
                 } else if (key === 'apiHosts') {
                     const v = await multiline({
                         message: 'API 域名（每行一个，空行提交）',
                         initialValue: (cfg.apiHosts || []).join('\n'),
+                        validate: (val) => (!String(val || '').trim()) ? '至少填写一个域名' : undefined,
                     });
-                    if (!isCancel(v)) setVal('apiHosts', (v ?? '').split('\n').map(s => s.trim()).filter(Boolean));
+                    if (!isCancel(v)) {
+                        const list = (v ?? '').split('\n').map(s => s.trim()).filter(Boolean)
+                            .map(s => (/^https?:\/\//i.test(s) ? s : `https://${s}`).replace(/\/+$/, ''));
+                        setVal('apiHosts', list);
+                        // 原来的生效域名被删掉时，回落到第一个
+                        if (!list.includes(cfg.apiHost)) setVal('apiHost', list[0] || '');
+                    }
+                } else if (key === 'apiHost') {
+                    const list = cfg.apiHosts || [];
+                    if (list.length === 0) {
+                        log.warn('请先填写 API 域名');
+                        continue;
+                    }
+                    const v = await select({
+                        message: '选择生效的 API 域名',
+                        initialValue: cfg.apiHost || list[0],
+                        options: list.map(h => ({value: h, label: h, hint: h === cfg.apiHost ? '当前' : undefined})),
+                    });
+                    if (!isCancel(v)) setVal('apiHost', v);
                 } else if (key === 'timeout') {
                     const v = await text({
                         message: '请求超时（毫秒）',
@@ -562,8 +576,8 @@ Examples:
             console.log(`共 ${numbers.length} 个封面待下载`);
             let done = 0;
             await processBatch(numbers, async (n) => {
-                const cdnHost = config.cdnHosts[Math.floor(Math.random() * config.cdnHosts.length)];
-                const url = `${cdnHost}/media/albums/${n}.jpg`;
+                const apiHost = activeApiHost(config);
+                const url = `${apiHost}/media/albums/${n}.jpg`;
                 try {
                     await crawler.fetchRemoteFile(url);
                 } catch (e) {

@@ -617,18 +617,18 @@ const sortOptions = [
           <template #prefix><n-icon :component="SearchOutline" /></template>
         </n-input>
         <div class="jmz-filter-actions">
-          <n-radio-group
+          <n-tabs
               :value="scope"
-              class="jmz-filter-scope"
+              type="line"
               size="small"
-              :disabled="loading"
+              class="jmz-filter-scope"
               @update:value="onScopeChange"
           >
-            <n-radio-button value="title">标题</n-radio-button>
-            <n-radio-button value="author">作者</n-radio-button>
-            <n-radio-button value="number">编码</n-radio-button>
-          </n-radio-group>
-          <n-button type="primary" :loading="loading" :disabled="loading" @click="runKeywordSearch">搜索</n-button>
+            <n-tab name="title">标题</n-tab>
+            <n-tab name="author">作者</n-tab>
+            <n-tab name="number">编码</n-tab>
+          </n-tabs>
+          <n-button type="primary" size="small" class="jmz-filter-search-btn" :loading="loading" :disabled="loading" @click="runKeywordSearch">搜索</n-button>
           <n-button @click="showFetch = true">＋ 快捷拉取</n-button>
         </div>
       </div>
@@ -871,22 +871,26 @@ const sortOptions = [
   gap: 10px;
   flex-shrink: 0;
 }
-/* 搜索范围：三个独立描边按钮，选中项用强调色描边 */
-.jmz-filter-scope { width: 190px; flex-shrink: 0; }
-.jmz-filter-scope :deep(.n-radio-group) { display: flex; gap: 4px; width: 100%; }
-.jmz-filter-scope :deep(.n-radio-button) {
-  flex: 1;
-  border: 1px solid var(--jmz-border);
-  border-radius: 6px;
-  background: var(--jmz-field);
+/* 搜索范围：tab 切换（下划线指示），与搜索按钮同高 */
+.jmz-filter-scope { flex: none; width: auto; }
+.jmz-filter-scope :deep(.n-tabs) { width: auto; }
+.jmz-filter-scope :deep(.n-tabs-nav) { width: auto; }
+.jmz-filter-scope :deep(.n-tabs-nav-scroll-content) { border-bottom: none; }
+.jmz-filter-scope :deep(.n-tabs-tab) {
+  height: 28px;
+  padding: 0 14px;
+  font-size: 13px;
 }
-.jmz-filter-scope :deep(.n-radio-button--checked) {
-  border-color: #4f7cff;
-  background: rgba(79, 124, 255, 0.08);
+/* naive 默认给每个 tab 外面套一层 18px 内边距的 wrapper，这里清零后用 6px 间距控制 */
+.jmz-filter-scope :deep(.n-tabs-tab-wrapper) { padding: 0; }
+.jmz-filter-scope :deep(.n-tabs-tab-wrapper + .n-tabs-tab-wrapper) { margin-left: 6px; }
+.jmz-filter-scope :deep(.n-tabs-tab-pad) { display: none; }
+.jmz-filter-scope :deep(.n-tabs-tab__label) { height: 28px; line-height: 28px; }
+.jmz-filter-scope :deep(.n-tabs-tab.n-tabs-tab--active) { font-weight: 600; }
+.jmz-filter-scope :deep(.n-tabs-nav) { margin-bottom: 0; }
+.jmz-filter-search-btn {
+  min-width: 56px;
 }
-.jmz-filter-scope :deep(.n-radio-button__state-border) { display: none; }
-.jmz-filter-scope :deep(.n-radio__label) { color: var(--jmz-text-2); }
-.jmz-filter-scope :deep(.n-radio-button--checked .n-radio__label) { color: #7d9bff; font-weight: 600; }
 
 
 
@@ -1051,13 +1055,9 @@ const sortOptions = [
   box-sizing: border-box;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-@media (max-width: 1400px) {
-  .jmz-card-grid, .jmz-skel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (max-width: 1000px) {
   .jmz-filter-scope { width: 150px; }
   .jmz-cond-sort-select { width: 140px; }
-  .jmz-card-grid, .jmz-skel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
   .jmz-filter-actions { flex-wrap: wrap; }

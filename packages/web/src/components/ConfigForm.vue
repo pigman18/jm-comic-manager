@@ -59,7 +59,6 @@
                 :disabled="saving"
               />
 
-              <span v-if="f.requiresRestart" class="jmz-cfg-hint">修改后需重启生效</span>
             </div>
           </template>
         </div>
@@ -84,6 +83,16 @@
                 v-model:value="model[f.key]"
                 :disabled="saving"
               />
+              <!-- API 域名：单选列表 + 每行测试 + 追加新域名 -->
+              <ApiHostField
+                v-else-if="f.ui === 'api-hosts'"
+                :model-value="model[f.key]"
+                :active-host="model.apiHost"
+                :proxy="model.proxy"
+                :saving="saving"
+                @update:model-value="(v: string[]) => (model[f.key] = v)"
+                @update:active-host="(v: string) => (model.apiHost = v)"
+              />
               <n-dynamic-tags
                 v-else-if="f.type === 'string[]'"
                 v-model:value="model[f.key]"
@@ -96,7 +105,6 @@
                 :disabled="saving"
               />
 
-              <span v-if="f.requiresRestart" class="jmz-cfg-hint">修改后需重启生效</span>
             </div>
           </template>
         </div>
@@ -163,6 +171,7 @@ export interface ConfigField {
   label: string
   type: string
   group: string
+  ui?: string
   placeholder?: string
   requiresRestart?: boolean
   min?: number
@@ -185,6 +194,8 @@ const model = reactive<Record<string, any>>({})
 const groups = computed(() => {
   const out: Record<string, ConfigField[]> = { basic: [], network: [], advanced: [], download: [] }
   for (const f of props.fields) {
+    // ui=none 的字段只参与读写（例如 apiHost 由 api-hosts 列表单选产生），不单独渲染
+    if (f.ui === 'none') continue
     if (out[f.group]) out[f.group].push(f)
   }
   return out
