@@ -1,22 +1,37 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+// 侧栏各页全部静态引入：这些页面都是本地打包产物，拆成懒加载 chunk 后，
+// 只要主进程/服务端一时忙（例如另一个页面正在拉数据），点侧栏就会卡在 chunk 下载上，
+// 表现为“点了没反应”。本地应用不值得为这点体积做懒加载。
 import CatalogPage from '@/pages/CatalogPage.vue'
+import SetupPage from '@/pages/SetupPage.vue'
+import HomePage from '@/pages/HomePage.vue'
+import SearchPage from '@/pages/SearchPage.vue'
+import WeekPage from '@/pages/WeekPage.vue'
+import CategoryPage from '@/pages/CategoryPage.vue'
+import SerialPage from '@/pages/SerialPage.vue'
+import ForumPage from '@/pages/ForumPage.vue'
+import PromoteListPage from '@/pages/PromoteListPage.vue'
+import LatestPage from '@/pages/LatestPage.vue'
+import FavoritesPage from '@/pages/FavoritesPage.vue'
+import HistoryPage from '@/pages/HistoryPage.vue'
 
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/setup', name: 'setup', component: () => import('@/pages/SetupPage.vue') },
+    { path: '/setup', name: 'setup', component: SetupPage },
     { path: '/', name: 'catalog', component: CatalogPage },
-    { path: '/home', name: 'home', component: () => import('@/pages/HomePage.vue') },
-    { path: '/search', name: 'search', component: () => import('@/pages/SearchPage.vue') },
-    { path: '/week', name: 'week', component: () => import('@/pages/WeekPage.vue') },
-    { path: '/category', name: 'category', component: () => import('@/pages/CategoryPage.vue') },
-    { path: '/serial', name: 'serial', component: () => import('@/pages/SerialPage.vue') },
-    { path: '/forum', name: 'forum', component: () => import('@/pages/ForumPage.vue') },
-    { path: '/promote-list', name: 'promote-list', component: () => import('@/pages/PromoteListPage.vue') },
-    { path: '/latest', name: 'latest', component: () => import('@/pages/LatestPage.vue') },
-    { path: '/favorites', name: 'favorites', component: () => import('@/pages/FavoritesPage.vue') },
-    { path: '/history', name: 'history', component: () => import('@/pages/HistoryPage.vue') },
+    { path: '/home', name: 'home', component: HomePage },
+    { path: '/search', name: 'search', component: SearchPage },
+    { path: '/week', name: 'week', component: WeekPage },
+    { path: '/category', name: 'category', component: CategoryPage },
+    { path: '/serial', name: 'serial', component: SerialPage },
+    { path: '/forum', name: 'forum', component: ForumPage },
+    { path: '/promote-list', name: 'promote-list', component: PromoteListPage },
+    { path: '/latest', name: 'latest', component: LatestPage },
+    { path: '/favorites', name: 'favorites', component: FavoritesPage },
+    { path: '/history', name: 'history', component: HistoryPage },
     {
+      // 详情/元数据页体积大，仍保持懒加载（点卡片时才会用）
       path: '/detail/:num',
       name: 'detail',
       component: () => import('@/pages/DetailPage.vue'),
