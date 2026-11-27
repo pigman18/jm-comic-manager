@@ -1,108 +1,92 @@
 <template>
   <n-modal
     v-model:show="model"
-    class="tm-modal"
     :mask-closable="false"
-    style="width:95vw;max-width:1100px;height:92vh"
+    style="width:min(1100px,95vw)"
   >
-    <div class="tm-shell" :style="cssVars">
-      <header class="tm-header">
-        <span class="tm-title">下载任务</span>
-        <div class="tm-toolbar">
-          <div class="tm-group">
-            <n-tooltip trigger="hover">
-              <template #trigger>
-                <n-button quaternary circle size="medium" type="primary" @click="openAdd">
-                  <template #icon><n-icon :component="AddCircle" size="20" /></template>
-                </n-button>
-              </template>
-              添加下载
-            </n-tooltip>
-          </div>
-          <div class="tm-group">
-            <n-tooltip trigger="hover">
-              <template #trigger>
-                <n-button quaternary circle size="medium" type="success" :disabled="!selectedIds.length" @click="onStart">
-                  <template #icon><n-icon :component="CaretForwardCircle" size="20" /></template>
-                </n-button>
-              </template>
-              开始 / 重试任务
-            </n-tooltip>
-            <n-tooltip trigger="hover">
-              <template #trigger>
-                <n-button quaternary circle size="medium" type="warning" :disabled="!selectedIds.length" @click="onPause">
-                  <template #icon><n-icon :component="PauseCircle" size="20" /></template>
-                </n-button>
-              </template>
-              暂停任务
-            </n-tooltip>
-            <n-tooltip trigger="hover">
-              <template #trigger>
-                <n-button quaternary circle size="medium" type="error" :disabled="!selectedIds.length" @click="showRemove = true">
-                  <template #icon><n-icon :component="TrashBin" size="20" /></template>
-                </n-button>
-              </template>
-              删除任务
-            </n-tooltip>
-          </div>
-          <div class="tm-group tm-group--search">
-            <n-select
-              v-if="labelOptions.length"
-              class="tm-label-select"
-              size="small"
-              clearable
-              filterable
-              placeholder="全部标签"
-              :value="labelFilter === 'all' ? null : labelFilter"
-              :options="labelOptions"
-              @update:value="(v: string | null) => (labelFilter = v ?? 'all')"
-            />
-            <n-input v-model:value="keyword" size="small" clearable placeholder="搜索名称 / 编码">
-              <template #prefix><n-icon :component="SearchOutline" /></template>
-            </n-input>
-          </div>
+    <div class="jmz-dialog tm-shell" :style="cssVars">
+      <header class="jmz-dialog__head">
+        <span class="jmz-dialog__title">下载任务</span>
+        <span class="jmz-dialog__count">{{ tasksStore.tasks.length }} 个任务</span>
+        <span class="jmz-dialog__spacer" />
+        <div class="tm-group">
+          <button type="button" class="tm-ib tm-ib--add" title="添加下载" @click="openAdd">
+            <n-icon :component="AddCircle" size="18" />
+          </button>
         </div>
-        <n-button quaternary circle size="small" class="tm-close" title="关闭" @click="model = false">
-          <template #icon><n-icon :component="CloseOutline" size="20" /></template>
-        </n-button>
+        <div class="tm-group">
+          <button type="button" class="tm-ib tm-ib--start" title="开始 / 重试任务" :disabled="!selectedIds.length" @click="onStart">
+            <n-icon :component="CaretForwardCircle" size="18" />
+          </button>
+          <button type="button" class="tm-ib tm-ib--pause" title="暂停任务" :disabled="!selectedIds.length" @click="onPause">
+            <n-icon :component="PauseCircle" size="18" />
+          </button>
+          <button type="button" class="tm-ib tm-ib--del" title="删除任务" :disabled="!selectedIds.length" @click="showRemove = true">
+            <n-icon :component="TrashBin" size="18" />
+          </button>
+        </div>
+        <button type="button" class="jmz-dialog__close" title="关闭" @click="model = false">
+          <n-icon :component="CloseOutline" size="18" />
+        </button>
       </header>
 
-      <div class="tm-chips">
+      <div class="jmz-dialog-tabs">
         <button
           type="button"
-          class="tm-chip"
-          :class="{ 'tm-chip--active': statusFilter === 'all' }"
+          class="jmz-dialog-tab"
+          :class="{ 'jmz-dialog-tab--active': statusFilter === 'all' }"
           @click="statusFilter = 'all'"
         >
-          全部<span class="tm-chip-n">{{ tasksStore.tasks.length }}</span>
+          全部<span class="jmz-dialog-tab__n">{{ tasksStore.tasks.length }}</span>
         </button>
         <button
           v-for="s in tasksStore.statuses"
           :key="s.status"
           type="button"
-          class="tm-chip"
-          :class="{ 'tm-chip--active': statusFilter === s.status }"
+          class="jmz-dialog-tab"
+          :class="{ 'jmz-dialog-tab--active': statusFilter === s.status }"
           @click="statusFilter = statusFilter === s.status ? 'all' : s.status"
         >
-          {{ s.label }}<span class="tm-chip-n">{{ statusCounts[s.status] || 0 }}</span>
+          {{ s.label }}<span class="jmz-dialog-tab__n">{{ statusCounts[s.status] || 0 }}</span>
         </button>
       </div>
 
-      <div class="tm-main">
-        <TaskTable
-          class="tm-content"
-          :tasks="filteredTasks"
-          :selected-ids="selectedIds"
-          :sort-key="sortKey"
-          :sort-order="sortOrder"
-          @update:selected-ids="selectedIds = $event"
-          @open="onOpen"
-          @retry="onRetry"
-          @sort="onSort"
-        />
+      <div class="jmz-dialog__body">
+        <div class="tm-toolbar">
+          <n-select
+            v-if="labelOptions.length"
+            class="tm-label-select"
+            size="small"
+            clearable
+            filterable
+            placeholder="全部标签"
+            :value="labelFilter === 'all' ? null : labelFilter"
+            :options="labelOptions"
+            @update:value="(v: string | null) => (labelFilter = v ?? 'all')"
+          />
+          <n-input v-model:value="keyword" size="small" clearable placeholder="搜索名称 / 编码" class="tm-search">
+            <template #prefix><n-icon :component="SearchOutline" /></template>
+          </n-input>
+          <span class="jmz-dialog__spacer" />
+          <span class="tm-hint">共 {{ tasksStore.tasks.length }} 个任务</span>
+        </div>
+
+        <div class="tm-tablewrap">
+          <TaskTable
+            class="tm-content"
+            :tasks="filteredTasks"
+            :selected-ids="selectedIds"
+            :sort-key="sortKey"
+            :sort-order="sortOrder"
+            @update:selected-ids="selectedIds = $event"
+            @open="onOpen"
+            @retry="onRetry"
+            @sort="onSort"
+          />
+        </div>
       </div>
 
-      <footer class="tm-footer">
+      <footer class="jmz-dialog__foot">
         <TaskStatusBar :tasks="tasksStore.tasks" />
         <span v-if="selectedIds.length" class="tm-selected">已选中 {{ selectedIds.length }} 项</span>
       </footer>
@@ -130,7 +114,7 @@
 <script setup lang="ts">
 import { ref, computed, inject, watch, nextTick, provide, type Ref } from 'vue'
 import {
-  NCard, NIcon, NModal, NInput, NSelect, NButton, NSpace, NText, NCheckbox, NTooltip,
+  NCard, NIcon, NModal, NInput, NSelect, NButton, NSpace, NText, NCheckbox,
   useThemeVars,
 } from 'naive-ui'
 import {
@@ -311,137 +295,73 @@ watch(model, (show) => {
 
 <style scoped>
 .tm-shell {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--tm-card);
-  border: 1px solid var(--tm-divider);
-  border-radius: 10px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  height: min(760px, 88vh);
 }
-.tm-header {
-  height: 56px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 10px 0 16px;
-  border-bottom: 1px solid var(--tm-divider);
-  background: var(--tm-card);
-}
-.tm-close { flex-shrink: 0; color: var(--tm-text2); }
-.tm-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--tm-text1);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.tm-title::before {
-  content: '';
-  width: 3px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--tm-primary);
-}
-.tm-toolbar {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
+.tm-close { flex-shrink: 0; color: var(--jmz-text-2); }
 .tm-group {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 12px;
-  border-left: 1px solid var(--tm-border);
+  gap: 6px;
   flex-shrink: 0;
 }
-.tm-group:first-child { border-left: none; padding-left: 0; }
-.tm-group--search {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-end;
-  gap: 8px;
+.tm-ib {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--jmz-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--jmz-text-2);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
-.tm-group--search .n-input {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 96px;
-  max-width: 320px;
+.tm-ib:hover:not(:disabled) {
+  color: var(--jmz-text);
+  border-color: var(--jmz-border-hi);
+  background: rgba(255, 255, 255, 0.05);
 }
-.tm-label-select { width: 122px; flex-shrink: 0; }
+.tm-ib:disabled { opacity: 0.45; cursor: not-allowed; }
+.tm-ib--add { color: var(--jmz-accent-soft); }
+.tm-ib--start { color: var(--jmz-ok); }
+.tm-ib--pause { color: var(--jmz-warn); }
+.tm-ib--del { color: var(--jmz-err); }
 
-/* 筛选 chips 行 */
-.tm-chips {
-  height: 42px;
-  flex-shrink: 0;
+/* 表头上方的搜索行（外壳统一后，搜索从标题栏移到内容区） */
+.tm-toolbar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-bottom: 1px solid var(--tm-divider);
-  background: var(--tm-card);
-  scrollbar-width: thin;
 }
-.tm-chip {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 11px;
-  font-size: 12px;
-  font-family: inherit;
-  color: var(--tm-text2);
-  background: transparent;
-  border: 1px solid var(--tm-border);
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+.tm-search {
+  flex: 1 1 auto;
+  max-width: 320px;
+  min-width: 120px;
 }
-.tm-chip:hover {
-  color: var(--tm-text1);
-  border-color: color-mix(in srgb, var(--tm-primary) 55%, transparent);
-}
-.tm-chip--active {
-  color: var(--tm-primary);
-  background: color-mix(in srgb, var(--tm-primary) 10%, transparent);
-  border-color: color-mix(in srgb, var(--tm-primary) 55%, transparent);
-}
-.tm-chip-n {
+.tm-label-select { width: 140px; flex-shrink: 0; }
+.tm-hint {
   font-size: 11px;
-  color: var(--tm-text3);
+  color: var(--jmz-text-3);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.tm-chip--active .tm-chip-n { color: var(--tm-primary); }
 
-.tm-main {
+/* 表格：与设置窗同宽的 1px 边框 + 6px 圆角面板 */
+.tm-tablewrap {
   flex: 1;
   min-height: 0;
   display: flex;
   overflow: hidden;
+  background: var(--jmz-panel);
+  border: 1px solid var(--jmz-border);
+  border-radius: var(--jmz-radius-sm);
 }
-.tm-content { flex: 1; min-width: 0; }
+.tm-content { flex: 1; min-width: 0; height: 100%; }
 
-.tm-footer {
-  height: 32px;
-  flex-shrink: 0;
-  border-top: 1px solid var(--tm-divider);
-  display: flex;
-  align-items: center;
-  padding: 0 12px 0 14px;
-  background: var(--tm-card);
-}
 .tm-selected {
   margin-left: auto;
   font-size: 12px;

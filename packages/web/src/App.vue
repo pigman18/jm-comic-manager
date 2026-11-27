@@ -608,6 +608,7 @@ onMounted(async () => {
     showLoginDialog.value = true
   }
   ;(window as any).__showSettingsModal = () => { showSettings.value = true }
+  ;(window as any).__showTasksModal = () => { showTasks.value = true }
   // 开发调试默认只开和谐模式（图片正常显示，不置空）；生产按用户配置
   if (import.meta.env.DEV) harmonyEnabled.value = true
   try {

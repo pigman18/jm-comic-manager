@@ -1,10 +1,10 @@
 <template>
   <div class="jmz-cfg">
-    <n-tabs v-model:value="activeGroup" type="segment" animated size="small">
+    <n-tabs v-model:value="activeGroup" animated size="small" class="jmz-cfg-tabs">
       <n-tab-pane name="basic" tab="基本设置">
-        <div class="jmz-cfg-fields">
+        <div class="jmz-cfg-fields jmz-cfg-fields--grid">
           <template v-for="f in groups.basic" :key="f.key">
-            <div class="jmz-cfg-field">
+            <div :class="['jmz-cfg-field', { 'jmz-cfg-field--wide': isWide(f) }]">
               <label class="jmz-cfg-label">{{ f.label }}</label>
 
               <!-- 密码 -->
@@ -65,9 +65,9 @@
       </n-tab-pane>
 
       <n-tab-pane name="network" tab="网络设置">
-        <div class="jmz-cfg-fields">
+        <div class="jmz-cfg-fields jmz-cfg-fields--grid">
           <template v-for="f in groups.network" :key="f.key">
-            <div class="jmz-cfg-field">
+            <div :class="['jmz-cfg-field', { 'jmz-cfg-field--wide': isWide(f) }]">
               <label class="jmz-cfg-label">{{ f.label }}</label>
 
               <n-input-number
@@ -132,9 +132,9 @@
       </n-tab-pane>
 
       <n-tab-pane name="download" tab="下载设置">
-        <div class="jmz-cfg-fields">
+        <div class="jmz-cfg-fields jmz-cfg-fields--grid">
           <template v-for="f in groups.download" :key="f.key">
-            <div class="jmz-cfg-field">
+            <div :class="['jmz-cfg-field', { 'jmz-cfg-field--wide': isWide(f) }]">
               <label class="jmz-cfg-label">{{ f.label }}</label>
               <n-input-number
                 v-if="f.type === 'number'"
@@ -225,6 +225,11 @@ watch(model, () => {
   emit('update:model', out)
 }, { deep: true })
 
+/** 需要占满整行的字段（可执行文件 / 标签数组 / API 域名列表） */
+function isWide(f: ConfigField) {
+  return f.type === 'file' || f.type === 'string[]' || f.ui === 'api-hosts'
+}
+
 async function browse(f: ConfigField) {
   const api = (window as any).ewvjs?.api
   if (!api) return
@@ -247,6 +252,18 @@ defineExpose({ getValues: () => {
   flex-direction: column;
   gap: 14px;
   padding: 4px 2px;
+}
+.jmz-cfg-fields--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  align-items: start;
+}
+.jmz-cfg-field--wide {
+  grid-column: 1 / -1;
+}
+.jmz-cfg-tabs :deep(.n-tabs-nav) {
+  margin-bottom: 4px;
 }
 .jmz-cfg-field {
   display: flex;

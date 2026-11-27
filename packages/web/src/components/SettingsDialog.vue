@@ -1,48 +1,62 @@
 <template>
   <n-modal
     :show="show"
+    :mask-closable="!saving"
+    style="width: 680px; max-width: 92vw"
     @update:show="emit('update:show', $event)"
-    preset="card"
-    :style="{ maxWidth: '620px', width: '92%' }"
-    title="设置"
-    :bordered="false"
   >
-    <div v-if="loading" class="jmz-settings-loading">
-      <n-spin size="medium" />
-    </div>
+    <div class="jmz-dialog" style="height: auto; max-height: min(700px, 88vh)">
+      <div class="jmz-dialog__head">
+        <span class="jmz-dialog__title">设置</span>
+        <span class="jmz-dialog__spacer" />
+        <button type="button" class="jmz-dialog__close" title="关闭" :disabled="saving" @click="close">
+          <n-icon :component="CloseOutline" size="18" />
+        </button>
+      </div>
 
-    <template v-else>
-      <ConfigForm
-        ref="formRef"
-        :fields="fields"
-        :initial-values="values"
-        :saving="saving"
-        @update:model="onModel"
-      />
-
-      <div class="jmz-settings-extra">
-        <div class="jmz-settings-row">
-          <span class="jmz-settings-label">和谐模式</span>
-          <n-switch v-model:value="localHarmony" />
+      <div class="jmz-dialog__body jmz-dialog__body--scroll">
+        <div v-if="loading" class="jmz-settings-loading">
+          <n-spin size="medium" />
         </div>
+
+        <template v-else>
+          <ConfigForm
+            ref="formRef"
+            :fields="fields"
+            :initial-values="values"
+            :saving="saving"
+            @update:model="onModel"
+          />
+
+          <div class="jmz-settings-extra">
+            <div class="jmz-settings-row">
+              <div>
+                <div class="jmz-settings-label">和谐模式</div>
+                <div class="jmz-settings-hint">遮挡封面上的敏感文字，仅影响本地显示</div>
+              </div>
+              <n-switch v-model:value="localHarmony" />
+            </div>
+          </div>
+
+          <n-alert v-if="errorMsg" type="error" :show-icon="true" closable @close="errorMsg = ''">
+            {{ errorMsg }}
+          </n-alert>
+        </template>
       </div>
 
-      <n-alert v-if="errorMsg" type="error" :show-icon="true" closable style="margin-top:12px" @close="errorMsg = ''">
-        {{ errorMsg }}
-      </n-alert>
-    </template>
-
-    <template #footer>
-      <div class="jmz-settings-footer">
-        <n-button @click="emit('update:show', false)">取消</n-button>
-        <n-button type="primary" @click="handleSave" :loading="saving" :disabled="loading">保存</n-button>
+      <div class="jmz-dialog__foot">
+        <span class="jmz-dialog__spacer" />
+        <n-button @click="close">取消</n-button>
+        <n-button type="primary" :loading="saving" :disabled="loading" @click="handleSave">保存</n-button>
       </div>
-    </template>
+    </div>
   </n-modal>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { NIcon } from 'naive-ui'
+import { CloseOutline } from '@vicons/ionicons5'
 import { getJson, postJson, putJson } from '@/api'
 import ConfigForm, { type ConfigField } from '@/components/ConfigForm.vue'
 
@@ -60,6 +74,11 @@ const saving = ref(false)
 const errorMsg = ref('')
 const localHarmony = ref(false)
 let latest: Record<string, any> = {}
+
+function close() {
+  if (saving.value) return
+  emit('update:show', false)
+}
 
 function onModel(v: Record<string, any>) {
   latest = v
@@ -117,25 +136,27 @@ async function handleSave() {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 160px;
+  min-height: 180px;
 }
 .jmz-settings-extra {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 8px;
+  padding-top: 16px;
   border-top: 1px solid var(--jmz-border);
 }
 .jmz-settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 .jmz-settings-label {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
   color: #c4c4d6;
 }
-.jmz-settings-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+.jmz-settings-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--jmz-text-3);
 }
 </style>
