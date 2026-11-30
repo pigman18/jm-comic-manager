@@ -90,6 +90,7 @@ import { useMessage, useDialog } from 'naive-ui'
 import { BookOutline, TrashOutline } from '@vicons/ionicons5'
 import { getJson, delJson } from '@/api'
 import type { Comic } from '@/types'
+import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
 import { useZipReader } from '@/composables/useZipReader'
@@ -108,7 +109,7 @@ const currentPage = ref(1)
 const pageSize = 20
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
-const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
+const currentPageComics = pageComicsRef('history')
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
 onActivated(() => { currentPageComics.value = list.value })
 

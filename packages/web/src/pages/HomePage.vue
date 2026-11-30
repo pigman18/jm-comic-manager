@@ -47,10 +47,11 @@ import { getJson } from '@/api'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
 import type { Comic } from '@/types'
+import { pageComicsRef } from '@/utils/pageComics'
 
 const router = useRouter()
 const message = useMessage()
-const currentPageComics = inject<{ value: Comic[] }>('currentPageComics')
+const currentPageComics = pageComicsRef('home')
 
 const list = ref<any[]>([])
 // 「下载全部」只认当前页面正在展示的卡片：本页是分区结构，要把每个分区的 content 汇总

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   reactive, ref, shallowRef, computed, watch, onMounted, onBeforeUnmount,
-  onActivated, nextTick, inject, type Ref
+  onActivated, nextTick
 } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { storeToRefs } from 'pinia';
@@ -16,6 +16,7 @@ import { useJmLiveStore } from '@/stores/jmLive';
 import { useBanStore } from '@/stores/ban';
 import { useStarStore } from '@/stores/star';
 import type { Comic } from '@/types';
+import { pageComicsRef } from '@/utils/pageComics';
 
 const route = useRoute();
 const router = useRouter();
@@ -43,7 +44,7 @@ const list = shallowRef<Comic[]>([]);
 const total = ref(0);
 const coverLoaded = reactive<Record<number, boolean>>({});
 
-const currentPageComics = inject<Ref<Comic[]>>('currentPageComics', ref<Comic[]>([]));
+const currentPageComics = pageComicsRef('catalog');
 
 const scrollTop = ref(0);
 const mainScrollRef = ref<HTMLElement | null>(null);

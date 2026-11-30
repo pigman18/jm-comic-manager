@@ -5,6 +5,7 @@ import { useMessage } from 'naive-ui'
 import { SearchOutline } from '@vicons/ionicons5'
 import { buildQuery, getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
+import { pageComicsRef } from '@/utils/pageComics'
 import CardDownloadBtn from '@/components/CardDownloadBtn.vue'
 import CardReadBtn from '@/components/CardReadBtn.vue'
 import CardFavBtn from '@/components/CardFavBtn.vue'
@@ -22,7 +23,7 @@ const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
 const total = ref(0)
 
-const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
+const currentPageComics = pageComicsRef('search')
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
 onActivated(() => { currentPageComics.value = list.value })
 const pages = ref(0)

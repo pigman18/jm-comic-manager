@@ -59,7 +59,7 @@
             <div class="jmz-nav-group">智能</div>
             <router-link :to="{ name: 'ai' }" class="jmz-nav-item" :class="{ 'jmz-nav-item--active': route.name === 'ai' }">
               <n-icon class="jmz-nav-icon" :component="SparklesOutline" />
-              <span>AI 找本</span>
+              <span>AI 助手</span>
             </router-link>
           </nav>
           <div class="jmz-sidebar-foot">
@@ -98,7 +98,7 @@
               <template v-if="!isDetail">
                 <div class="jmz-header-divider" />
                 <div class="jmz-header-actions">
-                  <n-button text size="small" class="jmz-header-btn" @click="showBatchDownload = true" v-if="currentPageComics.length > 0">
+                  <n-button text size="small" class="jmz-header-btn" @click="showBatchDownload = true" v-if="comicsForRoute.length > 0">
                     <template #icon><n-icon :component="DownloadOutline" /></template>
                     <span>下载全部</span>
                   </n-button>
@@ -155,7 +155,7 @@
         </div>
         <LoginDialog v-model:show="showLoginDialog" @login-success="onLoginSuccess" />
         <TaskManagerDialog v-model:show="showTasks" @open-settings="openSettingsFromTasks" />
-        <BatchDownloadDialog v-model:show="showBatchDownload" :comics="currentPageComics" />
+        <BatchDownloadDialog v-model:show="showBatchDownload" :comics="comicsForRoute" />
         <SettingsDialog v-model:show="showSettings" @harmony-changed="onHarmonyChanged" />
       </div>
       </n-dialog-provider>
@@ -181,6 +181,7 @@ import LoginDialog from '@/components/LoginDialog.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import UserBar from '@/components/UserBar.vue'
 import { peekCatalogReturnQuery } from '@/utils/catalogReturn'
+import { comicsOfRoute } from '@/utils/pageComics'
 
 import coverDefaultImg from '@/assets/icons/cover_default.jpg'
 
@@ -210,7 +211,7 @@ const pageTitle = computed(() => {
     latest: '最新发布',
     favorites: '收藏列表',
     history: '阅读历史',
-    ai: 'AI 找本',
+    ai: 'AI 助手',
     detail: '漫画详情',
     meta: '漫画元数据',
   }
@@ -224,8 +225,7 @@ function openSettingsFromTasks() {
 }
 provide('sendWs', (msg: string) => { try { ws?.send(msg) } catch {} })
 
-const currentPageComics = ref<Comic[]>([])
-provide('currentPageComics', currentPageComics)
+const comicsForRoute = computed(() => comicsOfRoute(route.name))
 const showBatchDownload = ref(false)
 
 const harmonyEnabled = ref(localStorage.getItem('harmonyEnabled') === 'true')
@@ -247,7 +247,7 @@ watch(harmonyUseCover, () => {
     nextTick(applyHarmony)
   }
 })
-watch(currentPageComics, () => {
+watch(comicsForRoute, () => {
   if (harmonyEnabled.value) nextTick(applyHarmony)
 })
 watch(() => route.name, () => {

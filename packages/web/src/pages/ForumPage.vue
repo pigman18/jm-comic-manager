@@ -117,6 +117,7 @@ import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
+import { pageComicsRef } from '@/utils/pageComics'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
 import { HappyOutline } from '@vicons/ionicons5'
 
@@ -140,7 +141,7 @@ const activeMode = ref('all')
 const currentPage = ref(1)
 const total = ref(0)
 
-const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
+const currentPageComics = pageComicsRef('forum')
 const harmonyEnabled = inject<Ref<boolean>>('harmonyEnabled', ref(false))
 const emptyComics = ref<Comic[]>([])
 watch(list, () => { currentPageComics.value = emptyComics.value }, { immediate: true })

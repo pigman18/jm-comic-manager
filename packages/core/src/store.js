@@ -306,9 +306,9 @@ function createStore(manifest, ctx, message, config, crawler) {
                 params[`actor${i}`] = a.trim();
             });
         }
-        // 关键词 LIKE 匹配（name/author/tags）
+        // 关键词 LIKE 匹配（name/author/tags/description）
         if (name) {
-            parts.push('(name LIKE @kw OR author LIKE @kw OR tags LIKE @kw)');
+            parts.push('(name LIKE @kw OR author LIKE @kw OR tags LIKE @kw OR description LIKE @kw)');
             params.kw = `%${name}%`;
         }
 
@@ -324,6 +324,23 @@ function createStore(manifest, ctx, message, config, crawler) {
         return { total, rows };
     }
 
+    /**
+     * 只读 SQL 查询（给 AI 自由查库用）。
+     * 只允许 SELECT，拒绝多语句与写操作/元操作，行数截断到 maxRows。
+     */
+    async function rawQuery(sql, maxRows = 200) {
+        const text = String(sql || '').trim();
+        if (!/^select\b/i.test(text)) throw new Error('只允许 SELECT 查询');
+        if (/;/.test(text.replace(/;\s*$/, ''))) throw new Error('不允许多条语句');
+        if (/\b(insert|update|delete|drop|create|alter|attach|detach|pragma|vacuum|reindex|replace|begin|commit|rollback|savepoint)\b/i.test(text)) {
+            throw new Error('只允许只读查询');
+        }
+        const conn = await connect();
+        const rows = await conn.prepare(text).all();
+        const capped = rows.slice(0, Math.max(1, Math.min(500, Number(maxRows) || 200)));
+        return {rows: capped, returned: capped.length, truncated: rows.length > capped.length};
+    }
+
     const comicMeta = {
         has,
         get,
@@ -332,6 +349,7 @@ function createStore(manifest, ctx, message, config, crawler) {
         listWorks,
         listActors,
         page,
+        rawQuery,
         syncAllTags,
         syncAllAuthors,
         syncAllWorks,

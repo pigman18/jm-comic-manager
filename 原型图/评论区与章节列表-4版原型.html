@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>评论区与章节列表 · 四版原型</title>
+<style>
+  :root{
+    --bg:#0a0b0e; --bg2:#0d0f13; --panel:#12141a; --panel2:#171a21; --field:#0c0e12;
+    --line:#23262e; --line-hi:#333844;
+    --t1:#e9ebf0; --t2:#9aa0ae; --t3:#6a707d;
+    --acc:#4f7cff; --acc-soft:#7d9bff; --ok:#34d399; --warn:#f5b942; --bad:#f06060;
+    --r:10px; --r-s:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--t1);font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;font-size:13px;line-height:1.6}
+  svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .sprite{display:none}
+  button{font:inherit}
+
+  /* 顶部切换条 */
+  .bar{position:fixed;left:0;right:0;top:0;height:44px;z-index:50;display:flex;align-items:center;gap:6px;padding:0 14px;background:#07080a;border-bottom:1px solid var(--line)}
+  .bar .lab{font-size:11px;color:var(--t3);letter-spacing:.06em;margin-right:8px}
+  .bar button{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--t2);font-size:12px;cursor:pointer}
+  .bar button.on{background:rgba(79,124,255,.16);border-color:rgba(79,124,255,.5);color:#cbd8ff;font-weight:600}
+  .bar .sp{flex:1}
+  .bar .hint{font-size:11px;color:var(--t3);margin-right:6px}
+
+  .stage{padding-top:44px;height:100vh}
+  .screen{display:none;height:100%}
+  .screen.on{display:block}
+  .app{display:flex;height:100%;overflow:hidden}
+
+  /* 侧栏 */
+  .side{width:196px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .brand{height:52px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--line)}
+  .brand .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(140deg,#4f7cff,#7d5bff);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff}
+  .brand .nm{font-size:14px;font-weight:700}
+  .brand .ver{font-size:10px;color:var(--t3);margin-left:auto}
+  .nav{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+  .nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--t2);text-decoration:none;font-size:13px;font-weight:500}
+  .nav a:hover{background:rgba(255,255,255,.04);color:var(--t1)}
+  .nav a.on{background:rgba(79,124,255,.13);color:#fff;font-weight:600}
+  .nav a.on svg.i{color:var(--acc-soft)}
+  .nav a .badge{margin-left:auto;font-size:10px;font-weight:700;min-width:17px;height:17px;padding:0 5px;border-radius:5px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center}
+  .nav .grp{font-size:10px;color:var(--t3);letter-spacing:.1em;padding:12px 8px 6px;font-weight:600}
+  .user{padding:12px;border-top:1px solid var(--line)}
+  .user .row{display:flex;align-items:center;gap:9px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(140deg,#4f7cff,#7d5bff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex-shrink:0}
+  .user .nm{font-size:12px;font-weight:600}
+  .user .lv{font-size:10px;color:var(--acc-soft);font-weight:600}
+  .exp{height:3px;background:var(--line);border-radius:999px;margin-top:9px;overflow:hidden}
+  .exp i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#4f7cff,#7d5bff)}
+  .user .foot{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--t3)}
+  .user .foot b{color:var(--warn);font-weight:800}
+  .logout{width:100%;margin-top:9px;height:26px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--t2);font-size:11px;cursor:pointer}
+  .logout:hover{background:rgba(255,255,255,.04);color:var(--t1);border-color:var(--line-hi)}
+
+  /* 顶栏 */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .top{height:50px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);background:rgba(10,11,14,.92)}
+  .top h2{font-size:14px;font-weight:650;margin:0}
+  .top .crumb{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:6px}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .tbtn{height:28px;padding:0 9px;border:0;background:transparent;color:var(--t2);font-size:12px;cursor:pointer;border-radius:7px;display:flex;align-items:center;gap:6px}
+  .tbtn:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+  .tbtn .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+  .tbtn .num{font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:5px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .ver{font-size:10px;color:var(--t3);padding-left:8px;border-left:1px solid var(--line);margin-left:6px}
+  .content{flex:1;overflow-y:auto;padding:14px 18px 26px}
+
+  /* 通用面板 */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+  .panel.pad{padding:14px 16px}
+  .btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--t2);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+  .btn:hover{background:rgba(255,255,255,.04);color:var(--t1);border-color:var(--line-hi)}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  .btn.pri:hover{background:#5d87ff;border-color:#5d87ff;color:#fff}
+  .btn.sm{height:24px;padding:0 9px;font-size:11px;border-radius:6px}
+  .btn.ghost{border-color:transparent;background:rgba(255,255,255,.04);color:var(--t2)}
+  .btn.ok{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.35);color:#7ee7bd}
+  .btn.ok:hover{background:rgba(52,211,153,.2);color:#a9f2d6}
+  .btn.bad{background:rgba(240,96,96,.12);border-color:rgba(240,96,96,.3);color:#ff9a9a}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .field{height:30px;background:var(--field);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--t3);min-width:0}
+  .field .ph{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .field svg.i{width:14px;height:14px;color:var(--t3)}
+  .seg{display:flex;height:30px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+  .seg span{display:flex;align-items:center;padding:0 12px;border-radius:6px;font-size:12px;color:var(--t2);cursor:pointer;white-space:nowrap}
+  .seg span.on{background:rgba(79,124,255,.16);color:#cbd8ff;font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:5px;font-size:10.5px;border:1px solid var(--line);color:var(--t2);background:rgba(255,255,255,.03)}
+  .chip.ok{color:#7ee7bd;border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.1)}
+  .chip.warn{color:#f7cf8b;border-color:rgba(245,185,66,.3);background:rgba(245,185,66,.1)}
+  .chip.blue{color:#a9bdff;border-color:rgba(79,124,255,.3);background:rgba(79,124,255,.1)}
+  .chip.gray{color:var(--t3)}
+  .muted{color:var(--t3)}
+  .mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .split{display:flex;align-items:center;gap:8px}
+  .split .sp{flex:1}
+
+  /* ───────── 评论区 A ───────── */
+  .forum-wrap{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:14px;align-items:start}
+  .composer{padding:12px 14px 10px}
+  .cbox{background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px 12px 8px}
+  .cbox .ph{font-size:12.5px;color:var(--t3);min-height:58px}
+  .cbox .foot{display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05)}
+  .cbox .foot .cnt{margin-left:auto;font-size:11px;color:var(--t3)}
+  .iconbtn{width:26px;height:26px;border-radius:6px;border:0;background:transparent;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .iconbtn:hover{background:rgba(255,255,255,.06);color:var(--t1)}
+  .modebar{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-top:10px}
+  .modebar .count{margin-left:auto;font-size:11px;color:var(--t3)}
+  .cmt-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .cmt{display:flex;gap:12px;padding:14px 16px 12px}
+  .cmt-body{flex:1;min-width:0}
+  .cmt-head{display:flex;align-items:center;gap:8px}
+  .cmt-name{font-size:12.5px;font-weight:650;color:var(--t1)}
+  .lvl{height:18px;padding:0 6px;border-radius:4px;font-size:10px;font-weight:700;color:#a9bdff;background:rgba(79,124,255,.12);border:1px solid rgba(79,124,255,.25);display:inline-flex;align-items:center}
+  .cmt-time{margin-left:auto;font-size:10.5px;color:var(--t3)}
+  .cmt-text{margin:8px 0 10px;font-size:12.5px;line-height:1.8;color:#c6cbd6}
+  .cmt-text .at{color:#a9bdff}
+  .cmt-acts{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--t3)}
+  .act{display:flex;align-items:center;gap:5px;cursor:pointer}
+  .act:hover{color:var(--acc-soft)}
+  .act svg.i{width:14px;height:14px}
+  .reply-box{margin-top:12px;border:1px solid var(--line);background:#0c0e12;border-radius:8px;padding:10px 12px}
+  .reply-box .who{font-size:11px;color:var(--t3);margin-bottom:7px}
+  .reply-box .who b{color:#a9bdff;font-weight:600}
+  .reply-input{height:54px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:8px 10px;font-size:12px;color:var(--t3)}
+  .reply-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+  .pager{display:flex;align-items:center;justify-content:center;gap:5px;padding:18px 0 4px}
+  .pager span{min-width:28px;height:28px;padding:0 7px;border-radius:7px;border:1px solid var(--line);color:var(--t2);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+  .pager span.on{background:rgba(79,124,255,.14);border-color:var(--acc);color:#cbd8ff;font-weight:650}
+  .pager span.dots{border-color:transparent;cursor:default}
+  .pager .pinfo{margin-left:8px;font-size:11px;color:var(--t3);border:0}
+
+  .rail{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+  .rail .panel.pad{padding:12px 14px}
+  .rail h4{margin:0 0 10px;font-size:12px;font-weight:650;color:#c9ccd3;display:flex;align-items:center;gap:7px}
+  .rail h4 span{margin-left:auto;font-size:10px;color:var(--t3);font-weight:500}
+  .tagflow{display:flex;flex-wrap:wrap;gap:6px}
+  .tagflow .chip{height:24px;font-size:11px}
+  .ulist{display:flex;flex-direction:column;gap:9px}
+  .ulist .u{display:flex;align-items:center;gap:9px}
+  .ulist .avatar{width:24px;height:24px;font-size:11px}
+  .ulist .nm{font-size:11.5px;color:var(--t2)}
+  .ulist .val{margin-left:auto;font-size:10.5px;color:var(--t3)}
+  .qlist{display:flex;flex-direction:column;gap:2px}
+  .qlist a{display:flex;align-items:center;justify-content:space-between;height:30px;padding:0 8px;border-radius:6px;color:var(--t2);text-decoration:none;font-size:11.5px}
+  .qlist a:hover{background:rgba(255,255,255,.04);color:var(--t1)}
+  .qlist a svg.i{width:13px;height:13px;color:var(--t3)}
+
+  /* ───────── 评论区 B ───────── */
+  .b-toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px}
+  .b-toolbar .field{flex:1;max-width:260px}
+  .sortsel{height:30px;padding:0 10px;border-radius:8px;background:var(--field);border:1px solid var(--line);color:var(--t2);font-size:11.5px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  .cols{column-count:2;column-gap:12px}
+  .ccard{break-inside:avoid;margin:0 0 12px;padding:13px 14px 11px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .ccard:hover{border-color:var(--line-hi)}
+  .ccard .head{display:flex;align-items:center;gap:8px}
+  .ccard .head>div{display:flex;align-items:center;gap:7px;min-width:0}
+  .ccard .avatar{width:28px;height:28px;font-size:12px}
+  .ccard .nm{font-size:12px;font-weight:650}
+  .ccard .time{margin-left:auto;font-size:10px;color:var(--t3)}
+  .ccard .txt{margin:9px 0 0;font-size:12.5px;line-height:1.75;color:#c6cbd6}
+  .ccard .acts{display:flex;align-items:center;gap:15px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.05);font-size:11px;color:var(--t3)}
+  .ccard .acts .sp{flex:1}
+  .comic-embed{display:flex;gap:10px;margin-top:10px;padding:8px;border-radius:8px;background:#0c0e12;border:1px solid var(--line)}
+  .mini-cover{width:46px;height:62px;border-radius:5px;background:repeating-linear-gradient(135deg,#222631 0 8px,#1b1e26 8px 16px);position:relative;flex-shrink:0}
+  .mini-cover::after{content:'封面';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:rgba(255,255,255,.18);letter-spacing:.18em}
+  .comic-embed .tt{font-size:11.5px;font-weight:600;color:#d6dae3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .comic-embed .sub{font-size:10px;color:var(--t3);margin-top:3px}
+  .comic-embed .go{margin-top:auto;font-size:10.5px;color:#a9bdff}
+  .spoiler{border-left:3px solid rgba(245,185,66,.7);background:rgba(245,185,66,.04)}
+  .spoiler .fold{display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 10px;border-radius:7px;background:rgba(245,185,66,.08);color:#f7cf8b;font-size:11.5px;cursor:pointer}
+  .spoiler .fold svg.i{width:14px;height:14px}
+  .fab{position:absolute;right:26px;bottom:24px;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(140deg,#4f7cff,#7d5bff);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 10px 26px rgba(79,124,255,.35);display:flex;align-items:center;justify-content:center;z-index:5}
+  .content-wrap{position:relative;height:100%}
+
+  /* ───────── 元数据 / 章节 ───────── */
+  .meta-strip{display:flex;gap:13px;padding:12px 14px;align-items:center}
+  .meta-strip .cover{width:54px;height:72px;border-radius:6px;background:repeating-linear-gradient(135deg,#20242e 0 8px,#191c24 8px 16px);flex-shrink:0;position:relative}
+  .meta-strip .cover::after{content:'封面';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:rgba(255,255,255,.16);letter-spacing:.15em}
+  .meta-strip .info{flex:1;min-width:0}
+  .meta-strip .ttl{font-size:14px;font-weight:650;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta-strip .subs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .meta-strip .stats{margin-left:auto;text-align:right;font-size:10.5px;color:var(--t3);white-space:nowrap}
+  .tabs{display:flex;gap:22px;padding:0 14px;border-bottom:1px solid var(--line);margin-top:10px}
+  .tab{height:38px;display:flex;align-items:center;font-size:12.5px;color:var(--t2);cursor:pointer;position:relative}
+  .tab.on{color:#cbd8ff;font-weight:600}
+  .tab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+  .tab .cnt{font-size:10.5px;color:var(--t3);margin-left:4px}
+
+  .check i.half{background:rgba(79,124,255,.18);border-color:var(--acc)}
+  .check i.half::after{content:'';position:absolute;left:3px;top:6px;width:7px;height:1.5px;background:#a9bdff}
+  .chapter-toolbar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .check{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--t2);cursor:pointer;user-select:none}
+  .check i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line-hi);background:var(--field);display:inline-block;position:relative;flex-shrink:0}
+  .check i.on{background:rgba(79,124,255,.18);border-color:var(--acc)}
+  .check i.on::after{content:'';position:absolute;left:3px;top:4px;width:6px;height:3px;border-left:1.5px solid #a9bdff;border-bottom:1.5px solid #a9bdff;transform:rotate(-45deg)}
+  .chapter-toolbar .field{flex:0 1 220px;height:28px}
+  .chapter-toolbar .sp{flex:1}
+
+  .ctable{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+  .ctable thead th{text-align:left;font-size:10.5px;font-weight:600;color:var(--t3);letter-spacing:.04em;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);position:sticky;top:0;z-index:2}
+  .ctable tbody td{padding:0 12px;height:40px;border-bottom:1px solid rgba(255,255,255,.045);color:var(--t2);vertical-align:middle}
+  .ctable tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+  .ctable tbody tr:hover{background:rgba(79,124,255,.05)}
+  .ctable .col-chk{width:44px}
+  .ctable .col-ep{width:86px}
+  .ctable .col-size{width:76px}
+  .ctable .col-st{width:128px}
+  .ctable .col-act{width:118px;text-align:right}
+  .ctable .epnum{font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
+  .ctable .eptitle{color:#d3d7e0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctable .size{font-size:11px;color:var(--t3);font-variant-numeric:tabular-nums}
+  .bar-track{width:84px;height:5px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;display:inline-block;vertical-align:middle}
+  .bar-track i{display:block;height:100%;background:linear-gradient(90deg,#4f7cff,#7d9bff);border-radius:999px}
+  .prog{display:flex;align-items:center;gap:8px}
+  .prog .pct{font-size:10.5px;color:#a9bdff;font-variant-numeric:tabular-nums}
+  .fail{display:flex;align-items:center;gap:8px}
+  .fail .msg{font-size:10.5px;color:#ff9a9a;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .relink{font-size:10.5px;color:#ff9a9a;cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0}
+  .chapter-foot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--t3)}
+  .chapter-foot b{color:var(--t1);font-weight:650}
+  .chapter-foot .sp{flex:1}
+
+  /* 章节 B */
+  .statbar{display:flex;align-items:center;gap:18px;padding:14px 16px}
+  .stat{display:flex;align-items:center;gap:10px;min-width:96px}
+  .stat .ico{width:32px;height:32px;border-radius:8px;background:rgba(79,124,255,.12);color:#a9bdff;display:flex;align-items:center;justify-content:center}
+  .stat .ico.ok{background:rgba(52,211,153,.12);color:#7ee7bd}
+  .stat .ico.warn{background:rgba(245,185,66,.12);color:#f7cf8b}
+  .stat .v{font-size:17px;font-weight:750;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:10.5px;color:var(--t3);margin-top:2px}
+  .statbar .progwrap{flex:1;min-width:140px;margin-left:auto}
+  .statbar .labels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--t3);margin-bottom:5px}
+  .statbar .labels b{color:#a9bdff;font-weight:650}
+  .statbar .track{height:6px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+  .statbar .track i{display:block;height:100%;width:67%;background:linear-gradient(90deg,#4f7cff,#7d5bff)}
+  .b-filters{display:flex;align-items:center;gap:8px;padding:0 2px 12px}
+  .b-filters .field{margin-left:auto;width:210px;height:28px}
+  .group{margin-top:14px}
+  .group-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .group-hd b{font-size:12px;font-weight:650;color:#d3d7e0}
+  .group-hd .n{font-size:10.5px;color:var(--t3)}
+  .group-hd .sp{flex:1}
+  .group-hd .fold{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--t3);cursor:pointer}
+  .egrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .etile{padding:11px 12px 9px;background:var(--panel);border:1px solid var(--line);border-radius:9px;cursor:pointer;position:relative;transition:.15s}
+  .etile:hover{border-color:rgba(79,124,255,.45);transform:translateY(-1px)}
+  .etile .no{font-size:22px;font-weight:750;line-height:1;color:#e3e7ef;font-variant-numeric:tabular-nums}
+  .etile .tt{margin-top:7px;font-size:11.5px;color:#c6cbd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .etile .st{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:10px;color:var(--t3)}
+  .etile .st .d{width:5px;height:5px;border-radius:50%;background:#454b57}
+  .etile .st .d.ok{background:var(--ok)}
+  .etile .st .d.blue{background:#5b8dff}
+  .etile .lang{margin-left:auto;font-size:10px;color:#a9bdff}
+  .etile .lang.mut{color:var(--t3)}
+  .ring{position:absolute;right:10px;top:10px;width:20px;height:20px;border-radius:50%;background:conic-gradient(#4f7cff 223deg, rgba(255,255,255,.09) 0deg);display:flex;align-items:center;justify-content:center;font-size:8.5px;color:#cbd8ff}
+  .ring::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--panel)}
+
+  .note-line{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--t3);margin-top:14px}
+  .note-line svg.i{width:13px;height:13px}
+  .fade{color:var(--t3)}
+  @media(max-width:1180px){.egrid{grid-template-columns:repeat(4,minmax(0,1fr))}.forum-wrap{grid-template-columns:minmax(0,1fr) 240px}}
+</style>
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 6 .8-4.3 4.2 1 5.9-5.3-2.9-5.3 2.9 1-5.9L3.4 9.2l6-.8z"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16M8 4v4M16 4v4"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></symbol>
+  <symbol id="ic-mega" viewBox="0 0 24 24"><path d="M4 10v4l4 1 8 5V4l-8 5-4 1z"/><path d="M17 9a4 4 0 010 6"/></symbol>
+  <symbol id="ic-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M5 6h.01M5 12h.01M5 18h.01"/></symbol>
+  <symbol id="ic-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-9a4 4 0 017-2 4 4 0 017 2c0 4.5-7 9-7 9z"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></symbol>
+  <symbol id="ic-dl" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></symbol>
+  <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M7 10a5 5 0 0110 0v5l2 2H5l2-2z"/><path d="M10 19a2 2 0 004 0"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="ic-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="ic-reply" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h9a7 7 0 017 7"/></symbol>
+  <symbol id="ic-thumb" viewBox="0 0 24 24"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7a2 2 0 012 2v4h5a2 2 0 012 2l-1.5 5H7"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ic-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3"/><path d="M14 6h6M14 11h5M14 16h4"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="bar">
+  <span class="lab">原型</span>
+  <button class="on" data-t="s1">评论区 A · 时间线＋侧栏</button>
+  <button data-t="s2">评论区 B · 双列卡片</button>
+  <button data-t="s3">章节列表 A · 表格</button>
+  <button data-t="s4">章节列表 B · 分组卡片</button>
+  <span class="sp"></span>
+  <span class="hint">深色主题 · 1440 宽桌面</span>
+</div>
+
+<div class="stage">
+<!-- ══════════ 1. 评论区 A ══════════ -->
+<section class="screen on" id="s1">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span class="logo">JM</span><span class="nm">禁漫管家</span><span class="ver">v1.2</span></div>
+      <nav class="nav">
+        <a href="#"><svg class="i"><use href="#ic-folder"/></svg>本地管理</a>
+        <a href="#"><svg class="i"><use href="#ic-star"/></svg>收藏列表</a>
+        <a href="#"><svg class="i"><use href="#ic-clock"/></svg>阅读历史</a>
+        <div class="grp">发现</div>
+        <a href="#"><svg class="i"><use href="#ic-home"/></svg>主站首页</a>
+        <a href="#"><svg class="i"><use href="#ic-search"/></svg>漫画搜索</a>
+        <a href="#"><svg class="i"><use href="#ic-calendar"/></svg>最新发布</a>
+        <a href="#"><svg class="i"><use href="#ic-grid"/></svg>分类排行</a>
+        <a href="#"><svg class="i"><use href="#ic-mega"/></svg>推广列表</a>
+        <a href="#"><svg class="i"><use href="#ic-list"/></svg>每日连载</a>
+        <a href="#"><svg class="i"><use href="#ic-heart"/></svg>每周必看</a>
+        <a href="#" class="on"><svg class="i"><use href="#ic-chat"/></svg>评论区</a>
+      </nav>
+      <div class="user">
+        <div class="row"><span class="avatar">N</span><div><div class="nm">Neko_77</div><div class="lv">Lv.12 · 资深读者</div></div></div>
+        <div class="exp"><i></i></div>
+        <div class="foot"><span>经验 620/1000</span><span><b>J</b> 1,280</span></div>
+        <button class="logout">退出登录</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <h2>评论区</h2>
+        <div class="right">
+          <button class="tbtn">下载全部</button>
+          <button class="tbtn"><span class="dot"></span>和谐模式</button>
+          <button class="tbtn">每日签到</button>
+          <button class="tbtn">下载任务<span class="num">2</span></button>
+          <span class="ver">v1.2.0</span>
+        </div>
+      </header>
+      <div class="content">
+        <div class="forum-wrap">
+          <div>
+            <section class="panel composer">
+              <div class="cbox">
+                <div class="ph">发表闲聊评论…</div>
+                <div class="foot">
+                  <button class="iconbtn" title="表情">☺</button>
+                  <span class="cnt">0 / 500</span>
+                  <button class="btn pri sm">发表</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="panel modebar">
+              <div class="seg"><span class="on">全部</span><span>漫画</span><span>闲聊</span><span>我的</span></div>
+              <span class="count">共 12,427 条 · 按最新</span>
+            </div>
+
+            <div class="cmt-list">
+              <article class="panel cmt">
+                <span class="avatar" style="background:linear-gradient(140deg,#4f7cff,#7d5bff)">空</span>
+                <div class="cmt-body">
+                  <div class="cmt-head"><span class="cmt-name">空山茶集</span><span class="lvl">LV.9</span><span class="cmt-time">2 小时前</span></div>
+                  <div class="cmt-text">第 3 话的分镜很稳，雨夜那段的光影处理比上一本成熟不少，看完又回去翻了一遍开场。</div>
+                  <div class="cmt-acts">
+                    <span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span>
+                    <span class="act"><svg class="i"><use href="#ic-thumb"/></svg>赞 12</span>
+                    <span class="chip gray">JM268918</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel cmt">
+                <span class="avatar" style="background:linear-gradient(140deg,#f5a623,#e0672f)">岛</span>
+                <div class="cmt-body">
+                  <div class="cmt-head"><span class="cmt-name">海岛的风</span><span class="lvl">LV.6</span><span class="chip warn">含剧透</span><span class="cmt-time">3 小时前</span></div>
+                  <div class="cmt-text">结尾那段其实前面埋了伏笔，<span class="at">@夜航星</span> 你注意看第 7 页的窗台，和最后一话是同一个角度。</div>
+                  <div class="cmt-acts">
+                    <span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span>
+                    <span class="act"><svg class="i"><use href="#ic-thumb"/></svg>赞 8</span>
+                    <span class="chip gray">JM389769</span>
+                  </div>
+                  <div class="reply-box">
+                    <div class="who">回复 <b>@海岛的风</b></div>
+                    <div class="reply-input">原来如此，我再去翻一下那一页…</div>
+                    <div class="reply-acts">
+                      <button class="btn sm ghost">取消</button>
+                      <button class="btn sm pri">回复</button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel cmt">
+                <span class="avatar" style="background:linear-gradient(140deg,#34d399,#22a06b)">夜</span>
+                <div class="cmt-body">
+                  <div class="cmt-head"><span class="cmt-name">夜航星</span><span class="lvl">LV.14</span><span class="cmt-time">5 小时前</span></div>
+                  <div class="cmt-text">这本的排版密度很舒服，跨页没有硬切，手机上看也不费劲。作者画风进步很明显。</div>
+                  <div class="cmt-acts">
+                    <span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span>
+                    <span class="act"><svg class="i"><use href="#ic-thumb"/></svg>赞 21</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel cmt">
+                <span class="avatar" style="background:linear-gradient(140deg,#7d5bff,#4f7cff)">成</span>
+                <div class="cmt-body">
+                  <div class="cmt-head"><span class="cmt-name">成品不结婚</span><span class="lvl">LV.7</span><span class="cmt-time">昨天 21:40</span></div>
+                  <div class="cmt-text">等下一话更新，希望别拖太久。上次停在这个节点真的很难受。</div>
+                  <div class="cmt-acts">
+                    <span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span>
+                    <span class="act"><svg class="i"><use href="#ic-thumb"/></svg>赞 3</span>
+                    <span class="chip gray">JM1434103</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="pager">
+              <span>‹</span><span class="on">1</span><span>2</span><span>3</span><span class="dots">…</span><span>1243</span><span>›</span>
+              <span class="pinfo">每页 10 条</span>
+            </div>
+          </div>
+
+          <aside class="rail">
+            <section class="panel pad">
+              <h4>热门标签 <span>近 7 天</span></h4>
+              <div class="tagflow">
+                <span class="chip blue">剧情向</span><span class="chip">全彩</span><span class="chip">长篇</span>
+                <span class="chip">恋爱</span><span class="chip">校园</span><span class="chip">悬疑</span>
+                <span class="chip">单行本</span><span class="chip">汉化</span>
+              </div>
+            </section>
+            <section class="panel pad">
+              <h4>活跃用户 <span>本周</span></h4>
+              <div class="ulist">
+                <div class="u"><span class="avatar" style="background:linear-gradient(140deg,#4f7cff,#7d5bff)">空</span><span class="nm">空山茶集</span><span class="val">36 条</span></div>
+                <div class="u"><span class="avatar" style="background:linear-gradient(140deg,#f5a623,#e0672f)">岛</span><span class="nm">海岛的风</span><span class="val">28 条</span></div>
+                <div class="u"><span class="avatar" style="background:linear-gradient(140deg,#34d399,#22a06b)">夜</span><span class="nm">夜航星</span><span class="val">19 条</span></div>
+                <div class="u"><span class="avatar" style="background:linear-gradient(140deg,#7d5bff,#4f7cff)">成</span><span class="nm">成品不结婚</span><span class="val">12 条</span></div>
+              </div>
+            </section>
+            <section class="panel pad">
+              <h4>快捷筛选</h4>
+              <div class="qlist">
+                <a href="#">只看含剧透<span><svg class="i"><use href="#ic-chev"/></svg></span></a>
+                <a href="#">只看带漫画编码<span><svg class="i"><use href="#ic-chev"/></svg></span></a>
+                <a href="#">我回复过的<span><svg class="i"><use href="#ic-chev"/></svg></span></a>
+                <a href="#">本周热评<span><svg class="i"><use href="#ic-chev"/></svg></span></a>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 2. 评论区 B ══════════ -->
+<section class="screen" id="s2">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span class="logo">JM</span><span class="nm">禁漫管家</span><span class="ver">v1.2</span></div>
+      <nav class="nav">
+        <a href="#"><svg class="i"><use href="#ic-folder"/></svg>本地管理</a>
+        <a href="#"><svg class="i"><use href="#ic-star"/></svg>收藏列表</a>
+        <a href="#"><svg class="i"><use href="#ic-clock"/></svg>阅读历史</a>
+        <div class="grp">发现</div>
+        <a href="#"><svg class="i"><use href="#ic-home"/></svg>主站首页</a>
+        <a href="#"><svg class="i"><use href="#ic-search"/></svg>漫画搜索</a>
+        <a href="#"><svg class="i"><use href="#ic-calendar"/></svg>最新发布</a>
+        <a href="#"><svg class="i"><use href="#ic-grid"/></svg>分类排行</a>
+        <a href="#"><svg class="i"><use href="#ic-mega"/></svg>推广列表</a>
+        <a href="#"><svg class="i"><use href="#ic-list"/></svg>每日连载</a>
+        <a href="#"><svg class="i"><use href="#ic-heart"/></svg>每周必看</a>
+        <a href="#" class="on"><svg class="i"><use href="#ic-chat"/></svg>评论区</a>
+      </nav>
+      <div class="user">
+        <div class="row"><span class="avatar">N</span><div><div class="nm">Neko_77</div><div class="lv">Lv.12 · 资深读者</div></div></div>
+        <div class="exp"><i></i></div>
+        <div class="foot"><span>经验 620/1000</span><span><b>J</b> 1,280</span></div>
+        <button class="logout">退出登录</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <h2>评论区</h2>
+        <div class="right">
+          <button class="tbtn">下载全部</button>
+          <button class="tbtn"><span class="dot"></span>和谐模式</button>
+          <button class="tbtn">每日签到</button>
+          <button class="tbtn">下载任务<span class="num">2</span></button>
+          <span class="ver">v1.2.0</span>
+        </div>
+      </header>
+      <div class="content content-wrap">
+        <div class="panel b-toolbar">
+          <div class="seg"><span class="on">全部</span><span>漫画</span><span>闲聊</span><span>我的</span></div>
+          <div class="field"><svg class="i"><use href="#ic-search"/></svg><span class="ph">搜索评论内容 / 用户</span></div>
+          <div class="sp"></div>
+          <div class="sortsel"><svg class="i"><use href="#ic-sort"/></svg>最新<svg class="i" style="width:12px"><use href="#ic-chev"/></svg></div>
+          <button class="iconbtn" title="刷新">↻</button>
+        </div>
+
+        <div class="cols">
+          <article class="ccard">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#4f7cff,#7d5bff)">空</span><div><div class="nm">空山茶集</div><span class="lvl">LV.9</span></div><span class="time">2 小时前</span></div>
+            <p class="txt">这本的结尾有点仓促，铺垫了那么久，最后一话收得太快了。</p>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>8</span><span class="sp"></span><span class="act"><svg class="i"><use href="#ic-star"/></svg></span></div>
+          </article>
+
+          <article class="ccard">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#34d399,#22a06b)">夜</span><div><div class="nm">夜航星</div><span class="lvl">LV.14</span></div><span class="time">3 小时前</span></div>
+            <p class="txt">等下一话更新，周更节奏能保持的话就很舒服了。</p>
+            <div class="comic-embed">
+              <span class="mini-cover"></span>
+              <div style="display:flex;flex-direction:column;min-width:0">
+                <span class="tt">雨夜便利店</span>
+                <span class="sub">JM389769 · 已收录 · 8 话</span>
+                <span class="go">打开漫画 →</span>
+              </div>
+            </div>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>21</span><span class="sp"></span><span class="act"><svg class="i"><use href="#ic-star"/></svg></span></div>
+          </article>
+
+          <article class="ccard spoiler">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#f5a623,#e0672f)">岛</span><div><div class="nm">海岛的风</div><span class="lvl">LV.6</span></div><span class="time">3 小时前</span></div>
+            <p class="txt">结尾那段其实前面埋了伏笔，第 7 页的窗台和最后一话是同一个角度。</p>
+            <div class="fold"><svg class="i"><use href="#ic-info"/></svg>含剧透，点击展开</div>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>12</span></div>
+          </article>
+
+          <article class="ccard">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#7d5bff,#4f7cff)">成</span><div><div class="nm">成品不结婚</div><span class="lvl">LV.7</span></div><span class="time">昨天</span></div>
+            <p class="txt">画风很对胃口，就是页数有点少，希望作者多画一点日常。</p>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>5</span><span class="sp"></span><span class="act"><svg class="i"><use href="#ic-star"/></svg></span></div>
+          </article>
+
+          <article class="ccard">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#5b8dff,#3a63d6)">M</span><div><div class="nm">Mori</div><span class="lvl">LV.4</span></div><span class="time">昨天</span></div>
+            <p class="txt">求推荐同类型的全彩长篇，最近有点书荒。</p>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>2</span><span class="sp"></span><span class="act"><svg class="i"><use href="#ic-star"/></svg></span></div>
+          </article>
+
+          <article class="ccard">
+            <div class="head"><span class="avatar" style="background:linear-gradient(140deg,#e0672f,#b8421f)">阿</span><div><div class="nm">阿岚</div><span class="lvl">LV.11</span></div><span class="time">2 天前</span></div>
+            <p class="txt">汉化质量比上一版好，拟声词也处理了，读起来顺畅很多。</p>
+            <div class="comic-embed">
+              <span class="mini-cover"></span>
+              <div style="display:flex;flex-direction:column;min-width:0">
+                <span class="tt">夏日最后一天</span>
+                <span class="sub">JM268918 · 可读 · 12 话</span>
+                <span class="go">打开漫画 →</span>
+              </div>
+            </div>
+            <div class="acts"><span class="act"><svg class="i"><use href="#ic-reply"/></svg>回复</span><span class="act"><svg class="i"><use href="#ic-thumb"/></svg>9</span></div>
+          </article>
+        </div>
+
+        <div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span class="dots">…</span><span>1243</span><span>›</span><span class="pinfo">每页 10 条</span></div>
+        <button class="fab" title="发表评论"><svg class="i" style="width:20px;height:20px"><use href="#ic-plus"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 3. 章节列表 A ══════════ -->
+<section class="screen" id="s3">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span class="logo">JM</span><span class="nm">禁漫管家</span><span class="ver">v1.2</span></div>
+      <nav class="nav">
+        <a href="#" class="on"><svg class="i"><use href="#ic-folder"/></svg>本地管理</a>
+        <a href="#"><svg class="i"><use href="#ic-star"/></svg>收藏列表</a>
+        <a href="#"><svg class="i"><use href="#ic-clock"/></svg>阅读历史</a>
+        <div class="grp">发现</div>
+        <a href="#"><svg class="i"><use href="#ic-home"/></svg>主站首页</a>
+        <a href="#"><svg class="i"><use href="#ic-search"/></svg>漫画搜索</a>
+        <a href="#"><svg class="i"><use href="#ic-calendar"/></svg>最新发布</a>
+        <a href="#"><svg class="i"><use href="#ic-grid"/></svg>分类排行</a>
+        <a href="#"><svg class="i"><use href="#ic-mega"/></svg>推广列表</a>
+        <a href="#"><svg class="i"><use href="#ic-list"/></svg>每日连载</a>
+        <a href="#"><svg class="i"><use href="#ic-heart"/></svg>每周必看</a>
+        <a href="#"><svg class="i"><use href="#ic-chat"/></svg>评论区</a>
+      </nav>
+      <div class="user">
+        <div class="row"><span class="avatar">N</span><div><div class="nm">Neko_77</div><div class="lv">Lv.12 · 资深读者</div></div></div>
+        <div class="exp"><i></i></div>
+        <div class="foot"><span>经验 620/1000</span><span><b>J</b> 1,280</span></div>
+        <button class="logout">退出登录</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <h2>JM389769</h2>
+        <div class="right">
+          <button class="tbtn">下载全部</button>
+          <button class="tbtn"><span class="dot"></span>和谐模式</button>
+          <button class="tbtn">每日签到</button>
+          <button class="tbtn">下载任务<span class="num">2</span></button>
+          <span class="ver">v1.2.0</span>
+        </div>
+      </header>
+      <div class="content">
+        <section class="panel">
+          <div class="meta-strip">
+            <span class="cover"></span>
+            <div class="info">
+              <h3 class="ttl">雨夜便利店</h3>
+              <div class="subs">
+                <span class="chip blue">JM389769</span>
+                <span class="chip">单行本</span>
+                <span class="chip ok">已收录</span>
+                <span class="chip gray">8 话 · 512 MB</span>
+              </div>
+            </div>
+            <div class="stats">更新于 2026-11-24<br>浏览 12.4 万 · 点赞 3,120</div>
+          </div>
+
+          <div class="tabs">
+            <div class="tab on">章节列表 <span class="cnt">12</span></div>
+            <div class="tab">漫画评论 <span class="cnt">(86)</span></div>
+          </div>
+
+          <div class="chapter-toolbar">
+            <label class="check"><i></i>只看可读</label>
+            <div class="field"><svg class="i"><use href="#ic-search"/></svg><span class="ph">筛选章节</span></div>
+            <span class="sp"></span>
+            <label class="check"><i></i>附带作品信息</label>
+            <button class="btn pri sm">全部下载</button>
+          </div>
+
+          <table class="ctable">
+            <thead>
+              <tr>
+                <th class="col-chk"><label class="check"><i class="half"></i></label></th>
+                <th class="col-ep">章节</th>
+                <th>标题</th>
+                <th class="col-size">大小</th>
+                <th class="col-st">状态</th>
+                <th class="col-act">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><label class="check"><i class="on"></i></label></td>
+                <td class="epnum">JM001</td>
+                <td class="eptitle">第 1 话 相遇</td>
+                <td class="size">48.2 MB</td>
+                <td><span class="chip ok">已读</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i class="on"></i></label></td>
+                <td class="epnum">JM002</td>
+                <td class="eptitle">第 2 话 雨夜</td>
+                <td class="size">52.6 MB</td>
+                <td><span class="chip blue">已下载</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM003</td>
+                <td class="eptitle">第 3 话 约定</td>
+                <td class="size">—</td>
+                <td><span class="chip gray">未下载</span></td>
+                <td class="col-act"><button class="btn pri sm">下载</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM004</td>
+                <td class="eptitle">第 4 话 转折</td>
+                <td class="size">46.1 MB</td>
+                <td>
+                  <div class="prog"><span class="bar-track"><i style="width:62%"></i></span><span class="pct">62%</span></div>
+                </td>
+                <td class="col-act"><span class="muted" style="font-size:10.5px">下载中</span></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM005</td>
+                <td class="eptitle">第 5 话 告白</td>
+                <td class="size">—</td>
+                <td><div class="fail"><span class="msg">连接超时</span><button class="relink">重试</button></div></td>
+                <td class="col-act"><span class="muted" style="font-size:10.5px">失败</span></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM006</td>
+                <td class="eptitle">第 6 话 重逢</td>
+                <td class="size">—</td>
+                <td><span class="chip warn">排队中</span></td>
+                <td class="col-act"><span class="muted" style="font-size:10.5px">等待开始</span></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM007</td>
+                <td class="eptitle">第 7 话 选择</td>
+                <td class="size">44.8 MB</td>
+                <td><span class="chip blue">已下载</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM008</td>
+                <td class="eptitle">第 8 话 真相</td>
+                <td class="size">51.0 MB</td>
+                <td><span class="chip ok">已读</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM009</td>
+                <td class="eptitle">第 9 话 傘</td>
+                <td class="size">—</td>
+                <td><span class="chip gray">未下载</span></td>
+                <td class="col-act"><button class="btn pri sm">下载</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM010</td>
+                <td class="eptitle">第 10 话 光</td>
+                <td class="size">49.3 MB</td>
+                <td><span class="chip blue">已下载</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM011</td>
+                <td class="eptitle">第 11 话 回忆</td>
+                <td class="size">57.1 MB</td>
+                <td><span class="chip ok">已读</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+              <tr>
+                <td><label class="check"><i></i></label></td>
+                <td class="epnum">JM012</td>
+                <td class="eptitle">第 12 话 未来</td>
+                <td class="size">63.5 MB</td>
+                <td><span class="chip blue">已下载</span></td>
+                <td class="col-act"><button class="btn ok sm">阅读</button></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="chapter-foot">
+            <span>共 <b>12</b> 话</span><span>已下载 <b>8</b></span><span>已读 <b>5</b></span><span>占用 <b>512 MB</b></span>
+            <span class="sp"></span>
+            <span>已选 2 项</span>
+            <button class="btn pri sm">下载选中</button>
+          </div>
+        </section>
+        <div class="note-line"><svg class="i"><use href="#ic-info"/></svg>表格模式一屏可看 12 话，批量勾选与失败重试都收在状态列。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 4. 章节列表 B ══════════ -->
+<section class="screen" id="s4">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><span class="logo">JM</span><span class="nm">禁漫管家</span><span class="ver">v1.2</span></div>
+      <nav class="nav">
+        <a href="#" class="on"><svg class="i"><use href="#ic-folder"/></svg>本地管理</a>
+        <a href="#"><svg class="i"><use href="#ic-star"/></svg>收藏列表</a>
+        <a href="#"><svg class="i"><use href="#ic-clock"/></svg>阅读历史</a>
+        <div class="grp">发现</div>
+        <a href="#"><svg class="i"><use href="#ic-home"/></svg>主站首页</a>
+        <a href="#"><svg class="i"><use href="#ic-search"/></svg>漫画搜索</a>
+        <a href="#"><svg class="i"><use href="#ic-calendar"/></svg>最新发布</a>
+        <a href="#"><svg class="i"><use href="#ic-grid"/></svg>分类排行</a>
+        <a href="#"><svg class="i"><use href="#ic-mega"/></svg>推广列表</a>
+        <a href="#"><svg class="i"><use href="#ic-list"/></svg>每日连载</a>
+        <a href="#"><svg class="i"><use href="#ic-heart"/></svg>每周必看</a>
+        <a href="#"><svg class="i"><use href="#ic-chat"/></svg>评论区</a>
+      </nav>
+      <div class="user">
+        <div class="row"><span class="avatar">N</span><div><div class="nm">Neko_77</div><div class="lv">Lv.12 · 资深读者</div></div></div>
+        <div class="exp"><i></i></div>
+        <div class="foot"><span>经验 620/1000</span><span><b>J</b> 1,280</span></div>
+        <button class="logout">退出登录</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top">
+        <h2>JM389769</h2>
+        <div class="right">
+          <button class="tbtn">下载全部</button>
+          <button class="tbtn"><span class="dot"></span>和谐模式</button>
+          <button class="tbtn">每日签到</button>
+          <button class="tbtn">下载任务<span class="num">2</span></button>
+          <span class="ver">v1.2.0</span>
+        </div>
+      </header>
+      <div class="content">
+        <section class="panel">
+          <div class="meta-strip" style="padding-bottom:8px">
+            <span class="cover"></span>
+            <div class="info">
+              <h3 class="ttl">雨夜便利店</h3>
+              <div class="subs">
+                <span class="chip blue">JM389769</span>
+                <span class="chip">单行本</span>
+                <span class="chip ok">已收录</span>
+              </div>
+            </div>
+            <div class="stats">更新于 2026-11-24<br>浏览 12.4 万 · 点赞 3,120</div>
+          </div>
+
+          <div class="tabs">
+            <div class="tab on">章节列表 <span class="cnt">12</span></div>
+            <div class="tab">漫画评论 <span class="cnt">(86)</span></div>
+          </div>
+
+          <div class="statbar" style="border-bottom:1px solid var(--line)">
+            <div class="stat"><span class="ico"><svg class="i"><use href="#ic-list"/></svg></span><div><div class="v">12</div><div class="k">总章节</div></div></div>
+            <div class="stat"><span class="ico ok"><svg class="i"><use href="#ic-dl"/></svg></span><div><div class="v">8</div><div class="k">已下载</div></div></div>
+            <div class="stat"><span class="ico"><svg class="i"><use href="#ic-eye"/></svg></span><div><div class="v">5</div><div class="k">已读</div></div></div>
+            <div class="stat"><span class="ico warn"><svg class="i"><use href="#ic-folder"/></svg></span><div><div class="v">512 MB</div><div class="k">占用空间</div></div></div>
+            <div class="progwrap">
+              <div class="labels"><span>下载进度</span><b>67%</b></div>
+              <div class="track"><i></i></div>
+            </div>
+          </div>
+
+          <div class="b-filters" style="padding:10px 14px 4px">
+            <div class="seg" style="height:28px"><span class="on">全部</span><span>未下载</span><span>已读</span></div>
+            <div class="field"><svg class="i"><use href="#ic-search"/></svg><span class="ph">搜索章节标题</span></div>
+            <button class="btn pri sm" style="margin-left:8px">全部下载</button>
+            <button class="btn sm">管理</button>
+          </div>
+
+          <div style="padding:0 14px 16px">
+            <div class="group">
+              <div class="group-hd">
+                <b>第 1 卷</b><span class="n">第 1–6 话 · 3 已下载</span><span class="sp"></span>
+                <span class="fold">收起<svg class="i" style="width:12px"><use href="#ic-chev"/></svg></span>
+              </div>
+              <div class="egrid">
+                <div class="etile"><div class="no">01</div><div class="tt">相遇</div><div class="st"><span class="d ok"></span>已读<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">02</div><div class="tt">雨夜</div><div class="st"><span class="d blue"></span>已下载<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">03</div><div class="tt">约定</div><div class="st"><span class="d"></span>未下载<span class="lang mut">下载</span></div></div>
+                <div class="etile"><div class="ring"></div><div class="no">04</div><div class="tt">转折</div><div class="st"><span class="d blue"></span>下载中<span class="lang mut">62%</span></div></div>
+                <div class="etile"><div class="no">05</div><div class="tt">告白</div><div class="st"><span class="d" style="background:#f06060"></span>失败<span class="lang mut" style="color:#ff9a9a">重试</span></div></div>
+                <div class="etile"><div class="no">06</div><div class="tt">重逢</div><div class="st"><span class="d" style="background:#f5b942"></span>排队中<span class="lang mut">等待</span></div></div>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="group-hd">
+                <b>第 2 卷</b><span class="n">第 7–12 话 · 5 已下载</span><span class="sp"></span>
+                <span class="fold">收起<svg class="i" style="width:12px"><use href="#ic-chev"/></svg></span>
+              </div>
+              <div class="egrid">
+                <div class="etile"><div class="no">07</div><div class="tt">选择</div><div class="st"><span class="d blue"></span>已下载<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">08</div><div class="tt">真相</div><div class="st"><span class="d ok"></span>已读<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">09</div><div class="tt">傘</div><div class="st"><span class="d"></span>未下载<span class="lang mut">下载</span></div></div>
+                <div class="etile"><div class="no">10</div><div class="tt">光</div><div class="st"><span class="d blue"></span>已下载<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">11</div><div class="tt">回忆</div><div class="st"><span class="d ok"></span>已读<span class="lang">阅读</span></div></div>
+                <div class="etile"><div class="no">12</div><div class="tt">未来</div><div class="st"><span class="d blue"></span>已下载<span class="lang">阅读</span></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="note-line"><svg class="i"><use href="#ic-info"/></svg>分组卡片强调收集进度，章节多时按卷折叠；单页超过 3 卷建议切回表格模式。</div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+  const btns = document.querySelectorAll('.bar button');
+  const screens = document.querySelectorAll('.screen');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.classList.remove('on'));
+    screens.forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.t).classList.add('on');
+  }));
+</script>
+</body>
+</html>

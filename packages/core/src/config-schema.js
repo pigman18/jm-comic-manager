@@ -258,10 +258,10 @@ const FIELDS = [
         label: '最大工具调用轮次',
         type: 'number',
         group: 'ai',
-        default: 4,
+        default: 6,
         min: 1,
         max: 12,
-        hint: '防止模型在库里反复检索不收敛；3~4 轮足够',
+        hint: '防止模型在库里反复检索不收敛；翻页浏览全库时 6 轮左右比较合适',
     },
     {
         key: 'aiTimeout',

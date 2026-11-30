@@ -12,7 +12,7 @@ const lock = new AsyncLock();
 
 const {ApiPath, SearchSort, PHASE, STATE, STEP, ERR} = require('./protocol');
 const {retryAndCatch} = require('../util/common');
-const {url2DataPath, downloadResume, getResponseStream, getAxiosResponseText, withRetry, toQueryString, fetchAllPageData} = require('../util/http');
+const {url2DataPath, downloadResume, getResponseStream, getAxiosResponseText, withRetry, toQueryString, fetchAllPageData, fileMatches} = require('../util/http');
 const {touchFileSync, writeToFileSync, isNotEmptySync, renameSync} = require('../util/file');
 const {parseComicRankingPage, parseSerializationList, parseWeekList, parseComicWeekList, parseMeta, parseNumber} = require('./parser');
 const FormData = require('form-data');
@@ -374,6 +374,7 @@ function createCrawler(manifest, ctx, message, config) {
                             proxy: config.proxy,
                             signal,
                             limitKBps: config.rateLimitKBps,
+                            expect: 'zip',
                             onProgress: ({complete, total}) => {
                                 onStepProgress(complete, total);
                                 finalComplete = complete;
@@ -444,11 +445,8 @@ function createCrawler(manifest, ctx, message, config) {
         let {
             file
         } =  await message.doPhase(PHASE.FETCH_FILE, async (stepHandler, phaseMessageData) => {
-            // 1、进行文件下载
+            // 1、进行文件下载（downloadResume 内部会校验状态/类型/魔数，失败自动清掉坏文件）
             return await expireRetry(async () => {
-                const response = await httpClient.get(url, {
-                    responseType: 'stream',
-                });
                 await downloadResume(url, dataPath, {
                     proxy: config.proxy
                 });
@@ -651,7 +649,8 @@ function createCrawler(manifest, ctx, message, config) {
         downloadArchive: async (number, metaAfterSteps = false, signal = null) => {
             number = parseNumber(number);
             let archiveFile = `${comicDir}/${number}.zip`;
-            if (isNotEmptySync(archiveFile)) {
+            // 已存在也要验一下是不是真 zip：历史上会把 404/错误页存成几十字节「成品」
+            if (isNotEmptySync(archiveFile) && fileMatches(archiveFile, 'zip')) {
                 let st = fs.statSync(archiveFile);
                 return {
                     file: archiveFile,
@@ -659,18 +658,25 @@ function createCrawler(manifest, ctx, message, config) {
                     total: st.size,
                 };
             }
+            if (fs.existsSync(archiveFile)) {
+                try { fs.rmSync(archiveFile, {force: true}); } catch (_) {}
+            }
             let {
                 complete,
                 total
             } = await expireRetry(() => downloadAlbumArchive(number, archiveFile, PHASE.FETCH_COMIC, signal, metaAfterSteps), signal);
-            if (!!total) {
+            // 兜底：太小或不是 zip 的一律当失败，别让坏文件占住「已完成」
+            if (!!total && total >= 1024 && fileMatches(archiveFile, 'zip')) {
                 return {
                     file: archiveFile,
                     complete: complete,
                     total: total,
                 };
             }
-            throw ERR.COMIC_NOT_FOUND;
+            try { fs.rmSync(archiveFile, {force: true}); } catch (_) {}
+            const err = new Error('下载到的压缩包无效（可能被替换成错误页），请重试');
+            err.status = 502;
+            throw err;
         },
 
         /**

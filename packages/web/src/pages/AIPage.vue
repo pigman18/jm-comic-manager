@@ -13,8 +13,8 @@
 
       <div ref="msgsEl" class="jmz-ai-msgs">
         <div v-if="!messages.length && !sending" class="jmz-ai-hello">
-          <div class="jmz-ai-hello__t">想找什么样的本？</div>
-          <div class="jmz-ai-hello__d">说人话就行：画风、题材、篇幅、作者、情节都可以。我会先在本地 {{ librarySizeText }} 条里翻，找不到再去主站。</div>
+          <div class="jmz-ai-hello__t">想让我做什么？</div>
+          <div class="jmz-ai-hello__d">找本、按剧情翻库、直接下载或收藏都行。说人话就好，我会自己挑工具，在本地 {{ librarySizeText }} 条里动手。</div>
           <div class="jmz-ai-hello__chips">
             <button v-for="c in starterChips" :key="c" type="button" class="jmz-ai-chip" @click="quickSend(c)">{{ c }}</button>
           </div>
@@ -23,7 +23,7 @@
         <div v-for="(m, i) in messages" :key="i" class="jmz-ai-msg" :class="{ 'jmz-ai-msg--user': m.role === 'user' }">
           <div v-if="m.role === 'user'" class="jmz-ai-msg__bubble jmz-ai-msg__bubble--user xxx-text">{{ m.content }}</div>
           <div v-else class="jmz-ai-msg__col">
-            <div class="jmz-ai-msg__who">AI 找本</div>
+            <div class="jmz-ai-msg__who">AI 助手</div>
 
             <!-- 思考过程：展开时实时滚动的模型内心独白，折叠时只留一行时长 -->
             <div v-if="m.thinking || m.steps?.length || m.streaming" class="think-box" :class="{ 'think-box--live': m.streaming }">
@@ -75,7 +75,7 @@
             v-model:value="draft"
             type="textarea"
             :autosize="{ minRows: 1, maxRows: 4 }"
-            :placeholder="status?.configured ? '说说你想找什么，Enter 发送' : '还没配置 AI 服务，先去设置里填一下'"
+            :placeholder="status?.configured ? '想让 AI 助手做什么？找本、下载、收藏都行，Enter 发送' : '还没配置 AI 服务，先去设置里填一下'"
             :disabled="sending || !status?.configured"
             :bordered="false"
             @keydown="onKeydown"
@@ -83,9 +83,12 @@
           <div class="jmz-ai-inputbar">
             <button v-for="c in quickChips" :key="c" type="button" class="jmz-ai-chip jmz-ai-chip--sm" :disabled="sending || !status?.configured" @click="quickSend(c)">{{ c }}</button>
             <span class="jmz-ai-chat-hd__sp" />
-            <button type="button" class="jmz-ai-send" :disabled="sending || !draft.trim() || !status?.configured" @click="send">
-              <n-icon v-if="sending" :component="HourglassOutline" size="14" />
-              <span v-else>发送</span>
+            <button type="button" v-if="sending" class="jmz-ai-send jmz-ai-send--stop" @click="stopChat">
+              <n-icon :component="StopCircleOutline" size="14" />
+              <span>停止</span>
+            </button>
+            <button type="button" v-else class="jmz-ai-send" :disabled="!draft.trim() || !status?.configured" @click="send">
+              <span>发送</span>
             </button>
           </div>
         </div>
@@ -103,17 +106,6 @@
         <span class="jmz-ai-results-hd__t">结果</span>
         <span class="jmz-ai-count">{{ results.length }} 本</span>
         <span class="jmz-ai-chat-hd__sp" />
-        <n-button
-          v-if="results.length"
-          size="tiny"
-          quaternary
-          :disabled="pendingResults.length === 0"
-          :title="pendingResults.length === 0 ? '这批结果都已可读，没有需要下载的' : `下载这批里还没下载的 ${pendingResults.length} 本`"
-          @click="showBatch = true"
-        >
-          <template #icon><n-icon :component="DownloadOutline" /></template>
-          全部下载{{ pendingResults.length ? ` ${pendingResults.length}` : '' }}
-        </n-button>
         <n-button v-if="results.length" size="tiny" quaternary :disabled="!hasReadable" @click="onlyReadable = !onlyReadable">
           {{ onlyReadable ? '显示全部' : '只看已下载' }}
         </n-button>
@@ -142,11 +134,10 @@
       </div>
     </section>
 
-    <BatchDownloadDialog v-model:show="showBatch" :comics="visibleResults as any" />
     <!-- 未配置 -->
     <div v-if="statusLoaded && !ready" class="jmz-ai-gate">
       <div class="jmz-ai-gate__card">
-        <div class="jmz-ai-gate__title">AI 找本还没配置</div>
+        <div class="jmz-ai-gate__title">AI 助手还没配置</div>
         <div class="jmz-ai-gate__desc">
           需要填好 API 地址和模型 ID，密钥可选（本地服务一般不需要）。提示词可以留空，走内置的。
         </div>
@@ -173,19 +164,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, inject, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, inject, onMounted, onUnmounted, onActivated, nextTick, watch } from 'vue'
+import type { Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { NIcon } from 'naive-ui'
 import {
   AddOutline, CheckmarkOutline, AlertCircleOutline, ChevronDownOutline, ChevronForwardOutline,
-  HourglassOutline, DownloadOutline,
+  StopCircleOutline,
 } from '@vicons/ionicons5'
 import { getJson } from '@/api'
 import { API } from '@/constants'
+import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
-import BatchDownloadDialog from '@/components/BatchDownloadDialog.vue'
+import type { Comic } from '@/types'
 
 interface AiStep {
   name: string
@@ -241,22 +234,32 @@ const resultsEl = ref<HTMLElement | null>(null)
 const metaDialogShow = ref(false)
 const metaDialogNum = ref(0)
 let tick: any = null
+let chatAbort: AbortController | null = null
+
+/** 停止生成：断开 SSE 连接，后端会同步中断上游模型请求 */
+function stopChat() {
+  try { chatAbort?.abort() } catch { /* 已结束 */ }
+}
 
 // 必须是响应式：封面 load 回调之后要能触发重渲染把转圈摘掉
 const coverLoaded = reactive<Record<number, boolean>>({})
-const showBatch = ref(false)
 const ready = computed(() => !!status.value && status.value.configured)
 const missing = computed<string[]>(() => status.value?.missing || [])
 const librarySizeText = computed(() => (librarySize.value ? librarySize.value.toLocaleString('zh-CN') : '本地库'))
 const hasReadable = computed(() => results.value.some((c) => c.canRead))
 const visibleResults = computed(() => (onlyReadable.value ? results.value.filter((c) => c.canRead) : results.value))
-const pendingResults = computed(() => visibleResults.value.filter((c) => !c.canRead))
+
+// 顶部「下载全部」按当前页面正在展示的卡片走：把卡片区这批同步过去，
+// 否则会拿到上一个页面留下的列表，点开下载的就不是这里的本
+const currentPageComics = pageComicsRef('ai')
+watch(visibleResults, (v) => { currentPageComics.value = v as any }, { immediate: true })
+onActivated(() => { currentPageComics.value = visibleResults.value as any })
 
 const starterChips = ['推荐冷门佳作', '找全彩长篇', '上次没看完的', '页数多的剧情本']
 const quickChips = ['换一批', '只看已下载', '更冷门一点']
 
 const openSettings = inject<() => void>('jmzOpenSettings', () => {
-  message.info('请在右上角「设置」里配置 AI 找本')
+  message.info('请在右上角「设置」里配置 AI 助手')
 })
 
 function secs(ms: number) {
@@ -371,11 +374,13 @@ async function send() {
   scrollBottom()
 
   let donePayload: any = null
+  chatAbort = new AbortController()
   try {
     const res = await fetch(`${API}/ai/chat/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: history }),
+      signal: chatAbort.signal,
     })
     const ct = res.headers.get('content-type') || ''
     if (ct.includes('application/json') || !res.body) {
@@ -397,6 +402,13 @@ async function send() {
       } else if (ev.type === 'step' && ev.step) {
         live.steps = [...(live.steps || []), ev.step]
         scrollBottom()
+      } else if (ev.type === 'cards' && Array.isArray(ev.comics)) {
+        // show_comics 一执行就先铺卡片：不等整轮跑完
+        for (const c of ev.comics) if (c.canRead) c.inStore = true
+        live.comics = ev.comics
+        results.value = ev.comics
+        onlyReadable.value = false
+        scrollBottom()
       } else if (ev.type === 'done') {
         donePayload = ev
       } else if (ev.type === 'error') {
@@ -407,7 +419,9 @@ async function send() {
 
     live.content = String(donePayload.answer || live.content || '')
     live.steps = Array.isArray(donePayload.steps) ? donePayload.steps : live.steps
-    live.comics = Array.isArray(donePayload.comics) ? donePayload.comics : []
+    // 以 show_comics 推来的卡片为准；只有 done 里带了新的一批才覆盖
+    const doneComics = Array.isArray(donePayload.comics) ? donePayload.comics : []
+    if (doneComics.length) live.comics = doneComics
     live.elapsedMs = Number(donePayload.elapsedMs) || Date.now() - started
     // 跑完自动收起思考：不跟正文抢版面，想看随时展开
     live.thinkOpen = false
@@ -419,8 +433,15 @@ async function send() {
       librarySize.value = Number(donePayload.librarySize) || librarySize.value
     }
   } catch (e: any) {
-    live.error = String(e?.message || e)
+    if (chatAbort?.signal.aborted) {
+      // 用户主动停止：不当成错误，保留已经流出来的内容
+      live.content = (live.content || '') ? `${live.content}\n\n（已停止）` : '已停止。'
+      live.thinkOpen = false
+    } else {
+      live.error = String(e?.message || e)
+    }
   } finally {
+    chatAbort = null
     live.streaming = false
     sending.value = false
     clearInterval(tick)
@@ -736,11 +757,13 @@ onUnmounted(() => { if (tick) clearInterval(tick) })
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px 0;
+  padding: 6px 6px 3px;
 }
 .jmz-ai-send {
-  min-width: 52px;
-  height: 24px;
+  min-width: 56px;
+  height: 26px;
+  margin-left: 4px;
+  padding: 0 10px;
   border-radius: 7px;
   border: 1px solid rgba(79, 124, 255, 0.5);
   background: rgba(79, 124, 255, 0.22);
@@ -755,6 +778,12 @@ onUnmounted(() => { if (tick) clearInterval(tick) })
 }
 .jmz-ai-send:hover:not(:disabled) { background: rgba(79, 124, 255, 0.32); }
 .jmz-ai-send:disabled { opacity: 0.45; cursor: not-allowed; }
+.jmz-ai-send--stop {
+  border-color: rgba(255, 106, 106, 0.5);
+  background: rgba(255, 106, 106, 0.18);
+  color: #ffd2d2;
+}
+.jmz-ai-send--stop:hover { background: rgba(255, 106, 106, 0.28); }
 .jmz-ai-footline {
   display: flex;
   align-items: center;

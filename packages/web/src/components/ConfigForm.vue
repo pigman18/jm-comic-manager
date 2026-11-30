@@ -160,7 +160,7 @@
         </div>
       </n-tab-pane>
 
-      <n-tab-pane name="ai" tab="AI 找本">
+      <n-tab-pane name="ai" tab="AI 助手">
         <div class="jmz-cfg-fields jmz-cfg-ai">
           <template v-for="f in groups.ai" :key="f.key">
             <!-- 开关类：行内 label + switch，紧凑一些 -->

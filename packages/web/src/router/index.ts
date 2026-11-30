@@ -65,7 +65,7 @@ router.afterEach((to) => {
   else if (to.name === 'latest') document.title = '最新发布'
   else if (to.name === 'favorites') document.title = '收藏列表'
   else if (to.name === 'history') document.title = '阅读历史'
-  else if (to.name === 'ai') document.title = 'AI 找本'
+  else if (to.name === 'ai') document.title = 'AI 助手'
   else if (to.name === 'detail') document.title = `JM${to.params.num}`
   else if (to.name === 'meta') document.title = `JM${to.params.num} 元数据`
   else document.title = 'JM'

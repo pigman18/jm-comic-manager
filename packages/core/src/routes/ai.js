@@ -15,38 +15,56 @@
 const path = require('node:path');
 const {isNotEmptySync} = require('../../util/file');
 
-const DEFAULT_PROMPT = `你是「AI 找本」，运行在用户的本地漫画管理器里。用户会用自然语言描述想看的漫画，
-你的任务是调用检索工具，在本地库和他主站账号能看到的内容里找到合适的作品。
-
-规则：
-0. 输出格式是硬性要求：纯文本，禁止 Markdown 表格、| 管道符、## 标题、代码块。
-   每本一行：1. 《书名》（作者）— 一句话理由。界面不渲染 Markdown，写了就是乱码。
+/** 固定的操作规则：即使用户写了自定义提示词，也要把这段拼在后面，保证工具与数量上限生效 */
+const OPERATING_RULES = `规则：
+0. 输出格式是硬性要求：纯文本，禁止 Markdown 表格、| 管道符、## 标题、代码块、** 加粗。
+   推荐作品时每本一行：1. 《书名》（作者）— 一句话理由。界面不渲染 Markdown，写了就是乱码。
 1. 优先用 search_local 检索本地库。用户说的条件可以拆开：标题关键词、作者、标签分别试，
-   不要一次塞进一个长句。整个回答最多检索 3 次，拿到像样的结果就直接给结论，
-   不要为了「更全」反复换关键词重搜（本地库检索一次要好几秒）。
-2. 本地结果不足，或用户明确要「新的 / 主站上的」，再用 search_online。
-3. 需要确认能不能读、有几章时用 get_comic。
-4. 最多推荐 {{max_results}} 本。先给一句结论，再列书名，每本附一句为什么适合他。
-5. 绝不编造库里没有的作品。找不到就直说，并给一个相近的替代方向。
-6. 用简体中文回答，简洁，不要复述工具原始 JSON。
-7. 回答直接写给人看：不要用 Markdown 表格、管道符、代码块或井号标题（界面不渲染）。
+   不要一次塞进一个长句。除关键词检索外，还可以把 query 留空、用 page 翻页，按热度/更新时间
+   顺序浏览全库书名（每页最多 20 条）；
+   最多调用 {{max_steps}} 次工具；不要把额度用满，查到可用结果后立刻收尾写结论。
+2. 想按任意条件组合检索、或按剧情关键词扫全库时，优先用 query_local 自己写只读 SQL
+   （单条 SELECT，最多 200 行）：标题、标签、作者、播放量都能组合，比一页页翻快得多。
+   注意 tags/author 是 JSON 文本数组，精确过滤可用 comic_meta_tag / comic_meta_author。
+3. 返回结果里的 desc 是库里已有的简介；desc 为空时只能根据标题、标签推断剧情，
+   理由里必须写明「按标题/标签推断」，绝不能当成官方简介。
+4. 本地结果不足，或用户明确要「新的 / 主站上的」，再用 search_online。
+5. 需要确认能不能读、有几章时用 get_comic。
+6. 用户说「下载 / 帮我下这几本」时直接调用 download_comic；已在队列或已下载的会跳过。
+   说「收藏 / 加入收藏」用 favorite_comic。执行完在回答里说明入队/收藏了几本、跳过了哪些。
+   用户没明确要求下载或收藏时，不要自作主张批量下载。
+7. 最多推荐 {{max_results}} 本。先给一句结论，再列书名，每本附一句为什么适合他。
+   推荐之后必须调用 show_comics，把要展示的编码一次传齐（最多 20 个）——右侧卡片区只显示它给的本，
+   不调用它右侧就不会出新卡片；传的编码必须真实存在于检索结果里。
+   回答里列出的书名条数必须和传给 show_comics 的编码数量完全一致：列几本、就传几个编码，
+   不要多列也不要少列，否则左右两边对不上。
+8. 绝不编造库里没有的作品。找不到就直说，并给一个相近的替代方向。
+9. 用简体中文回答，简洁，不要复述工具原始 JSON。
+10. 回答直接写给人看：不要用 Markdown 表格、管道符、代码块或井号标题（界面不渲染）。
 
 当前本地库共 {{library_size}} 条作品。`;
+
+const DEFAULT_PROMPT = `你是「AI 助手」，运行在用户的本地漫画管理器里，权限完整：可以检索本地库与主站、
+读作品详情、自由查库，也可以直接执行操作（加入下载队列、收藏/取消收藏）。
+用户会用自然语言描述需求，你要自己决定用什么工具去完成，并在结束后说清做了什么。
+
+${OPERATING_RULES}`;
 
 /** UI 上的工具开关对应的工具名 */
 const TOOL_DEFS = {
     local: {
         name: 'search_local',
         label: '检索本地库',
-        description: '在本地漫画库检索作品。query 匹配标题/作者/标签，tags 为精确标签（AND），author 为精确作者。返回命中总数与前若干条。',
+        description: '在本地漫画库检索作品。query 匹配标题/作者/标签/简介；query 留空时按 sort 分页浏览全部作品名（用 page 翻页）。tags 为精确标签（AND），author 为精确作者。返回命中总数与前若干条（含简介摘要）。',
         parameters: {
             type: 'object',
             properties: {
-                query: {type: 'string', description: '标题或任意关键词'},
+                query: {type: 'string', description: '标题/作者/标签/简介关键词，可留空用于「翻全库」'},
                 tags: {type: 'array', items: {type: 'string'}, description: '精确标签，多个为同时满足'},
                 author: {type: 'string', description: '精确作者名'},
                 sort: {type: 'string', enum: ['update_time', 'addtime', 'total_views', 'likes'], description: '排序字段，默认 update_time'},
-                limit: {type: 'number', description: '返回条数，默认取设置里的上限'},
+                page: {type: 'number', description: '页码（与 limit 配合翻页），默认 1'},
+                limit: {type: 'number', description: '返回条数，默认取设置里的上限，最大 20'},
             },
             additionalProperties: false,
         },
@@ -59,6 +77,65 @@ const TOOL_DEFS = {
             type: 'object',
             properties: {
                 ids: {type: 'array', items: {type: 'number'}, description: 'JM 编码，最多 8 个'},
+            },
+            required: ['ids'],
+            additionalProperties: false,
+        },
+    },
+    db: {
+        name: 'query_local',
+        label: '自由查库（SQL）',
+        description: '对本地库执行只读 SQL（只允许单条 SELECT，最多返回 200 行）。适合任意组合条件、模糊查剧情、统计题材。表结构：'
+            + 'comic_meta(id,name,author,tags,series,series_id,description,total_views,likes,addtime,update_time,images,works,actors)，'
+            + '其中 tags/author/works/actors 是 JSON 文本数组（JSON_VALID 后可 json_each 拆分），description 多数为空；'
+            + 'comic_meta_tag(comic_id,tag)、comic_meta_author(comic_id,author) 可精确过滤；comic_ban(id)、comic_star(id) 标记屏蔽/收藏。'
+            + '示例：SELECT id,name,total_views FROM comic_meta WHERE name LIKE \'%关键词%\' ORDER BY total_views DESC LIMIT 50。',
+        parameters: {
+            type: 'object',
+            properties: {
+                sql: {type: 'string', description: '单条只读 SELECT 语句，建议自己带 LIMIT'},
+                maxRows: {type: 'number', description: '返回行数上限，默认 200，最大 500'},
+            },
+            required: ['sql'],
+            additionalProperties: false,
+        },
+    },
+    show: {
+        name: 'show_comics',
+        label: '显示卡片',
+        description: '把指定作品显示到右侧卡片区（按 JM 编码，最多 20 个）。这是决定「右侧看到什么」的唯一开关：'
+            + '推荐几本就传几个编码，一次传齐；不调用它右侧就不会出新卡片。编码必须来自本地库或检索结果。',
+        parameters: {
+            type: 'object',
+            properties: {
+                ids: {type: 'array', items: {type: 'number'}, description: '要展示的 JM 编码，1~20 个'},
+            },
+            required: ['ids'],
+            additionalProperties: false,
+        },
+    },
+    download: {
+        name: 'download_comic',
+        label: '加入下载队列',
+        description: '把作品加入下载队列（等价于界面上的下载按钮）。ids 为 JM 编码，最多 8 个；已在队列或已可读的会跳过。会真的开始下载，调用前确认用户要下这几本。',
+        parameters: {
+            type: 'object',
+            properties: {
+                ids: {type: 'array', items: {type: 'number'}, description: 'JM 编码，最多 8 个'},
+            },
+            required: ['ids'],
+            additionalProperties: false,
+        },
+    },
+    favorite: {
+        name: 'favorite_comic',
+        label: '收藏 / 取消收藏',
+        description: '收藏或取消收藏作品（写入本地收藏列表）。value=true 收藏，false 取消收藏。',
+        parameters: {
+            type: 'object',
+            properties: {
+                ids: {type: 'array', items: {type: 'number'}, description: 'JM 编码，最多 8 个'},
+                value: {type: 'boolean', description: 'true 收藏，false 取消收藏，默认 true'},
             },
             required: ['ids'],
             additionalProperties: false,
@@ -106,6 +183,7 @@ function readAiConfig(config, override) {
             local: c.aiToolLocal !== false,
             comic: c.aiToolComic !== false,
             online: c.aiToolOnline !== false,
+            action: c.aiToolAction !== false,
         },
     };
 }
@@ -139,8 +217,12 @@ function messagesUrlOf(cfg) {
 function openAiTools(cfg) {
     const out = [];
     if (cfg.tools.local) out.push(toOpenAi(TOOL_DEFS.local));
+    if (cfg.tools.local) out.push(toOpenAi(TOOL_DEFS.show));
+    if (cfg.tools.local) out.push(toOpenAi(TOOL_DEFS.db));
     if (cfg.tools.comic) out.push(toOpenAi(TOOL_DEFS.comic));
     if (cfg.tools.online) out.push(toOpenAi(TOOL_DEFS.online));
+    if (cfg.tools.action) out.push(toOpenAi(TOOL_DEFS.download));
+    if (cfg.tools.action) out.push(toOpenAi(TOOL_DEFS.favorite));
     return out;
 }
 
@@ -154,8 +236,12 @@ function toOpenAi(def) {
 function anthropicTools(cfg) {
     const out = [];
     if (cfg.tools.local) out.push({name: TOOL_DEFS.local.name, description: TOOL_DEFS.local.description, input_schema: TOOL_DEFS.local.parameters});
+    if (cfg.tools.local) out.push({name: TOOL_DEFS.show.name, description: TOOL_DEFS.show.description, input_schema: TOOL_DEFS.show.parameters});
+    if (cfg.tools.local) out.push({name: TOOL_DEFS.db.name, description: TOOL_DEFS.db.description, input_schema: TOOL_DEFS.db.parameters});
     if (cfg.tools.comic) out.push({name: TOOL_DEFS.comic.name, description: TOOL_DEFS.comic.description, input_schema: TOOL_DEFS.comic.parameters});
     if (cfg.tools.online) out.push({name: TOOL_DEFS.online.name, description: TOOL_DEFS.online.description, input_schema: TOOL_DEFS.online.parameters});
+    if (cfg.tools.action) out.push({name: TOOL_DEFS.download.name, description: TOOL_DEFS.download.description, input_schema: TOOL_DEFS.download.parameters});
+    if (cfg.tools.action) out.push({name: TOOL_DEFS.favorite.name, description: TOOL_DEFS.favorite.description, input_schema: TOOL_DEFS.favorite.parameters});
     return out;
 }
 
@@ -169,8 +255,9 @@ function safeParse(json) {
 async function requestJson(url, init, timeout) {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), timeout);
+    const signal = init.signal ? AbortSignal.any([ac.signal, init.signal]) : ac.signal;
     try {
-        const r = await fetch(url, {...init, signal: ac.signal});
+        const r = await fetch(url, {...init, signal});
         const text = await r.text();
         if (!r.ok) {
             let msg = text.slice(0, 800);
@@ -202,8 +289,9 @@ function headersOf(cfg) {
 async function requestStream(url, init, timeout, onJson) {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), timeout);
+    const signal = init.signal ? AbortSignal.any([ac.signal, init.signal]) : ac.signal;
     try {
-        const r = await fetch(url, {...init, signal: ac.signal});
+        const r = await fetch(url, {...init, signal});
         if (!r.ok) {
             const text = await r.text().catch(() => '');
             let msg = text.slice(0, 500);
@@ -258,7 +346,7 @@ async function callOpenAiStream(cfg, messages, tools, maxTokens, onDelta) {
     if (tools && tools.length) { body.tools = tools; body.tool_choice = 'auto'; }
     const out = {content: '', reasoning_content: '', tool_calls: []};
     const calls = new Map();
-    await requestStream(chatUrlOf(cfg), {method: 'POST', headers: headersOf(cfg), body: JSON.stringify(body)}, cfg.timeout, (j) => {
+    await requestStream(chatUrlOf(cfg), {method: 'POST', headers: headersOf(cfg), body: JSON.stringify(body), signal: cfg.signal}, cfg.timeout, (j) => {
         const d = j?.choices?.[0]?.delta || {};
         if (typeof d.reasoning_content === 'string' && d.reasoning_content) {
             out.reasoning_content += d.reasoning_content;
@@ -295,7 +383,7 @@ async function callOpenAi(cfg, messages, tools, maxTokens) {
     };
     if (tools && tools.length) body.tools = tools;
     if (maxTokens) body.max_tokens = maxTokens;
-    const j = await requestJson(chatUrlOf(cfg), {method: 'POST', headers: headersOf(cfg), body: JSON.stringify(body)}, cfg.timeout);
+    const j = await requestJson(chatUrlOf(cfg), {method: 'POST', headers: headersOf(cfg), body: JSON.stringify(body), signal: cfg.signal}, cfg.timeout);
     const msg = j?.choices?.[0]?.message;
     if (!msg) throw new Error('响应里没有 choices[0].message');
     return msg;
@@ -315,7 +403,7 @@ async function callAnthropic(cfg, messages, tools, maxTokens) {
     if (tools && tools.length) body.tools = tools;
     const h = {'Content-Type': 'application/json', 'anthropic-version': '2023-06-01'};
     if (cfg.apiKey) h['x-api-key'] = cfg.apiKey;
-    const j = await requestJson(messagesUrlOf(cfg), {method: 'POST', headers: h, body: JSON.stringify(body)}, cfg.timeout);
+    const j = await requestJson(messagesUrlOf(cfg), {method: 'POST', headers: h, body: JSON.stringify(body), signal: cfg.signal}, cfg.timeout);
     const blocks = j?.content;
     if (!Array.isArray(blocks)) throw new Error('响应里没有 content 数组');
     return blocks;
@@ -350,9 +438,18 @@ function rowToComic(row, ctx) {
         total_views: String(j.total_views ?? ''),
         likes: String(j.likes ?? ''),
         updateDate: j.update_time ? fmtDate(j.update_time) : '',
+        description: cleanDesc(j.description, j.name),
         inStore: true,
         canRead: isNotEmptySync(path.join(comicDir, `${id}.zip`)),
     };
+}
+
+/** 简介清洗：空、'0'、与标题重复都视为「没有简介」，避免模型把标题当剧情 */
+function cleanDesc(desc, name) {
+    const d = String(desc ?? '').replace(/\s+/g, ' ').trim();
+    const n = String(name ?? '').replace(/\s+/g, ' ').trim();
+    if (!d || d === '0' || d === n) return '';
+    return d.slice(0, 160);
 }
 
 /** 精简给模型看的字段，避免把整段简介塞进上下文 */
@@ -365,6 +462,7 @@ function slimForModel(c) {
         views: c.total_views,
         likes: c.likes,
         update: c.updateDate,
+        desc: c.description || '',
         downloaded: c.canRead,
     };
 }
@@ -386,7 +484,7 @@ async function execTool(name, args, cfg, ctx) {
             sort: ['update_time', 'addtime', 'total_views', 'likes'].includes(args.sort) ? args.sort : 'update_time',
             order: 'DESC',
             banned: 'false',
-            page: 1,
+            page: Math.min(200, Math.max(1, Math.floor(Number(args.page) || 1))),
             pageSize: Math.min(20, Math.max(1, Math.floor(Number(args.limit) || cfg.maxResults))),
         };
         const {total, rows} = await store.comicMeta.page(qo);
@@ -394,8 +492,113 @@ async function execTool(name, args, cfg, ctx) {
         return {
             count: Number(total) || 0,
             comics,
-            payload: {total: Number(total) || 0, returned: comics.length, items: comics.map(slimForModel)},
+            payload: {total: Number(total) || 0, page: qo.page, returned: comics.length, items: comics.map(slimForModel)},
         };
+    }
+
+    if (name === TOOL_DEFS.db.name) {
+        if (!cfg.tools.local) throw new Error('自由查库工具已在设置里关闭');
+        const sql = String(args.sql || '').trim();
+        if (!sql) throw new Error('sql 不能为空');
+        const {rows, returned, truncated} = await store.comicMeta.rawQuery(sql, args.maxRows);
+        const items = rows.map((r) => {
+            const o = {};
+            for (const [k, v] of Object.entries(r)) o[k] = typeof v === 'bigint' ? Number(v) : v;
+            return o;
+        });
+        // 行里带 id 的，补成完整作品，前端才能出卡片
+        const comics = [];
+        for (const row of rows.slice(0, 60)) {
+            const id = Math.floor(Number(row.id));
+            if (!Number.isFinite(id) || id <= 0) continue;
+            const full = await store.comicMeta.get(id);
+            if (full) comics.push(rowToComic(full, ctx));
+        }
+        return {
+            count: returned,
+            comics,
+            payload: {rows: items, returned, truncated, hint: truncated ? '结果被截断，可加 WHERE 或减小 LIMIT 再查' : ''},
+        };
+    }
+
+    if (name === TOOL_DEFS.show.name) {
+        const ids = (Array.isArray(args.ids) ? args.ids : [])
+            .map((n) => Math.floor(Number(n)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .slice(0, 20);
+        if (!ids.length) throw new Error('ids 不能为空');
+        const comics = [];
+        const missing = [];
+        for (const id of ids) {
+            const row = await store.comicMeta.get(id);
+            if (!row) { missing.push(id); continue; }
+            comics.push(rowToComic(row, ctx));
+        }
+        if (comics.length && typeof ctx.resolveLocalState === 'function') await ctx.resolveLocalState(comics);
+        return {
+            count: comics.length,
+            comics,
+            payload: {
+                shown: comics.length,
+                missing,
+                hint: missing.length ? `${missing.join('、')} 本地库里没有，别在回答里提它们` : '',
+            },
+        };
+    }
+
+    if (name === TOOL_DEFS.download.name) {
+        if (!cfg.tools.action) throw new Error('动作类工具已在设置里关闭');
+        const ids = (Array.isArray(args.ids) ? args.ids : [])
+            .map((n) => Math.floor(Number(n)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .slice(0, 8);
+        if (!ids.length) throw new Error('ids 不能为空');
+        if (!ctx.taskManager) throw new Error('下载队列不可用');
+        const results = [];
+        for (const id of ids) {
+            const row = await store.comicMeta.get(id);
+            if (!row) { results.push({id, ok: false, message: '本地库里没有这本，先 fetch-meta 或去主站搜'}); continue; }
+            if (isNotEmptySync(path.join(comicDir, `${id}.zip`))) { results.push({id, ok: true, skipped: 'already', message: '已经下载过了'}); continue; }
+            const comic = rowToComic(row, ctx);
+            const labels = [comic.name, ...(comic.tags || [])].filter(Boolean);
+            try {
+                const r = await ctx.taskManager.addTask(id, labels, {
+                    displayTitle: comic.name,
+                    episodeNumber: id,
+                    withMeta: true,
+                });
+                results.push({id, ok: !!(r && r.ok !== false), message: String(r?.message || '已加入下载队列')});
+            } catch (e) {
+                results.push({id, ok: false, message: String(e.message || e)});
+            }
+        }
+        const queued = results.filter((r) => r.ok && !r.skipped).length;
+        return {
+            count: queued,
+            comics: [],
+            payload: {queued, results, hint: '下载在后台进行，界面「下载任务」里能看到进度'},
+        };
+    }
+
+    if (name === TOOL_DEFS.favorite.name) {
+        if (!cfg.tools.action) throw new Error('动作类工具已在设置里关闭');
+        const ids = (Array.isArray(args.ids) ? args.ids : [])
+            .map((n) => Math.floor(Number(n)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .slice(0, 8);
+        if (!ids.length) throw new Error('ids 不能为空');
+        const value = args.value !== false;
+        const results = [];
+        for (const id of ids) {
+            try {
+                if (value) await store.comicStar.addStar(id);
+                else await store.comicStar.removeStar(id);
+                results.push({id, ok: true, starred: value});
+            } catch (e) {
+                results.push({id, ok: false, message: String(e.message || e)});
+            }
+        }
+        return {count: results.filter((r) => r.ok).length, comics: [], payload: {results}};
     }
 
     if (name === TOOL_DEFS.comic.name) {
@@ -422,6 +625,7 @@ async function execTool(name, args, cfg, ctx) {
                 id,
                 found: true,
                 name: comic.name,
+                desc: comic.description || '',
                 chapters: series.length || 1,
                 readableNow: comic.canRead,
                 downloaded: series.length ? series.filter((s) => s.done).length : (comic.canRead ? 1 : 0),
@@ -471,6 +675,9 @@ function stepDetail(name, args) {
         return parts.join('，') || '按更新时间浏览';
     }
     if (name === TOOL_DEFS.comic.name) return `JM${(args.ids || []).join(' / JM')}`;
+    if (name === TOOL_DEFS.download.name) return `JM${(args.ids || []).join(' / JM')}`;
+    if (name === TOOL_DEFS.favorite.name) return `${args.value === false ? '取消收藏' : '收藏'} JM${(args.ids || []).join(' / JM')}`;
+    if (name === TOOL_DEFS.db.name) return String(args.sql || '').slice(0, 60);
     if (name === TOOL_DEFS.online.name) return `主站搜「${args.keyword || ''}」`;
     return '';
 }
@@ -480,9 +687,11 @@ function stepLabel(name) {
 }
 
 function buildSystemPrompt(cfg, size) {
-    const base = cfg.prompt || DEFAULT_PROMPT;
+    // 自定义提示词只决定「人设/语气」，操作规则始终追加，否则数量上限和工具用法会失效
+    const base = cfg.prompt ? `${cfg.prompt}\n\n${OPERATING_RULES}` : DEFAULT_PROMPT;
     return base
         .replace(/\{\{max_results\}\}/g, String(cfg.maxResults))
+        .replace(/\{\{max_steps\}\}/g, String(cfg.maxSteps))
         .replace(/\{\{library_size\}\}/g, size.toLocaleString('zh-CN'))
         .replace(/\{\{today\}\}/g, new Date().toISOString().slice(0, 10));
 }
@@ -494,6 +703,58 @@ function normalizeHistory(raw) {
         .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
         .slice(-12)
         .map((m) => ({role: m.role, content: m.content.slice(0, 4000)}));
+}
+
+/** 答案清洗：模型常无视「纯文本」要求，输出去掉 Markdown 痕迹，避免界面出现 ** 和表格竖线 */
+function sanitizeAnswer(text) {
+    let t = String(text || '');
+    // 表格分隔行整行删掉
+    t = t.split('\n').filter((line) => !/^\s*\|?\s*[-: ]+\|/.test(line) || !line.includes('|')).join('\n');
+    // 表格行：去掉首尾竖线，内部竖线换成「·」，保持可读
+    t = t.split('\n').map((line) => {
+        if (!line.includes('|')) return line;
+        return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((s) => s.trim()).join(' · ');
+    }).join('\n');
+    // 加粗 / 斜体 / 行首井号
+    t = t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1')
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+        .replace(/`([^`]+)`/g, '$1');
+    return t.trim();
+}
+
+/**
+ * 让右侧卡片跟最终答案对齐：只保留答案里真正点名过的作品。
+ * 认《书名》、认 JM12345、也认表格里的裸编码；命中不到再退回整批检索结果。
+ */
+function alignComicsToAnswer(answer, comics) {
+    const text = String(answer || '');
+    const names = [...text.matchAll(/《([^》]{2,})》/g)].map((m) => m[1].trim());
+    const ids = [
+        ...[...text.matchAll(/\bJM(\d{3,})\b/gi)].map((m) => Number(m[1])),
+        ...[...text.matchAll(/\b(\d{5,7})\b/g)].map((m) => Number(m[1])),
+    ];
+    const norm = (s) => String(s || '').toLowerCase()
+        .replace(/[\s\-_·・:：,，。.、!！?？"'“”‘’【】[\]（）()<>《》]/g, '');
+    const out = [];
+    const seen = new Set();
+    const push = (c) => {
+        const id = Number(c.id);
+        if (seen.has(id)) return;
+        seen.add(id);
+        out.push(c);
+    };
+    for (const c of comics) if (ids.includes(Number(c.id))) push(c);
+    for (const nm of names) {
+        const target = norm(nm);
+        if (target.length < 2) continue;
+        const hit = comics.find((c) => {
+            const cn = norm(c.name);
+            if (!cn) return false;
+            return cn === target || cn.includes(target) || (target.length >= 6 && target.includes(cn));
+        });
+        if (hit) push(hit);
+    }
+    return out;
 }
 
 function dedupeComics(list, max) {
@@ -515,11 +776,15 @@ function dedupeComics(list, max) {
  * hooks.onStep(step) 每完成一个工具就回调一次，hooks.onReason(text) 在模型吐思考时回调，
  * 这样流式接口能把过程实时推给前端，不必等全部跑完。
  */
-async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
+async function runChat({cfg, history, ctx, onStep, onReason, onText, onCards, signal}) {
     const started = Date.now();
     const steps = [];
     const collected = [];
+    // 模型通过 show_comics 明确点名要展示的作品，优先级最高（最后一次调用为准）
+    let presented = [];
     let answer = '';
+    if (signal) cfg.signal = signal;
+    const aborted = () => !!(cfg.signal && cfg.signal.aborted);
     const size = await librarySize(ctx.store);
     const system = buildSystemPrompt(cfg, size);
     const deadline = started + Math.max(cfg.timeout * 3, 120000);
@@ -554,7 +819,7 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
     if (cfg.protocol === 'anthropic') {
         const messages = [{role: 'system', content: system}, ...history];
         let finished = false;
-        for (let i = 0; i < cfg.maxSteps && !finished && Date.now() < deadline; i++) {
+        for (let i = 0; i < cfg.maxSteps && !finished && !aborted() && Date.now() < deadline; i++) {
             const blocks = await callAnthropic(cfg, messages, anthropicTools(cfg));
             const texts = blocks.filter((b) => b.type === 'text').map((b) => b.text);
             const uses = blocks.filter((b) => b.type === 'tool_use');
@@ -570,7 +835,13 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
                     try {
                         const out = await callTool(use.name, args);
                         payload = out.payload;
-                        if (out.comics) collected.push(...out.comics);
+                        if (out.comics) {
+                            collected.push(...out.comics);
+                            if (use.name === TOOL_DEFS.show.name) {
+                                presented = out.comics;
+                                try { onCards && onCards(out.comics); } catch { /* 推送失败不影响主流程 */ }
+                            }
+                        }
                         step = stepOf(use.name, args, t0, out);
                     } catch (e) {
                         ok = false;
@@ -606,7 +877,7 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
     } else {
         const messages = [{role: 'system', content: system}, ...history];
         let finished = false;
-        for (let i = 0; i < cfg.maxSteps && !finished && Date.now() < deadline; i++) {
+        for (let i = 0; i < cfg.maxSteps && !finished && !aborted() && Date.now() < deadline; i++) {
             const msg = await callOpenAiStream(cfg, messages, openAiTools(cfg), null, deltaHooks);
             pushReason(msg.reasoning_content);
             const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
@@ -621,7 +892,13 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
                     try {
                         const out = await callTool(name, args);
                         payload = out.payload;
-                        if (out.comics) collected.push(...out.comics);
+                        if (out.comics) {
+                            collected.push(...out.comics);
+                            if (name === TOOL_DEFS.show.name) {
+                                presented = out.comics;
+                                try { onCards && onCards(out.comics); } catch { /* 推送失败不影响主流程 */ }
+                            }
+                        }
                         step = stepOf(name, args, t0, out);
                     } catch (e) {
                         payload = {error: String(e.message || e)};
@@ -641,7 +918,7 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
             }
             finished = true;
         }
-        if (!answer && collected.length) {
+        if (!answer && !aborted() && (collected.length || steps.length)) {
             // 检索到了作品但模型没给结论：关掉工具再补一轮总结
             const t0 = Date.now();
             try {
@@ -655,11 +932,15 @@ async function runChat({cfg, history, ctx, onStep, onReason, onText}) {
         }
     }
 
-    if (!answer) answer = '模型这轮没有给出结论，换个说法再问一次会更稳。';
+    if (!answer) answer = aborted() ? '已停止。' : '模型这轮没有给出结论，换个说法再问一次会更稳。';
+    answer = sanitizeAnswer(answer);
+    const aligned = alignComicsToAnswer(answer, collected);
+    // 优先级：模型显式点名的（show_comics）> 答案里提到的 > 检索到的整批
+    const finalComics = presented.length ? presented : (aligned.length ? aligned : collected);
     return {
         answer,
         steps,
-        comics: dedupeComics(collected, cfg.maxResults),
+        comics: dedupeComics(finalComics, 20),
         librarySize: size,
         elapsedMs: Date.now() - started,
     };
@@ -776,19 +1057,25 @@ module.exports = function registerAiRoutes(app, ctx) {
             try { res.write(': ping\n\n'); } catch { closed = true; }
         }, 15000);
         // 注意监听 res 而不是 req：req 的 close 在请求体读完就会触发，会把后续推送全吞掉
-        res.on('close', () => { closed = true; clearInterval(heartbeat); });
+        // 前端点「停止」会断开连接：这里同步中断上游模型请求，别让它继续烧额度
+        const abort = new AbortController();
+        // 注意监听 res 而不是 req：req 的 close 在请求体读完就会触发，会把后续推送全吞掉
+        res.on('close', () => { closed = true; clearInterval(heartbeat); abort.abort(); });
 
         write({type: 'start', model: cfg.model, at: started});
         try {
             const out = await runChat({
-                cfg, history, ctx,
+                cfg, history, ctx, signal: abort.signal,
                 onStep: (step) => write({type: 'step', step}),
                 onReason: (text) => write({type: 'reason', text: text.slice(0, 2000)}),
                 onText: (text) => write({type: 'text', text: text.slice(0, 2000)}),
+                onCards: (comics) => write({type: 'cards', comics: comics.slice(0, 20)}),
             });
             write({type: 'done', ok: true, ...out});
         } catch (e) {
-            write({type: 'error', ok: false, message: String(e.message || e), elapsedMs: Date.now() - started});
+            if (!abort.signal.aborted) {
+                write({type: 'error', ok: false, message: String(e.message || e), elapsedMs: Date.now() - started});
+            }
         } finally {
             clearInterval(heartbeat);
             closed = true;

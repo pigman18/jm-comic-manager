@@ -390,8 +390,56 @@ function createAbortError() {
     return err;
 }
 
+/** 读文件头判断真实类型：错误页（html/json）常伪装成 zip/图片，必须提前认出来 */
+function sniffFile(filePath) {
+    let buf;
+    try {
+        const fd = fs.openSync(filePath, 'r');
+        buf = Buffer.alloc(12);
+        fs.readSync(fd, buf, 0, 12, 0);
+        fs.closeSync(fd);
+    } catch {
+        return {kind: 'missing', size: 0};
+    }
+    let size = 0;
+    try { size = fs.statSync(filePath).size; } catch { /* 忽略 */ }
+    const b = buf;
+    if (b.slice(0, 4).toString('hex') === '504b0304' || b.slice(0, 4).toString('hex') === '504b0506' || b.slice(0, 4).toString('hex') === '504b0708') {
+        return {kind: 'zip', size};
+    }
+    if (b.slice(0, 3).toString('hex') === 'ffd8ff') return {kind: 'jpeg', size};
+    if (b.slice(0, 4).toString('hex') === '89504e47') return {kind: 'png', size};
+    if (b.slice(0, 4).toString('hex') === '47494638') return {kind: 'gif', size};
+    if (b.slice(0, 4).toString('ascii') === 'RIFF' && b.slice(8, 12).toString('ascii') === 'WEBP') return {kind: 'webp', size};
+    if (b.slice(0, 2).toString('ascii') === 'BM') return {kind: 'bmp', size};
+    const head = b.slice(0, 12).toString('utf8').trim().toLowerCase();
+    if (head.startsWith('<!doctype') || head.startsWith('<html') || head.startsWith('<')) return {kind: 'html', size};
+    if (head.startsWith('{') || head.startsWith('[')) return {kind: 'json', size};
+    if (size === 0) return {kind: 'empty', size};
+    return {kind: 'unknown', size};
+}
+
+const IMAGE_KINDS = new Set(['jpeg', 'png', 'gif', 'webp', 'bmp', 'avif']);
+
+/** 判断文件是否符合预期类型（下载后校验，防止把错误页当成成品） */
+function fileMatches(filePath, expect) {
+    const info = sniffFile(filePath);
+    if (expect === 'zip') return info.kind === 'zip';
+    if (expect === 'image') return IMAGE_KINDS.has(info.kind);
+    if (expect === 'binary') return info.kind !== 'html' && info.kind !== 'json' && info.kind !== 'empty';
+    return true;
+}
+
+function expectOfPath(filePath) {
+    const ext = String(filePath || '').toLowerCase().split('.').pop();
+    if (ext === 'zip' || ext === 'cbt') return 'zip';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp'].includes(ext)) return 'image';
+    return '';
+}
+
 async function downloadResume(url, filePath, options = {}) {
-    const { onProgress, proxy, signal, limitKBps, ...axiosOpts } = options;
+    const { onProgress, proxy, signal, limitKBps, expect, ...axiosOpts } = options;
+    const expectKind = expect || expectOfPath(filePath);
     let resumeSize = 0;
     const tmpPath = filePath + '.tmp';
     touchFileSync(tmpPath);
@@ -402,7 +450,9 @@ async function downloadResume(url, filePath, options = {}) {
     if (fs.existsSync(tmpPath)) {
         try { resumeSize = fs.statSync(tmpPath).size; } catch { resumeSize = 0; }
     } else if (fs.existsSync(filePath)) {
-        return filePath;
+        // 已存在也要校验：历史版本可能把 51 字节错误页存成了「成品」
+        if (fileMatches(filePath, expectKind)) return filePath;
+        try { fs.rmSync(filePath, {force: true}); } catch { /* 删不掉就让下面覆盖 */ }
     }
 
     const headers = { ...(axiosOpts.headers || {}) };
@@ -423,6 +473,25 @@ async function downloadResume(url, filePath, options = {}) {
     if (signal?.aborted) {
         resp.data?.destroy?.();
         throw createAbortError();
+    }
+
+    const failHard = (message, status) => {
+        try { resp.data?.destroy?.(); } catch { /* 已结束 */ }
+        try { fs.rmSync(tmpPath, {force: true}); } catch { /* 忽略 */ }
+        const err = new Error(message);
+        err.status = status || 502;
+        return err;
+    };
+
+    // 闸一：HTTP 状态。404/403 属于「资源本身不存在」，交给上层重试策略判断
+    if (resp.status !== 200 && resp.status !== 206) {
+        throw failHard(`HTTP ${resp.status}`, resp.status);
+    }
+    // 闸二：内容类型。接口/CDN 常把错误信息用 200 + html/json 返回
+    const ctype = String(resp.headers['content-type'] || '').toLowerCase();
+    const looksError = ctype.includes('text/html') || ctype.includes('application/json') || ctype.includes('text/plain');
+    if (looksError) {
+        throw failHard(`返回的是错误页而不是文件（content-type: ${ctype || '未知'}）`, 502);
     }
 
     const supportRange = resp.status === 206;
@@ -461,7 +530,18 @@ async function downloadResume(url, filePath, options = {}) {
                 signal.addEventListener('abort', onAbort, { once: true });
             }
             writer.on('finish', () => {
-                renameSync(tmpPath, filePath);
+                // 闸三：长度对不上就保留 .tmp 供断点续传，不落成「成品」
+                if (totalSize > 0) {
+                    let got = 0;
+                    try { got = fs.statSync(tmpPath).size; } catch { got = 0; }
+                    if (got !== totalSize) {
+                        const err = new Error(`文件不完整（${got}/${totalSize} 字节）`);
+                        err.status = 502;
+                        reject(err);
+                        return;
+                    }
+                }
+                try { renameSync(tmpPath, filePath); } catch (e) { reject(e); return; }
                 resolve();
             });
             writer.on('error', (err) => { reject(err); });
@@ -481,6 +561,15 @@ async function downloadResume(url, filePath, options = {}) {
         attachProgress((len) => (downloaded += len));
         await doPipe(writer);
     }
+
+    // 闸四：文件魔数。错误页可能伪装成任何 content-type，只有文件头骗不了人
+    if (!fileMatches(filePath, expectKind)) {
+        const info = sniffFile(filePath);
+        try { fs.rmSync(filePath, {force: true}); } catch { /* 忽略 */ }
+        const err = new Error(`下载到的不是有效文件（识别为 ${info.kind}，${info.size} 字节）`);
+        err.status = 502;
+        throw err;
+    }
     return filePath;
 }
 
@@ -497,5 +586,7 @@ module.exports = {
     fetchAllPageData,
     guardStream,
     downloadResume,
+    sniffFile,
+    fileMatches,
     ...Http
 };

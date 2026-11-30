@@ -65,6 +65,7 @@ import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
+import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
 
@@ -93,7 +94,7 @@ const activeDay = ref(0)
 const page = ref(1)
 const hasMore = ref(true)
 
-const currentPageComics = inject<Ref<Comic[]>>('currentPageComics')!
+const currentPageComics = pageComicsRef('serial')
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
 onActivated(() => { currentPageComics.value = list.value })
 
