@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JM 漫画管理器 · 全站优化对照</title>
+<style>
+:root{
+  --bg:#07080b; --panel:#12141a; --panel2:#171a21; --field:#0c0e12;
+  --line:#23262e; --line2:#333844; --text:#e9ebf0; --text2:#9aa0ae; --text3:#6a707d;
+  --blue:#4f7cff; --blue2:#7d9bff; --ok:#30c48d; --warn:#f5b942; --err:#f06060;
+  --radius:10px; --radius-sm:6px; --radius-lg:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+::selection{background:rgba(79,124,255,.35);color:#fff}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:#26282d;border-radius:9px}
+.appbar{position:sticky;top:0;z-index:50;background:rgba(7,8,11,.9);backdrop-filter:blur(18px);border-bottom:1px solid #1d2027}
+.bar-inner{max-width:1720px;margin:0 auto;padding:14px 24px 12px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
+.brand-mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#3357e8,#7d9bff);display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;box-shadow:0 8px 24px rgba(79,124,255,.28)}
+.brand h1{font-size:16px;margin:0;letter-spacing:.2px}
+.brand small{display:block;font-size:10.5px;color:var(--text3);font-weight:400;margin-top:3px;letter-spacing:.4px}
+.legend{display:flex;gap:7px;margin-left:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:25px;padding:0 9px;border-radius:999px;font-size:10.5px;border:1px solid #242833;background:#101218;color:#b6bdcb;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:99px;display:inline-block}
+.dot.p0{background:#f06060}.dot.p1{background:#f5b942}.dot.p2{background:#7d9bff}.dot.ok{background:#30c48d}
+.mode{margin-left:auto;display:flex;gap:2px;padding:3px;background:#101218;border:1px solid #242833;border-radius:9px}
+.mode button{border:0;background:transparent;color:#8c93a2;height:27px;padding:0 12px;border-radius:7px;font-size:11.5px;cursor:pointer}
+.mode button.active{background:#23345f;color:#e9edff}
+.index{max-width:1720px;margin:0 auto;padding:0 24px 13px;display:flex;gap:6px;overflow:auto;scrollbar-width:none}
+.index::-webkit-scrollbar{display:none}
+.index a{height:26px;padding:0 9px;display:flex;align-items:center;gap:6px;border:1px solid #20232b;border-radius:7px;background:#0d0f14;color:#8d94a3;font-size:10.5px;white-space:nowrap}
+.index a:hover{border-color:#39415a;color:#cfd5e4}
+.index a b{font-weight:700;color:#667089}
+.wrap{max-width:1720px;margin:0 auto;padding:26px 24px 80px}
+.boards{display:flex;flex-direction:column;gap:44px}
+.board{scroll-margin-top:126px}
+.board-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.board-num{width:46px;height:46px;border-radius:12px;border:1px solid #252a35;background:linear-gradient(180deg,#151922,#0f1117);display:grid;place-items:center;font-size:15px;font-weight:800;color:#8ea6ff;flex:none}
+.board-head h2{margin:1px 0 5px;font-size:19px;letter-spacing:.2px}
+.board-head p{margin:0;color:#7e8594;font-size:12px;line-height:1.6}
+.board-tags{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding-top:4px}
+.viewtabs{display:flex;gap:6px;margin:0 0 14px 60px}
+.viewtabs button{border:1px solid #242833;background:#0d0f14;color:#8f97a7;height:29px;padding:0 13px;border-radius:7px;font-size:11.5px;cursor:pointer}
+.viewtabs button.active{border-color:#38518f;background:#172342;color:#dce4ff}
+.view{display:none}.view.active{display:block}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{min-width:0}
+.col-head{height:30px;display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sidebadge{font-size:10px;letter-spacing:.7px;padding:3px 7px;border-radius:5px;border:1px solid #2b303c;color:#9ea6b7;background:#11131a}
+.sidebadge.right{border-color:#2f4b86;background:#14203a;color:#a9bdf8}
+.col-label{font-size:11.5px;color:#7c8494;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zoom{margin-left:auto;border:1px solid #242833;background:#0d0f14;color:#7f8797;height:24px;padding:0 8px;border-radius:5px;font-size:10px;cursor:pointer}
+.zoom:hover{color:#cfd5e3;border-color:#39415a}
+.device{position:relative;width:100%;aspect-ratio:3/2;border-radius:12px;overflow:hidden;background:#050608;border:1px solid #20232b;box-shadow:0 14px 35px rgba(0,0,0,.28)}
+.stage{position:absolute;left:0;top:0;width:1200px;height:800px;transform-origin:0 0;background:#0a0b0e}
+.shot-img{width:1200px;height:800px;display:block;object-fit:cover}
+.notes{margin:14px 0 0 60px;border-left:2px solid #20242e;padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:9px;align-items:flex-start;font-size:11.8px;line-height:1.65;color:#99a0af}
+.note .n{flex:none;width:19px;height:19px;border-radius:50%;border:1px solid #2a303c;background:#101218;display:grid;place-items:center;font-size:9.5px;color:#8791a5;margin-top:1px}
+.note .lv{flex:none;margin-top:1px;font-size:9px;font-weight:700;letter-spacing:.3px;padding:1px 5px;border-radius:4px;border:1px solid #333;color:#aeb6c5}
+.note .lv.p0{color:#ff9b9b;border-color:#5a2b2b;background:#2a1414}
+.note .lv.p1{color:#f4cf82;border-color:#554322;background:#251d10}
+.note .lv.p2{color:#a9bdf8;border-color:#2e426e;background:#111b31}
+.note b{color:#d8dde8;font-weight:600}
+.mk{width:18px;height:18px;border-radius:99px;background:#4f7cff;color:#fff;display:inline-grid;place-items:center;font-size:9.5px;font-weight:700;box-shadow:0 0 0 2px rgba(79,124,255,.18);position:absolute;z-index:6;pointer-events:none}
+.mk.warn{background:#c88a1d}.mk.err{background:#c74a4a}
+.only-left .col.right{display:none}
+.only-right .col.left{display:none}
+.only-left .compare,.only-right .compare{grid-template-columns:1fr}
+.only-left .device,.only-right .device{max-width:1100px;margin:0 auto}
+.zoomlayer{position:fixed;inset:0;z-index:100;background:rgba(2,3,6,.92);backdrop-filter:blur(8px);display:none;padding:28px;overflow:auto}
+.zoomlayer.show{display:flex;align-items:flex-start;justify-content:center}
+.zoombox{position:relative;width:1200px;height:800px;flex:none;border-radius:12px;overflow:hidden;background:#0a0b0e;border:1px solid #2c3140;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.zoombox .stage{position:static;transform:none!important}
+.zoom-close{position:fixed;right:26px;top:22px;z-index:101;border:1px solid #3a4152;background:#151922;color:#d8deea;border-radius:8px;height:34px;padding:0 13px;cursor:pointer}
+@media(max-width:1320px){.compare{grid-template-columns:1fr}.device{max-width:1000px;margin:0 auto}.bar-inner{flex-wrap:wrap}.legend{order:5}.mode{margin-left:0}}
+@media(max-width:760px){.wrap{padding:18px 12px 60px}.bar-inner,.index{padding-left:12px;padding-right:12px}.board-head{margin-left:0}.notes{margin-left:0}.viewtabs{margin-left:0}.board-head h2{font-size:16px}.legend{display:none}.zoombox{transform-origin:0 0}}
+
+/* ── shared mock app ── */
+.mock{position:relative;width:1200px;height:800px;background:var(--bg);color:var(--text);display:flex;overflow:hidden;font-size:12px}
+.m-side{width:196px;flex:none;background:#0b0c10;border-right:1px solid #1d2028;padding:12px 10px 13px;display:flex;flex-direction:column}
+.m-logo{height:36px;display:flex;align-items:center;gap:9px;padding:0 7px;font-weight:800;letter-spacing:.3px;font-size:13.5px}
+.m-logo .mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3154e0,#86a8ff);display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff}
+.m-group{font-size:9.5px;color:#5b6270;padding:14px 9px 5px;letter-spacing:.8px}
+.m-nav{height:33px;border-radius:7px;display:flex;align-items:center;gap:9px;padding:0 9px;color:#929aa9;font-size:11.5px;white-space:nowrap;position:relative}
+.m-nav .i{width:16px;text-align:center;color:#70798b;font-size:13px}
+.m-nav.active{background:#17203a;color:#dbe4ff}
+.m-nav.active .i{color:#7d9bff}
+.m-side-bottom{margin-top:auto;border-top:1px solid #1d2028;padding:10px 4px 0}
+.m-user{display:flex;align-items:center;gap:8px;padding:6px 5px 9px}
+.m-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#2d374c,#505d77);display:grid;place-items:center;font-size:11px;color:#dbe2ef}
+.m-user-name{font-size:11px;color:#d7dce7;line-height:1.2}.m-user-sub{font-size:9.5px;color:#656e7e;margin-top:2px}
+.m-progress{height:4px;background:#1d2028;border-radius:9px;margin:2px 5px 9px;overflow:hidden}.m-progress i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#3559da,#79a0ff);border-radius:9px}
+.m-logout{height:29px;border:1px solid #242833;border-radius:6px;display:grid;place-items:center;color:#9aa1b0;font-size:10.5px}
+.m-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.m-top{height:50px;flex:none;border-bottom:1px solid #1d2028;display:flex;align-items:center;padding:0 20px;gap:9px;background:#0a0b0e}
+.m-title{font-size:14px;font-weight:700;letter-spacing:.1px;margin-right:8px;white-space:nowrap}
+.m-top-actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+.m-top-btn{position:relative;height:27px;display:flex;align-items:center;gap:5px;border-radius:6px;padding:0 8px;color:#a7aebb;font-size:10.5px;background:#0f1116;border:1px solid #22262f;white-space:nowrap}
+.m-top-btn.primary{background:#1b2a50;border-color:#345193;color:#c9d8ff}
+.m-top-btn.green{color:#4ed5a4;border-color:#245844;background:#10221b}
+.m-sync{display:flex;align-items:center;gap:8px;border:1px solid #232a3a;background:#0d111a;border-radius:7px;height:30px;padding:0 9px}
+.m-sync-item{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#8fa1c8}
+.m-sync-item b{font-weight:600;color:#c8d7ff;font-variant-numeric:tabular-nums}
+.m-sync-bar{width:42px;height:3px;border-radius:9px;background:#1d2332;overflow:hidden}.m-sync-bar i{display:block;height:100%;width:50%;background:#5b82ff}
+.m-badge{min-width:15px;height:15px;border-radius:9px;background:#2d3f7d;color:#dce6ff;font-size:9px;display:grid;place-items:center;padding:0 4px}
+.m-content{flex:1;min-height:0;padding:14px 18px 12px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.m-footline{margin-top:auto;text-align:center;color:#5c6370;font-size:10.5px;padding:8px 0 2px;letter-spacing:.2px}
+.m-toolbar{background:#101218;border:1px solid #20242d;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:8px;flex:none}
+.m-input{height:35px;background:#0b0d11;border:1px solid #272c37;border-radius:6px;display:flex;align-items:center;gap:7px;padding:0 10px;color:#9ba3b2;min-width:0;flex:1}
+.m-input .ph{color:#5f6878;font-size:10.5px}
+.m-input .search-i{color:#6a7385;font-size:14px}
+.m-seg{display:flex;border:1px solid #272c37;background:#0b0d11;border-radius:6px;overflow:hidden;height:35px;flex:none}
+.m-seg span{display:flex;align-items:center;padding:0 11px;color:#8991a1;font-size:10.5px;border-right:1px solid #232833}
+.m-seg span:last-child{border-right:0}.m-seg span.on{color:#dce5ff;background:#1b294b}
+.m-btn{height:31px;padding:0 12px;border-radius:6px;border:1px solid #2a303c;background:#151922;color:#aeb6c5;display:flex;align-items:center;gap:5px;font-size:10.5px;white-space:nowrap;flex:none}
+.m-btn.primary{background:#2b4fd4;border-color:#4f7cff;color:#fff}
+.m-btn.ghost{background:#0d0f14;color:#7e8797}
+.m-btn.danger{color:#e68b8b;border-color:#4a2b2d;background:#1b1214}
+.m-btn.on{background:#1b294b;border-color:#36528e;color:#d6e2ff}
+.m-chip{height:23px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border:1px solid #2b303c;border-radius:5px;color:#a9b2c2;background:#141821;font-size:10.5px;white-space:nowrap}
+.m-chip.active{border-color:#3f5f9f;background:#182442;color:#d6e2ff}
+.m-chip .x{color:#687184}
+.m-selected{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:24px}
+.m-result{display:flex;align-items:center;gap:8px;font-size:10.5px;color:#636b7a;padding:9px 2px 6px;flex:none}
+.m-result b{color:#8e97a8;font-weight:500}
+.m-result .links{margin-left:auto;display:flex;gap:10px}.m-result .links span{color:#697283}
+.m-grid{display:grid;grid-template-columns:repeat(5,182px);gap:12px 14px;align-content:start;flex:none}
+.m-card{width:182px;height:280px;background:#12141a;border:1px solid #23262e;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.m-cover{height:184px;position:relative;overflow:hidden;background:linear-gradient(135deg,#252a38,#151820);display:flex;align-items:center;justify-content:center;flex:none}
+.m-cover .coverline{position:absolute;inset:18px;border:1px solid rgba(255,255,255,.06);border-radius:5px}
+.m-cover .coverword{font-size:10.5px;letter-spacing:2px;color:#7f8ba3;border:1px dashed rgba(255,255,255,.12);padding:7px 10px;border-radius:4px;background:rgba(12,14,20,.42)}
+.m-cover.art1{background:radial-gradient(circle at 26% 20%,#3a4b78 0,#1a2030 44%,#11141b 100%)}
+.m-cover.art2{background:radial-gradient(circle at 74% 26%,#5b3d4d 0,#2b1d26 42%,#141017 100%)}
+.m-cover.art3{background:radial-gradient(circle at 30% 80%,#2b5b55 0,#142523 44%,#0f1514 100%)}
+.m-cover.art4{background:radial-gradient(circle at 72% 18%,#66573a 0,#2b2519 43%,#15130e 100%)}
+.m-cover.art5{background:radial-gradient(circle at 22% 32%,#5a415f 0,#281c2d 42%,#141017 100%)}
+.m-cover.art6{background:radial-gradient(circle at 62% 74%,#344f75 0,#172033 43%,#0f1219 100%)}
+.m-cover .artline{position:absolute;width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.05)}
+.m-cover .artline.b{width:70px;height:170px;border-radius:8px;transform:rotate(26deg)}
+.m-ribbon{position:absolute;left:8px;top:8px;height:19px;border-radius:4px;padding:0 6px;display:flex;align-items:center;font-size:9.5px;background:#3b4354;color:#eef1f7}
+.m-ribbon.read{left:auto;right:8px;background:#1c6f55;color:#c6f5e5}
+.m-ribbon.local{background:#25448e;color:#dbe6ff}
+.m-body{padding:7px 8px 0;display:flex;flex-direction:column;min-height:0;flex:1}
+.m-card-title{font-size:12.5px;font-weight:650;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e6e8ee}
+.m-card-author{font-size:10.5px;color:#7d9bff;line-height:1.3;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-card-tags{display:flex;gap:4px;margin-top:6px;overflow:hidden;height:18px}
+.m-card-tags span{font-size:9px;line-height:16px;height:17px;padding:0 5px;border:1px solid #2b303c;border-radius:3px;color:#8a92a2;background:#171a22;white-space:nowrap}
+.m-card-date{font-size:9.5px;color:#646d7e;margin-top:auto;display:flex;align-items:center;gap:5px;padding:3px 0}
+.m-card-actions{height:26px;border-top:1px solid #1d2129;display:flex;align-items:center;padding:0 5px;gap:2px;flex:none}
+.m-card-actions span{width:25px;height:21px;border-radius:4px;display:grid;place-items:center;color:#8a93a4;font-size:12px}
+.m-card-actions span.hot{color:#e7c05b}.m-card-actions span.blue{color:#7d9bff}
+.m-card-actions .more{margin-left:auto;color:#626b7a}
+.m-pager{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:auto;padding:8px 0 1px;flex:none;background:#0c0e13;border-top:1px solid #1e222b;position:relative;z-index:2}
+.m-pager span{min-width:24px;height:24px;border-radius:5px;display:grid;place-items:center;font-size:10px;color:#7f8797;border:1px solid transparent}
+.m-pager span.on{border-color:#34549a;background:#16213c;color:#d6e2ff}
+.m-pager select{height:24px;background:#0e1117;color:#8891a1;border:1px solid #272c37;border-radius:5px;font-size:9.5px;margin-left:5px}
+.m-home-section{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.m-sec-head{display:flex;align-items:center;gap:8px;height:24px}
+.m-sec-head b{font-size:12.5px}.m-sec-head .sub{font-size:10px;color:#666f80}
+.m-sec-head .more{margin-left:auto;font-size:10px;color:#748099}
+.m-sec-head .m-btn{height:24px;padding:0 8px;font-size:9.5px}
+.m-note-card{background:#101218;border:1px solid #20242d;border-radius:8px;padding:11px 13px;color:#929bab;font-size:10.5px;line-height:1.6}
+.m-kpi{display:flex;gap:7px}.m-kpi .k{background:#151922;border:1px solid #262b36;border-radius:7px;padding:8px 10px;min-width:86px}
+.m-kpi .k b{display:block;font-size:17px;color:#dfe4ee}.m-kpi .k span{font-size:9.5px;color:#737d8e}
+.m-comment{background:#11141b;border:1px solid #20242c;border-radius:8px;padding:11px 13px}
+.m-comment .ch{display:flex;gap:8px;align-items:center;color:#8f98a9;font-size:10px}
+.m-comment .ch b{color:#c3cad7;font-size:10.5px}
+.m-comment .cc{color:#70798a;font-size:10.5px;margin-top:8px;line-height:1.5}
+.m-comment .cf{display:flex;gap:13px;margin-top:8px;font-size:9.5px;color:#5e6878}
+.m-forum-layout{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:14px;min-height:0;flex:1}
+.m-forum-main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
+.m-rail{display:flex;flex-direction:column;gap:10px}
+.m-rail-card{background:#101218;border:1px solid #20242d;border-radius:8px;padding:11px 12px}
+.m-rail-card b{font-size:11px}.m-rail-card .sub{font-size:9.5px;color:#626b7c;margin-top:4px;line-height:1.5}
+.m-rail-row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:10px;color:#8e97a7}.m-rail-row span:last-child{margin-left:auto;color:#677080}
+.m-history-row{height:76px;border-bottom:1px solid #1b1f27;display:flex;align-items:center;gap:10px;padding:0 4px}
+.m-history-thumb{width:50px;height:62px;border-radius:6px;background:linear-gradient(135deg,#2a3142,#161920);flex:none;position:relative;overflow:hidden}
+.m-history-thumb:after{content:"封面";position:absolute;inset:0;display:grid;place-items:center;font-size:8px;color:#687386}
+.m-history-main{min-width:0;flex:1}.m-history-main b{font-size:11.5px;color:#e0e4ec;display:block}.m-history-main .meta{font-size:9.5px;color:#6d7585;margin-top:5px;display:flex;gap:10px}
+.m-history-main .tags{display:flex;gap:4px;margin-top:5px}.m-history-main .tags span{font-size:8.5px;color:#8590a2;border:1px solid #2a303c;border-radius:3px;height:15px;line-height:14px;padding:0 4px}
+.m-ai-layout{display:flex;height:100%;min-height:0;border:1px solid #20242d;border-radius:9px;overflow:hidden;background:#0e1015}
+.m-ai-sessions{width:166px;border-right:1px solid #20242d;padding:10px;flex:none;background:#0c0e13}
+.m-ai-session{height:34px;border-radius:6px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#838c9d;margin-bottom:4px}.m-ai-session.on{background:#18233d;color:#d7e1ff}
+.m-ai-chat{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-ai-head{height:40px;border-bottom:1px solid #20242d;display:flex;align-items:center;padding:0 12px;font-size:11px;color:#b3bbc9;gap:7px}
+.m-ai-msgs{flex:1;padding:13px 14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.m-bubble{max-width:78%;padding:9px 11px;border-radius:8px;background:#161a23;border:1px solid #252a35;font-size:10.5px;line-height:1.6;color:#aeb6c5}
+.m-bubble.me{margin-left:auto;background:#1a294b;border-color:#2d477d;color:#d6e2ff}
+.m-bubble b{color:#e3e8f2}
+.m-ai-input{margin:0 10px 10px;border:1px solid #2a3040;border-radius:7px;background:#0b0d12;padding:8px 9px;font-size:10px;color:#697283;display:flex;align-items:center}
+.m-ai-input .send{margin-left:auto;background:#3156d6;border-radius:5px;padding:5px 9px;color:#fff;font-size:9.5px}
+.m-ai-results{border-left:1px solid #20242d;width:368px;flex:none;display:flex;flex-direction:column;background:#0c0e13}
+.m-ai-results .h{height:40px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20242d;font-size:10.5px;color:#848d9e}
+.m-mini-card{display:flex;gap:8px;padding:8px;border:1px solid #242a35;border-radius:7px;background:#12151c;margin:8px 10px 0}
+.m-mini-cover{width:54px;height:72px;border-radius:4px;background:linear-gradient(135deg,#303b57,#161b25);flex:none;display:grid;place-items:center;font-size:8px;color:#76829a}
+.m-mini-main{min-width:0;flex:1}.m-mini-main b{display:block;font-size:10.5px;color:#dde2ec}.m-mini-main span{display:block;font-size:9px;color:#6d7688;margin-top:4px}
+.m-mini-card .go{margin-left:auto;align-self:center;font-size:9px;color:#89a4ff}
+/* dialogs */
+.m-dim{position:absolute;inset:0;background:rgba(0,0,0,.66);z-index:2}
+.m-dialog{position:absolute;z-index:3;background:#12141a;border:1px solid #2a2f3a;border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+.m-dlg-head{height:48px;border-bottom:1px solid #242833;display:flex;align-items:center;padding:0 12px 0 16px;gap:9px;flex:none}
+.m-dlg-title{font-size:13px;font-weight:700}.m-dlg-head .sp{margin-left:auto}.m-x{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;color:#7f8898;border:1px solid transparent}.m-x:hover{border-color:#2c3240}
+.m-dlg-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 16px}
+.m-tabs{display:flex;gap:0;align-items:center}.m-tab{height:34px;padding:0 12px;border-bottom:2px solid transparent;display:flex;align-items:center;gap:5px;font-size:11px;color:#7e8797}.m-tab.on{color:#dfe6ff;border-color:#4f7cff;background:#141b2b}
+.m-form-row{display:flex;align-items:center;gap:12px;min-height:38px;border-bottom:1px solid #1c2028;font-size:10.5px;color:#7f899a}
+.m-form-row .lab{width:72px;flex:none;color:#6f798a}.m-form-row .val{flex:1;color:#aeb6c5}.m-form-row .need{font-size:8.5px;color:#e0a84a;border:1px solid #564222;background:#241c11;border-radius:3px;padding:1px 4px;margin-left:6px}
+.m-reader{position:absolute;inset:0;background:#0b1020;display:flex;flex-direction:column}
+.m-reader-top{height:52px;background:rgba(15,23,42,.95);border-bottom:1px solid rgba(148,163,184,.22);display:flex;align-items:center;padding:0 16px;gap:12px;font-size:11px;color:#a9b7cd}
+.m-reader-stage{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 20px;min-height:0;position:relative}
+.m-reader-nav{width:46px;height:56px;border:1px solid rgba(148,163,184,.32);border-radius:9px;background:#1e293b;display:grid;place-items:center;color:#c8d4e5;font-size:20px;flex:none}
+.m-page{height:100%;max-height:660px;aspect-ratio:3/4;border-radius:4px;background:#e8e9ed;box-shadow:0 12px 48px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;padding:28px;flex:none}
+.m-page .panel{flex:1;border:1px solid #b8bac2;background:#f5f5f7;border-radius:3px;position:relative;overflow:hidden}
+.m-page .panel:before,.m-page .panel:after{content:"";position:absolute;background:#d3d5dc}
+.m-page .panel:before{left:12%;right:12%;top:18%;height:16%}
+.m-page .panel:after{left:12%;right:32%;top:42%;height:8%}
+.m-page .cap{font-size:8px;color:#91949d;text-align:center}
+.m-thumbrail{width:96px;flex:none;background:#090d18;border-right:1px solid #192238;padding:8px;display:flex;flex-direction:column;gap:6px}
+.m-thumb{height:84px;border-radius:4px;background:#111827;border:1px solid #25314b;display:flex;align-items:flex-end;padding:5px;font-size:8px;color:#5c6b83}
+.m-thumb.on{border-color:#4f7cff}
+.m-reader-tools{width:156px;flex:none;background:#0d1423;border-left:1px solid #192238;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:9.5px;color:#8a97ad}
+.m-reader-tools .toolline{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #192238;padding-bottom:7px}
+.m-reader-bottom{height:52px;border-top:1px solid #192238;background:#080c15;display:flex;align-items:center;gap:10px;padding:0 14px;color:#7d8ba3;font-size:9.5px}
+.m-reader-bottom .range{margin-left:auto;display:flex;align-items:center;gap:8px}
+.m-rangebar{width:180px;height:4px;border-radius:9px;background:#192238;overflow:hidden}.m-rangebar i{display:block;width:24%;height:100%;background:#4f7cff}
+/* gallery boards */
+.gallery-stage{background:#0a0b0e;padding:16px;display:flex;gap:12px}
+.gallery-col{flex:1;min-width:0;background:#0e1015;border:1px solid #20242d;border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.gallery-col b{font-size:10px;color:#8c96a8;font-weight:600}.gallery-col small{font-size:8.5px;color:#5d6675;line-height:1.4}
+.gallery-col img{width:100%;height:398px;object-fit:contain;object-position:top;filter:saturate(.8)}
+.shell-left{display:flex;height:800px}
+.shell-left-side{width:196px;height:800px;object-fit:cover;object-position:top}
+.shell-left-main{flex:1;display:flex;flex-direction:column;background:#0a0b0e}
+.shell-left-top{width:100%;height:50px;object-fit:cover}
+.shell-left-body{flex:1;padding:18px;display:grid;grid-template-columns:repeat(5,182px);gap:14px;opacity:.45}
+.shell-left-body .sk{height:280px;border:1px solid #20242d;background:#101218;border-radius:8px}
+.card-gallery-right{padding:28px 40px;display:flex;flex-direction:column;gap:16px}
+.card-gallery-title{display:flex;align-items:center;gap:10px}.card-gallery-title b{font-size:15px}.card-gallery-title span{font-size:10.5px;color:#6d7687}
+.card-gallery{display:flex;gap:18px;align-items:flex-start}
+.card-spec{width:242px;background:#101218;border:1px solid #242a35;border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.card-spec .ttl{font-size:10.5px;color:#91a0b8;display:flex;align-items:center;justify-content:space-between}.card-spec .ttl span{font-size:8.5px;color:#5f6a7d}
+.card-big{width:208px;height:322px}
+.card-big .m-cover{height:208px}.card-big .m-body{padding:8px 9px 0}.card-big .m-card-title{font-size:13px}.card-big .m-card-actions{height:30px}.card-big .m-card-actions span{width:29px;font-size:13px}
+.action-matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:1px}
+.action-matrix i{height:25px;border:1px solid #272d39;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:8.8px;color:#8e99ac;font-style:normal;background:#141821}
+.action-matrix i.on{border-color:#31508e;background:#17233d;color:#c7d5fb}
+.spec-note{font-size:9px;color:#657082;line-height:1.6;border-top:1px solid #1f242d;padding-top:8px}
+.mock-caption{position:absolute;left:14px;bottom:10px;font-size:9px;color:#596171;background:#090b0f;border:1px solid #1d2129;border-radius:5px;padding:4px 7px;z-index:5}
+/* appendix */
+.appendix{margin-top:48px;border-top:1px solid #20242d;padding-top:26px}
+.appendix h3{margin:0 0 7px;font-size:16px}.appendix p{margin:0 0 16px;color:#737b8b;font-size:11.5px}
+.appendix-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.appendix-card{background:#0e1015;border:1px solid #20242d;border-radius:10px;padding:16px}
+.appendix-card h4{margin:0 0 9px;font-size:12px;color:#aeb6c6}
+.appendix-card .setup{background:#0e0f11;border:1px solid #242833;border-radius:10px;padding:16px;width:100%;min-height:320px;display:flex;flex-direction:column}
+.appendix-card .setup h5{margin:0;font-size:16px}.appendix-card .setup p{margin:7px 0 13px;font-size:10px;color:#6d7585}
+.appendix-card .setup .row{height:34px;border:1px solid #242833;border-radius:5px;background:#0b0d11;display:flex;align-items:center;padding:0 9px;font-size:10px;color:#7f899a;margin-bottom:8px}
+.appendix-card .setup .row b{color:#b7c0cf;font-weight:500;margin-left:5px}
+.appendix-card .setup .go{margin-top:auto;height:32px;border-radius:6px;background:#2b4fd4;display:grid;place-items:center;font-size:10.5px;color:#fff}
+.appendix-card .setup.optimized .restart{margin-top:7px;font-size:9.5px;color:#d8ad5d;background:#241c11;border:1px solid #554322;border-radius:5px;padding:6px 8px}
+.m-meta-left{width:338px;flex:none;border-right:1px solid #242833;padding:14px 16px;display:flex;flex-direction:column;gap:9px;overflow:hidden;background:#12141a}
+.m-meta-right{flex:1;min-width:0;display:flex;flex-direction:column;background:#0f1116;overflow:hidden}
+.m-meta-cover{width:96px;height:128px;border-radius:5px;background:linear-gradient(135deg,#303a55,#171b24);display:grid;place-items:center;font-size:8.5px;color:#77849a;flex:none}
+.m-meta-name{font-size:14px;font-weight:700;line-height:1.35;color:#e8eaf0;margin:0}
+.m-meta-sub{font-size:9.5px;color:#6a7383;margin-top:5px}
+.m-meta-tagline{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.m-meta-tagline span{font-size:9px;border:1px solid #2a303b;border-radius:3px;padding:2px 5px;color:#8a94a6;background:#171b23}
+.m-meta-field{font-size:9.5px;line-height:1.5;color:#788293}.m-meta-field b{color:#a8b1c2;font-weight:500}
+.m-meta-desc{font-size:9.5px;line-height:1.65;color:#7e8798;max-height:74px;overflow:hidden}
+.m-meta-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.m-meta-stat{border:1px solid #242a35;background:#171a22;border-radius:6px;padding:7px 8px}.m-meta-stat b{display:block;color:#dfe3ec;font-size:14px}.m-meta-stat span{font-size:8.5px;color:#6e7788}
+.m-chapter-tool{height:46px;border-bottom:1px solid #23262f;display:flex;align-items:center;gap:7px;padding:0 12px;flex:none}
+.m-chapter-table{flex:1;min-height:0;overflow:hidden;padding:0 12px}
+.m-chapter-head{height:30px;display:grid;grid-template-columns:37px 1fr 74px 82px;align-items:center;background:#11141a;border-bottom:1px solid #23262f;color:#697385;font-size:9px;padding:0 4px}
+.m-chapter-row{height:39px;display:grid;grid-template-columns:37px 1fr 74px 82px;align-items:center;border-bottom:1px solid #1b1f27;color:#9da6b6;font-size:9.5px;padding:0 4px}
+.m-check{width:13px;height:13px;border:1px solid #404757;border-radius:3px;display:inline-block;background:#0c0e12}.m-check.on{border-color:#4f7cff;background:#3156d6;box-shadow:inset 0 0 0 2px #0f1116}
+.m-status{height:19px;border-radius:4px;padding:0 5px;display:inline-flex;align-items:center;font-size:8.5px;border:1px solid #2b5a49;color:#42d19b;background:#102219;white-space:nowrap}
+.m-op{width:44px;height:22px;border:1px solid #345193;border-radius:4px;display:grid;place-items:center;font-size:8.5px;color:#b9cdfd;background:#14203a}
+.m-chapter-foot{height:42px;border-top:1px solid #23262f;display:flex;align-items:center;padding:0 12px;font-size:9px;color:#687283;flex:none;gap:6px}
+.m-comment-row{padding:8px 12px;border-bottom:1px solid #1b1f27;font-size:9.5px;color:#8791a2}
+.m-comment-row .h{display:flex;align-items:center;gap:6px;color:#626d80;font-size:8.5px}.m-comment-row .h b{font-size:9.5px;color:#bac2d0}.m-comment-row .t{color:#7b8596;margin-top:5px}[data-v]{}
+.m-comment-input{margin:7px 12px 0;border:1px solid #2a3040;border-radius:6px;background:#0c0e12;padding:7px 8px;font-size:9px;color:#5f6878;display:flex;align-items:center}.m-comment-input .send{margin-left:auto;background:#2b4fd4;color:#fff;border-radius:4px;padding:4px 8px;font-size:8.5px}
+.m-comment-foot{height:34px;display:flex;align-items:center;gap:5px;padding:0 12px;margin-top:auto;font-size:9px;color:#6b7484;flex:none}
+.m-comment-foot .sp{margin-left:auto}
+.m-center-pager{flex:1;display:flex;align-items:center;justify-content:center;gap:4px}
+.m-center-pager span{min-width:19px;height:19px;border-radius:4px;display:grid;place-items:center;color:#778396;font-size:8.5px;border:1px solid transparent}
+.m-center-pager span.on{border-color:#34549a;background:#16213c;color:#d6e2ff}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <div class="bar-inner">
+    <div class="brand">
+      <div class="brand-mark">JM</div>
+      <div><h1>全站优化对照</h1><small>17 组画板 · 1200×800 · 左侧现状 / 右侧优化</small></div>
+    </div>
+    <div class="legend">
+      <span class="pill"><i class="dot p0"></i>P0 功能错误</span>
+      <span class="pill"><i class="dot p1"></i>P1 一致性</span>
+      <span class="pill"><i class="dot p2"></i>P2 打磨</span>
+      <span class="pill"><i class="dot ok"></i>截图已做中性遮挡</span>
+    </div>
+    <div class="mode">
+      <button class="active" data-mode="both">并排</button>
+      <button data-mode="left">只看现状</button>
+      <button data-mode="right">只看优化</button>
+    </div>
+  </div>
+  <div class="index" id="index"></div>
+</div>
+<div class="wrap">
+  <div class="boards" id="boards"></div>
+  <section class="appendix">
+    <h3>附板 · 首次配置 / 登录</h3>
+    <p>首启页与登录弹窗不单开展板，只保留关键差异。首启本身已有重启分支，问题在于普通设置页没有同等提示。</p>
+    <div class="appendix-grid">
+      <div class="appendix-card">
+        <h4>现状 · 首次配置</h4>
+        <div class="setup">
+          <h5>首次配置</h5>
+          <p>选择数据目录后开始使用</p>
+          <div class="row">数据目录 <b>F:\jm</b></div>
+          <div class="row">端口 <b>47310</b></div>
+          <div class="row">账号 <b>已填写</b></div>
+          <div class="go">保存并开始使用</div>
+        </div>
+      </div>
+      <div class="appendix-card">
+        <h4>优化后 · 首次配置</h4>
+        <div class="setup optimized">
+          <h5>首次配置</h5>
+          <p>数据目录为必填项，其余可稍后在设置中调整</p>
+          <div class="row">数据目录 <b>F:\jm</b> <span style="margin-left:auto;color:#e0a84a;font-size:8px">必填</span></div>
+          <div class="row">API 域名 <b>自动测试</b></div>
+          <div class="row">账号（可选） <b>未填写</b></div>
+          <div class="restart">端口 / 数据目录变更后会自动重启应用</div>
+          <div class="go">保存并重启</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="zoomlayer" id="zoomlayer"><button class="zoom-close" id="zoomclose">关闭 1:1</button><div class="zoombox" id="zoombox"></div></div>
+<script>
+const IMG = {
+  home:'@@IMG_HOME@@', catalog:'@@IMG_CATALOG@@', search:'@@IMG_SEARCH@@', latest:'@@IMG_LATEST@@',
+  serial:'@@IMG_SERIAL@@', week:'@@IMG_WEEK@@', category:'@@IMG_CATEGORY@@', categoryCards:'@@IMG_CATEGORY_CARDS@@',
+  promote:'@@IMG_PROMOTE@@', forum:'@@IMG_FORUM@@', favorites:'@@IMG_FAVORITES@@', history:'@@IMG_HISTORY@@',
+  ai:'@@IMG_AI@@', metaChapters:'@@IMG_META_CHAPTERS@@', metaComments:'@@IMG_META_COMMENTS@@',
+  settings:'@@IMG_SETTINGS@@', tasks:'@@IMG_TASKS@@', batch:'@@IMG_BATCH@@',
+  sidebar:'@@IMG_SIDEBAR@@', topbar:'@@IMG_TOPBAR@@',
+  cardCatalog:'@@IMG_CARD_CATALOG@@', cardComic:'@@IMG_CARD_COMIC@@', cardSearch:'@@IMG_CARD_SEARCH@@'
+};
+
+const shot = (key) => `<img class="shot-img" src="${IMG[key]}" alt="">`;
+const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+const NAV_GROUPS = [
+  {label:'本地', items:[['catalog','▤','本地管理'],['favorites','☆','收藏列表'],['history','◷','阅读历史']]},
+  {label:'主站', items:[['home','⌂','主站首页'],['search','⌕','漫画搜索'],['latest','✧','最新发布'],['category','◈','分类排行'],['promote','⇗','推广列表'],['serial','▦','每日连载'],['week','◫','每周必看'],['forum','☰','评论区']]},
+  {label:'智能', items:[['ai','✦','AI 助手']]},
+];
+function side(active='home'){
+  return `<aside class="m-side">
+    <div class="m-logo"><span class="mark">JM</span>漫画管理器</div>
+    ${NAV_GROUPS.map(g=>`<div class="m-group">${g.label}</div>${g.items.map(([k,i,t])=>`<div class="m-nav ${active===k?'active':''}"><span class="i">${i}</span>${t}</div>`).join('')}`).join('')}
+    <div class="m-side-bottom">
+      <div class="m-nav"><span class="i">⚙</span>设置</div>
+      <div class="m-user"><div class="m-avatar">U</div><div><div class="m-user-name">用户名</div><div class="m-user-sub">Lv.7</div></div></div>
+      <div class="m-progress"><i></i></div>
+      <div class="m-logout">退出登录</div>
+    </div>
+  </aside>`;
+}
+function topbar(title, opts={}){
+  const sync = opts.sync ? `<div class="m-sync" style="position:relative">${opts.marks?MARK(1,'warn','left:-6px;top:-6px'):''}
+    <div class="m-sync-item">local→库 <b>5/10</b><div class="m-sync-bar"><i></i></div></div>
+    <div style="width:1px;height:15px;background:#242b39"></div>
+    <div class="m-sync-item">库→local <b>3/8</b><div class="m-sync-bar"><i style="width:37%"></i></div></div>
+  </div>` : '';
+  const dl = opts.download === false ? '' : `<div class="m-top-btn">${opts.marks?MARK(3,'warn','top:-7px;right:-6px'):''}⇩ 下载全部 <span style="color:#778198">本页 20</span></div>`;
+  const harmony = opts.harmony === false ? '' : `<div class="m-top-btn">遮挡 和谐模式</div>`;
+  const sign = opts.sign === false ? '' : `<div class="m-top-btn">▣ 每日签到</div>`;
+  return `<header class="m-top">
+    <div class="m-title">${esc(title)}</div>
+    ${opts.customTop || ''}
+    <div class="m-top-actions">
+      ${sync}${dl}${harmony}${sign}
+      <div class="m-top-btn">☰ 下载任务 <span class="m-badge">28</span></div>
+      <div class="m-top-btn" style="color:#626b7b">v1.20</div>
+      <div class="m-top-btn">⚙ 设置${opts.marks?MARK(2,'warn','top:-7px;right:-6px'):''}</div>
+    </div>
+  </header>`;
+}
+function shell(title, content, opts={}){
+  return `<div class="mock">${side(opts.active||'home')}<div class="m-main">${topbar(title,opts)}<div class="m-content">${content}</div></div></div>`;
+}
+function cover(i, extra=''){
+  const a=(i%6)+1;
+  return `<div class="m-cover art${a}"><span class="artline"></span><span class="artline b"></span>${extra}<span class="coverword">封面</span></div>`;
+}
+function card(i, opts={}){
+  const ribbon = opts.ribbon || (opts.read ? '<span class="m-ribbon read">可读</span>' : '<span class="m-ribbon">未收录</span>');
+  const local = opts.local ? '<span class="m-ribbon local">已收录</span>' : '';
+  return `<article class="m-card ${opts.cls||''}">
+    ${cover(i, ribbon + local)}
+    <div class="m-body">
+      <div class="m-card-title">作品标题</div>
+      <div class="m-card-author">作者名</div>
+      <div class="m-card-tags"><span>标签 A</span><span>标签 B</span><span>+2</span></div>
+      <div class="m-card-date">2026-11-30 <span style="margin-left:auto">♡</span></div>
+      <div class="m-card-actions"><span>＋</span><span>⊘</span><span class="hot">★</span><span>⇩</span><span class="blue">▷</span><span class="more">⋯</span></div>
+    </div>
+  </article>`;
+}
+function grid(n=10, start=0, opt={}){ return `<div class="m-grid">${Array.from({length:n},(_,k)=>card(start+k, typeof opt==='function'?opt(k):opt)).join('')}</div>`; }
+function pager(cur=1,total=37,pageSize='20 / 页'){ return `<div class="m-pager"><span>‹</span><span class="on">${cur}</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>…</span><span>${total}</span><span>›</span><select><option>${pageSize}</option></select></div>`; }
+function sectionHead(title, sub='', more='查看更多 →'){
+  return `<div class="m-sec-head"><b>${title}</b>${sub?`<span class="sub">${sub}</span>`:''}<span class="more">${more}</span><div class="m-btn ghost" style="margin-left:6px">↻ 换一批</div></div>`;
+}
+const MARK = (n, cls='', style='') => `<span class="mk ${cls}" style="${style}">${n}</span>`;
+
+const BOARDS = [
+{
+  id:'01', title:'全局壳：状态、入口、计数', sub:'侧栏和顶栏是用户最先接触的层级。现状里同步进度是一串裸数字，设置入口藏在下载任务齿轮里，下载全部也不说明范围。',
+  tags:['P1','P2'],
+  views:[{label:'壳层（首页示例）', left:shot('home'), right:`<div style="position:relative;width:1200px;height:800px">${shell('主站首页',`
+      <div class="m-result"><b>推荐分区</b><span style="margin-left:auto">每次进入自动加载</span></div>
+      ${grid(5,1,{read:true})}
+      <div class="m-note-card" style="margin-top:14px;max-width:640px">顶部只保留“页面标题 + 两个有方向的同步胶囊 + 下载本页计数”，设置从下载任务齿轮移到常驻入口。</div>
+      <div class="m-footline">页面内容仅为壳层示意</div>`, {sync:true, marks:true, active:'home'})}<span class="mk warn" style="left:168px;bottom:126px">4</span></div>`,
+    notes:[
+      {lv:'P1', text:'<b>同步进度</b>：两个方向各自成组，明确显示「local→库 5/10」「库→local 3/8」，不再把两段 complete 拼成一个没有标签的三段数字。'},
+      {lv:'P1', text:'<b>设置入口</b>：侧栏底部与顶栏各留一个，不再要求用户先打开“下载任务”找齿轮。'},
+      {lv:'P1', text:'<b>下载全部</b>：按钮内写明“本页 20”，与真实作用范围一致；全站通用入口不再只有图标。'},
+      {lv:'P2', text:'<b>任务计数</b>：下载任务带数量徽标；版本号右移弱化，不与操作按钮抢注意力。'}
+    ]}]
+},
+{
+  id:'02', title:'卡片体系：三套实现，能力各缺一块', sub:'本地卡、通用卡、搜索页内联卡片是三种结构：同一本漫画在不同页面缺少不同的按钮，标签也只有部分页面能点。',
+  tags:['P1','P2'],
+  views:[{label:'卡片样本', left:`<div class="gallery-stage">
+      <div class="gallery-col"><b>本地管理 · CatalogCard</b><small>拉元数据 / 拉黑 / 特别关注 / 下载 / 阅读</small><img src="${IMG.cardCatalog}" alt=""></div>
+      <div class="gallery-col"><b>首页 · ComicCard</b><small>下载 / 阅读 / 收藏，无拉黑与特别关注</small><img src="${IMG.cardComic}" alt=""></div>
+      <div class="gallery-col"><b>搜索 · 内联手写卡片</b><small>按钮常驻，视觉与其余页面不同</small><img src="${IMG.cardSearch}" alt=""></div>
+      <div class="mock-caption">现状：同一张卡，三种能力集</div>
+    </div>`,
+    right:`<div class="mock" style="display:flex;flex-direction:column;padding:26px 38px;gap:15px">
+      <div class="card-gallery-title"><b>统一的 ComicCard</b><span>一个组件 + 能力开关，按页面语境显示操作</span><span style="margin-left:auto;color:#738099">hover 浮层 / 选中常驻</span></div>
+      <div class="card-gallery">
+        <div class="card-spec"><div class="ttl">全部能力<span>本地 / 在线通用</span></div>${card(1,{cls:'card-big',read:true})}
+          <div class="action-matrix"><i class="on">＋ 元数据</i><i class="on">⊘ 拉黑</i><i class="on">★ 关注</i><i class="on">⇩ 下载</i><i class="on">▷ 阅读</i><i class="on">♡ 收藏</i></div>
+          <div class="spec-note">标签、作者、作品、人物四个入口全部可点；点击后统一进入本地管理筛选，在线语境才进搜索。</div></div>
+        <div class="card-spec"><div class="ttl">在线 · 未收录<span>搜索 / 推广 / 最新</span></div>${card(2,{cls:'card-big'})}
+          <div class="action-matrix"><i class="on">⇩ 下载</i><i class="on">▷ 预览</i><i class="on">♡ 收藏</i><i>＋ 元数据</i><i>⊘ 拉黑</i><i>★ 关注</i></div>
+          <div class="spec-note">无本地文件时，阅读按钮显示“预览”或禁用；元数据、拉黑等仅本地库需要的动作不出现。</div></div>
+        <div class="card-spec"><div class="ttl">本地 · 可读<span>本地管理 / 收藏 / 历史</span></div>${card(3,{cls:'card-big',read:true,local:true})}
+          <div class="action-matrix"><i class="on">⇩ 下载</i><i class="on">▷ 阅读</i><i class="on">★ 关注</i><i class="on">⊘ 拉黑</i><i>♡ 收藏</i><i>⋯ 更多</i></div>
+          <div class="spec-note">同一份状态（已收录 · 可读 · 已下载）只由组件计算，不再各页面自己判断。</div></div>
+      </div>
+      <div class="m-note-card" style="max-width:960px">卡片外壳、封面比例、标签行、底栏高度、按钮尺寸统一维护。搜索页删掉手写卡片，改为同一组件；封面文字继续用和谐模式或占位图遮挡。</div>
+    </div>`,
+    notes:[
+      {lv:'P1', text:'<b>统一组件</b>：CatalogCard / ComicCard / 搜索内联卡合并为一个 <b>ComicCard</b>，用 capabilities 控制按钮，不再靠页面各自复制。'},
+      {lv:'P1', text:'<b>能力一致</b>：标签、作者、作品、人物都可点；在线页进搜索，本地页进本地筛选，规则只写一次。'},
+      {lv:'P2', text:'<b>状态一致</b>：已收录、可读、已下载只由同一套字段推导，避免“有的页有可读角标、有的页没有”。'},
+      {lv:'P2', text:'<b>操作浮层</b>：hover 浮出、选中常驻；搜索页不再让五个按钮一直压在封面上。'}
+    ]}]
+},
+{
+  id:'03', title:'本地管理：筛选条件要能看见、能撤掉', sub:'当前功能最全，但“已用 0 个条件”和右侧暗色排序控件容易被忽略；条件加上去后，用户不知道哪几个在生效。',
+  tags:['P1','P2'],
+  views:[{label:'列表', left:shot('catalog'), right:shell('本地管理',`
+    <div class="m-toolbar">
+      <div class="m-input"><span class="search-i">⌕</span><span class="ph">搜索标题，回车即可</span></div>
+      <div class="m-seg"><span class="on">标题</span><span>作者</span><span>编码</span></div>
+      <div class="m-btn primary">搜索</div><div class="m-btn ghost">＋ 快捷拉取</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-top:9px;min-height:27px">
+      <div class="m-chip">＋ 添加筛选</div>
+      <div class="m-chip active">标签：标签 A <span class="x">×</span></div>
+      <div class="m-chip active">作者：作者名 <span class="x">×</span></div>
+      <div class="m-chip active">作品：作品名 <span class="x">×</span></div>
+      <span style="font-size:10px;color:#6a7383;margin-left:2px">3 个条件生效</span>
+      <span style="margin-left:auto;font-size:10px;color:#7d9bff">重置全部</span>
+      <div class="m-seg" style="height:28px"><span class="on" style="padding:0 9px">元数据更新时间</span><span style="padding:0 8px">↓</span></div>
+    </div>
+    <div class="m-result"><b>共 192,780 条</b><span>·</span><span>筛选后 2,886 条</span><span>· 第 1 / 144 页</span><div class="links"><span>每页 20</span><span>只看可读</span></div></div>
+    ${grid(10,1,{read:true,local:true})}
+    ${pager(1,144,'20 / 页')}`, {active:'catalog'}),
+    notes:[
+      {lv:'P1', text:'<b>条件摘要</b>：生效条件变成可删除的 chip，右侧留“重置全部”；用户随时知道筛了什么，不必再滚动到顶部找来源。'},
+      {lv:'P2', text:'<b>数量口径</b>：同时显示“库总数”和“筛选后数量”，避免只看到一个总数误判筛没筛。'},
+      {lv:'P2', text:'<b>排序与分页</b>：排序控件与每页条数使用同一套字段高度；分页固定底部，翻页不跳视口。'},
+      {lv:'P2', text:'<b>卡片</b>：统一 ComicCard 后，标签/作者点击与右键菜单语义一致。'}
+    ]}]
+},
+{
+  id:'04', title:'主站首页：不再展示“暂未实现”', sub:'正式界面里直接露出两个未实现分区，既像半成品，也没有刷新入口。首页只该展示已经能点、能看的内容。',
+  tags:['P0','P1'],
+  views:[{label:'推荐页', left:shot('home'), right:shell('主站首页',`
+    <div class="m-result"><b>今日推荐</b><span>08:30 更新</span><span style="margin-left:auto;color:#7f8898">↻ 换一批</span><span>换一批</span></div>
+    <div class="m-home-section">
+      ${sectionHead('最新收录','按入库时间')}
+      ${grid(5,1,{read:true,local:true})}
+    </div>
+    <div class="m-home-section" style="margin-top:4px">
+      ${sectionHead('本周热门','近 7 天收藏')}
+      ${grid(5,6,{read:false})}
+    </div>
+    <div class="m-footline">仅展示可加载分区 · 未实现分区已隐藏</div>`, {active:'home'}),
+    notes:[
+      {lv:'P0', text:'<b>删除正式界面的“暂未实现”</b>：library / novels 两个分区在接口就绪前直接隐藏，不再把半成品放在首页。'},
+      {lv:'P1', text:'<b>刷新入口</b>：每个分区补“换一批”，首页顶部补更新时间，用户不必重启页面才能换推荐。'},
+      {lv:'P1', text:'<b>点击落点统一</b>：首页作者不再单独跳搜索，与本地/分类页一致——本地卡片进本地筛选，在线卡片进搜索。'},
+      {lv:'P2', text:'<b>分区标题</b>：标题与副标题同一行，右侧“查看更多”与“换一批”并排，不再一个在左一个在右。'}
+    ]}]
+},
+{
+  id:'05', title:'漫画搜索：搜索结果页也要有完整状态', sub:'搜索页用另一套手写卡片，清空关键词后旧结果还留着，排序变更不会自动重查，和分类页的操作习惯相反。',
+  tags:['P1','P2'],
+  views:[{label:'结果页', left:shot('search'), right:shell('漫画搜索',`
+    <div class="m-toolbar" style="height:56px">
+      <div class="m-input" style="height:38px"><span class="search-i">⌕</span><span class="ph">输入标题、作者或编码，回车搜索</span></div>
+      <div class="m-seg" style="height:38px"><span class="on">最新</span><span>最热</span><span>随机</span></div>
+      <div class="m-btn primary" style="height:38px;padding:0 16px">搜索</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:9px;font-size:10px;color:#646e7e">
+      <span style="color:#778396">热门：</span><span class="m-chip">标签 A</span><span class="m-chip">标签 B</span><span class="m-chip">标签 C</span><span class="m-chip">标签 D</span><span style="margin-left:auto;color:#7d9bff">清空条件</span>
+    </div>
+    <div class="m-result"><b>共 2,886 条</b><span>· 第 1 / 145 页</span><div class="links"><span>搜索范围：标题</span><span>已选：最新</span></div></div>
+    ${grid(10,1,{read:true})}
+    ${pager(1,145,'20 / 页')}`, {active:'search', download:false}),
+    notes:[
+      {lv:'P1', text:'<b>统一卡片</b>：搜索页改用 ComicCard，补回元数据、拉黑、特别关注等能力；按钮不再常驻遮挡封面。'},
+      {lv:'P1', text:'<b>清空即复位</b>：清空关键词后回到热门/随机推荐态；排序切换立即重查，不用再点一次搜索。'},
+      {lv:'P2', text:'<b>结果头</b>：补“共 N 条 / 第几页 / 当前排序”，并留清空条件入口。'},
+      {lv:'P2', text:'<b>空状态</b>：无结果时展示关键词与建议（减少限定词、切换排序），而不是只剩一片空白。'}
+    ]}]
+},
+{
+  id:'06', title:'最新发布：无限滚动要有“正在加载/到底了”', sub:'当前能一直往下滚，但用户不知道已经加载多少、是不是到底了；页面上也没有手动刷新和本地快速过滤。',
+  tags:['P1','P2'],
+  views:[{label:'信息流', left:shot('latest'), right:shell('最新发布',`
+    <div class="m-toolbar" style="height:38px;padding:6px 9px">
+      <span style="font-size:10.5px;color:#8e99aa">自动更新</span><span class="m-chip active" style="height:22px">开</span>
+      <span style="font-size:9.5px;color:#626d7f;margin-left:4px">刚刚刷新</span>
+      <span style="margin-left:auto;font-size:10px;color:#7d9bff">↻ 刷新</span>
+      <div class="m-seg" style="height:25px"><span class="on">全部</span><span>未收录</span><span>已收录</span></div>
+    </div>
+    <div class="m-result"><b>已加载 20 部</b><span>· 最新在前</span><div class="links"><span>仅本地过滤</span></div></div>
+    ${grid(10,1,{read:true})}
+    <div class="m-footline">继续向下滚动加载 · 已加载 20 部 / 无总数</div>`, {active:'latest'}),
+    notes:[
+      {lv:'P1', text:'<b>加载状态</b>：底部固定“已加载 N 部 / 继续下拉 / 已到底”，不再让人无限试探。'},
+      {lv:'P1', text:'<b>本地过滤</b>：全部/未收录/已收录只过滤已加载数据，标签写“仅本地过滤”，不冒充服务端筛选。'},
+      {lv:'P2', text:'<b>手动刷新</b>：补刷新按钮与上次更新时间；自动更新关闭时明确显示“已暂停”。'},
+      {lv:'P2', text:'<b>卡片</b>：与首页、连载共用 ComicCard，角标和操作区完全一致。'}
+    ]}]
+},
+{
+  id:'07', title:'每日连载：把“共 40 条”改成真实口径', sub:'接口只返回 hasMore、没有总数，页面却写“共 40 条”，用户会误以为全站只有 40 部；下拉加载也没有状态。',
+  tags:['P0','P1'],
+  views:[{label:'无限列表', left:shot('serial'), right:shell('每日连载',`
+    <div class="m-toolbar" style="height:42px;padding:6px 9px;gap:6px">
+      <span class="m-chip">周一</span><span class="m-chip">周二</span><span class="m-chip">周三</span><span class="m-chip">周四</span><span class="m-chip">周五</span><span class="m-chip">周六</span><span class="m-chip active">周日</span><span class="m-chip">已完结</span>
+      <span style="margin-left:auto;font-size:10px;color:#7d9bff">↻ 刷新</span>
+    </div>
+    <div class="m-result"><b>已加载 40 部</b><span>· 周日更新</span><div class="links"><span>继续下拉加载</span></div></div>
+    ${grid(10,1,{read:true})}
+    <div class="m-footline">已加载 40 部 · 接口无总数，不显示“共 N 条”</div>`, {active:'serial'}),
+    notes:[
+      {lv:'P0', text:'<b>修正总数文案</b>：把“共 N 条”改为“已加载 N 部 · 继续下拉 / 已全部加载”，不再把当前数组长度当全站总数。'},
+      {lv:'P1', text:'<b>刷新入口</b>：星期切换与刷新放到同一工具条，避免切天后不知道是否已重新加载。'},
+      {lv:'P2', text:'<b>加载态</b>：底部有转圈 + 文案，到底后明确显示“已全部加载”；失败时可重试。'},
+      {lv:'P2', text:'<b>卡片复用</b>：角标与操作区统一，周更状态由同一套字段计算。'}
+    ]}]
+},
+{
+  id:'08', title:'每周必看：一页拉全量，至少要能过滤', sub:'接口一次返回全量 20 部，所以没有服务端分页是对的；但现在既没有“全部显示”的说明，也没有可读/收录过滤。',
+  tags:['P1','P2'],
+  views:[{label:'本周列表', left:shot('week'), right:shell('每周必看',`
+    <div class="m-toolbar" style="height:45px;padding:7px 9px">
+      <div class="m-input" style="height:32px;flex:0 0 310px">第 267 周 · 11.27–11.20 <span style="margin-left:auto;color:#6b7484">▾</span></div>
+      <span class="m-chip active">类型 A</span><span class="m-chip">类型 B</span><span class="m-chip">类型 C</span>
+      <div class="m-seg" style="height:28px;margin-left:auto"><span class="on">全部</span><span>可读</span><span>未收录</span></div>
+    </div>
+    <div class="m-result"><b>本周 20 部</b><span>· 已全部显示</span><div class="links"><span>筛选：全部</span></div></div>
+    ${grid(10,1,{read:true})}
+    <div class="m-footline">接口一次返回全量 · 本页显示 20 / 20 部</div>`, {active:'week'}),
+    notes:[
+      {lv:'P1', text:'<b>口径明确</b>：写明“本周 20 部 · 已全部显示”，避免用户找分页按钮。'},
+      {lv:'P1', text:'<b>本地过滤</b>：全部 / 可读 / 未收录只过滤已拿到的本周数据，不伪造服务端能力。'},
+      {lv:'P2', text:'<b>周次与类型</b>：周次选择与类型 chip 放进同一工具条，减少垂直占用。'},
+      {lv:'P2', text:'<b>卡片</b>：统一卡片后，标签点击与收藏按钮不再与别的页不同。'}
+    ]}]
+},
+{
+  id:'09', title:'分类排行：默认落在“标签总览”不是列表', sub:'“分类排行”打开先看到分类块和标签块，真正的排行列表要再点一次；同时页内作者进本地筛选、标签却进搜索。',
+  tags:['P1','P2'],
+  views:[{label:'排行列表', left:shot('categoryCards'), right:shell('分类排行',`
+    <div class="m-toolbar" style="height:42px;padding:6px 9px;gap:6px">
+      <span class="m-chip active">全部</span><span class="m-chip">类型 A</span><span class="m-chip">类型 B</span><span class="m-chip">类型 C</span><span class="m-chip">类型 D</span><span class="m-chip">类型 E</span><span class="m-chip">类型 F</span><span class="m-chip">类型 G</span>
+      <span style="margin-left:auto;font-size:10px;color:#7d9bff">标签索引 ›</span>
+    </div>
+    <div class="m-toolbar" style="height:38px;padding:5px 9px;margin-top:8px;background:transparent;border:0">
+      <div class="m-input" style="height:28px;flex:0 0 150px">全部 <span style="margin-left:auto;color:#667">▾</span></div>
+      <div class="m-seg" style="height:28px"><span class="on">最新</span><span>最热</span><span>最多图</span></div>
+      <span style="margin-left:auto;font-size:9.5px;color:#657082">已选：全部 · 最新</span>
+    </div>
+    <div class="m-result"><b>共 10,000 条</b><span>· 第 1 / 125 页</span><div class="links"><span>标签索引收进右侧抽屉</span></div></div>
+    ${grid(10,1,{read:true})}
+    ${pager(1,125,'20 / 页')}`, {active:'category'}),
+    notes:[
+      {lv:'P1', text:'<b>默认视图</b>：分类排行默认打开榜单列表，标签总览收进“标签索引”抽屉，少一次点击。'},
+      {lv:'P1', text:'<b>点击落点</b>：同页作者、标签、作品必须去同一个筛选页；不再作者进本地、标签进搜索。'},
+      {lv:'P2', text:'<b>条件摘要</b>：显示“已选：全部 · 最新”，减少两个下拉之间的空白。'},
+      {lv:'P2', text:'<b>分页</b>：总数与页数、每页条数使用统一页脚，与本地管理一致。'}
+    ]}]
+},
+{
+  id:'10', title:'推广列表：分组只有 7 部，别留 3 个空位', sub:'推广组按 5 列排，第二行 2 张卡后面空出三格；没有组内总数，也没有“只看未收录/可读”的快速过滤。',
+  tags:['P2'],
+  views:[{label:'专题列表', left:shot('promote'), right:shell('推广列表',`
+    <div class="m-toolbar" style="height:42px;padding:6px 9px;gap:5px">
+      <span class="m-chip active">全部 7</span><span class="m-chip">专题 A 3</span><span class="m-chip">专题 B 2</span><span class="m-chip">专题 C 2</span>
+      <div class="m-seg" style="height:28px;margin-left:auto"><span class="on">全部</span><span>未收录</span><span>可读</span></div>
+    </div>
+    <div class="m-result"><b>共 7 部</b><span>· 第 1 / 1 页</span><div class="links"><span>分类：全部</span></div></div>
+    ${grid(5,1,{read:true})}
+    <div class="m-grid" style="display:flex;gap:14px;justify-content:center;width:966px;margin-top:12px">${card(6,{read:true})}${card(7,{read:false})}</div>
+    <div class="m-footline">第二行按行居中 · 共 7 部</div>
+    ${pager(1,1,'20 / 页')}`, {active:'promote'}),
+    notes:[
+      {lv:'P2', text:'<b>行内居中</b>：末行不足 5 张时按行居中，不再让空位留在右侧、页面重心偏左。'},
+      {lv:'P2', text:'<b>组内总数</b>：顶部 tab 带每类数量，结果头写“共 7 部 / 1 页”。'},
+      {lv:'P2', text:'<b>快速过滤</b>：全部 / 未收录 / 可读只过滤已返回的推广数据，标签写明本地过滤。'},
+      {lv:'P2', text:'<b>卡片</b>：与其余列表共用一套卡片和底栏。'}
+    ]}]
+},
+{
+  id:'11', title:'评论区：右栏“只对当前页生效”不是主筛选', sub:'最像筛选的控件只作用于当前 10 条评论，关键词也不能搜；用户会把“只看含剧透”当成全站筛选。',
+  tags:['P1','P2'],
+  views:[{label:'评论列表', left:shot('forum'), right:shell('评论区',`
+    <div style="display:flex;flex-direction:column;height:100%;min-height:0">
+      <div class="m-toolbar" style="height:76px;padding:10px 12px;align-items:flex-start">
+        <div style="flex:1"><div style="font-size:10.5px;color:#687383;margin-bottom:6px">发表闲聊评论</div><div style="height:28px;border:1px dashed #252b36;border-radius:4px"></div></div>
+        <div class="m-btn primary" style="height:27px">发表</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin:9px 0 0">
+        <span class="m-chip active">全部</span><span class="m-chip">漫画</span><span class="m-chip">闲聊</span><span class="m-chip">我的</span>
+        <div class="m-input" style="height:28px;flex:0 0 210px;margin-left:8px"><span class="search-i" style="font-size:12px">⌕</span><span class="ph" style="font-size:9.5px">本页关键词</span></div>
+        <span class="m-chip">含剧透 10</span><span class="m-chip">带编码 10</span>
+        <span style="margin-left:auto;font-size:9.5px;color:#697383">筛选仅本页 10 条</span>
+      </div>
+      <div class="m-forum-layout" style="margin-top:9px">
+        <div class="m-forum-main">
+          ${Array.from({length:4},(_,i)=>`<div class="m-comment" style="margin-bottom:8px"><div class="ch"><span style="width:22px;height:22px;border-radius:50%;background:#293244;display:grid;place-items:center;color:#7f8ca3">U</span><b>用户</b><span>Lv.${7-i}</span><span style="margin-left:auto;color:#596374">11-30 18:2${i}</span></div><div class="cc">[评论内容已隐藏]</div><div class="cf"><span>回复</span><span>👍 0</span><span style="margin-left:auto;color:#7d9bff">JM1494${940+i}</span></div></div>`).join('')}
+          <div class="m-pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>…</span><span>500</span><span>›</span></div>
+        </div>
+        <div class="m-rail">
+          <div class="m-rail-card"><b>本页速览</b><div class="sub">数字解释清楚范围</div><div class="m-rail-row"><span>全站评论</span><span>5,000</span></div><div class="m-rail-row"><span>本页显示</span><span>10 / 10</span></div><div class="m-rail-row"><span>含剧透</span><span>10</span></div><div class="m-rail-row"><span>带编码</span><span>10</span></div></div>
+          <div class="m-rail-card"><b>本页活跃用户</b><div class="sub">前 5</div>${Array.from({length:5},(_,i)=>`<div class="m-rail-row"><span>用户</span><span>${i+1} 条</span></div>`).join('')}</div>
+          <div class="m-note-card" style="font-size:9.5px">要做全站筛选，需要接口支持；当前只能诚实标注“本页”。</div>
+        </div>
+      </div>
+    </div>`, {active:'forum', download:false}),
+    notes:[
+      {lv:'P1', text:'<b>筛选降级</b>：把“只看含剧透”从右栏主筛选中移出，变成列表上方的本页快速 chip，并明确“仅本页 N 条”。'},
+      {lv:'P1', text:'<b>本页关键词</b>：先提供本页搜索，标签写“本页”；全站搜索等接口支持后再升级，不假装已有能力。'},
+      {lv:'P2', text:'<b>右栏职责</b>：只保留本页速览与活跃用户，别让统计卡看起来像筛选器。'},
+      {lv:'P2', text:'<b>评论样式</b>：作者、时间、回复、编码四项对齐；长评论可折叠，列表密度统一。'}
+    ]}]
+},
+{
+  id:'12', title:'收藏列表：收藏夹要能管理，不只是切换', sub:'后端已经有收藏夹重命名能力，前端没有入口；tab 没有数量，删除文案说“先移出”但按钮又能直接删。',
+  tags:['P1','P2'],
+  views:[{label:'收藏夹', left:shot('favorites'), right:shell('收藏列表',`
+    <div class="m-toolbar" style="height:42px;padding:6px 9px;gap:6px">
+      <span class="m-chip active">全部 12</span><span class="m-chip">收藏夹 A 5</span><span class="m-chip">收藏夹 B 4</span><span class="m-chip">收藏夹 C 3</span>
+      <span style="margin-left:6px;font-size:10px;color:#7d9bff">⋯ 重命名 / 删除</span>
+      <div class="m-btn ghost" style="margin-left:auto;height:26px">＋ 新建收藏夹</div>
+    </div>
+    <div class="m-toolbar" style="height:38px;padding:5px 9px;margin-top:8px;background:transparent;border:0">
+      <div class="m-input" style="height:28px;flex:0 0 260px"><span class="search-i" style="font-size:12px">⌕</span><span class="ph">搜索收藏（标题 / 作者）</span></div>
+      <div class="m-seg" style="height:28px"><span class="on">收藏时间</span><span>更新时间</span></div>
+      <span style="margin-left:auto;font-size:9.5px;color:#657082">当前收藏夹：全部</span>
+    </div>
+    <div class="m-result"><b>共 12 部</b><span>· 当前页 10 部</span><div class="links"><span>可拖动排序</span></div></div>
+    ${grid(10,1,{read:true})}
+    ${pager(1,2,'10 / 页')}`, {active:'favorites'}),
+    notes:[
+      {lv:'P1', text:'<b>重命名入口</b>：当前收藏夹 tab 右侧提供“⋯ 重命名 / 删除”，直接用后端已有能力，不用进设置。'},
+      {lv:'P1', text:'<b>删除语义</b>：明确“删除会连同收藏一起移除”，并在确认框里再次提示；不能再出现“先移出”但按钮可直删的文案矛盾。'},
+      {lv:'P2', text:'<b>数量与搜索</b>：每个收藏夹 tab 带数量；增加收藏内搜索与排序，不必靠翻页找一部。'},
+      {lv:'P2', text:'<b>布局</b>：5 列网格与统一卡片；空收藏夹展示空态而不是整页留白。'}
+    ]}]
+},
+{
+  id:'13', title:'阅读历史：时间线不是商店橱窗', sub:'现在用大卡片展示历史，40 部要翻几页；头部写“共 40 部”，底部又写“共 40 条”，同一个数字两个单位。',
+  tags:['P0','P1'],
+  views:[{label:'历史时间线', left:shot('history'), right:shell('阅读历史',`
+    <div class="m-result" style="padding:0 0 8px"><b>阅读历史</b><span>共 40 部</span><span style="margin-left:auto;color:#7d9bff">↻ 刷新</span></div>
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:9px">
+      <div class="m-input" style="height:29px;flex:0 0 260px"><span class="search-i" style="font-size:12px">⌕</span><span class="ph">搜索阅读记录</span></div>
+      <div class="m-seg" style="height:29px"><span class="on">最近阅读</span><span>入库时间</span></div>
+      <div class="m-btn danger" style="margin-left:auto;height:27px">清空历史</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin:2px 0 2px"><b style="font-size:10.5px;color:#8791a3">今天</b><span style="font-size:8.5px;color:#596373">5 部</span><span style="margin-left:auto;font-size:8.5px;color:#596373">按最近阅读倒序</span></div>
+    ${Array.from({length:5},(_,i)=>`<div class="m-history-row"><div class="m-history-thumb"></div><div class="m-history-main"><b>作品标题</b><div class="meta"><span>作者名</span><span>上次阅读 40 分钟前</span><span>第 ${i+3} 话</span></div><div class="tags"><span>标签 A</span><span>标签 B</span><span>+2</span></div></div><div class="m-btn ghost" style="height:26px">▷ 继续阅读</div></div>`).join('')}
+    <div style="display:flex;align-items:center;gap:7px;margin:8px 0 2px"><b style="font-size:10.5px;color:#8791a3">昨天</b><span style="font-size:8.5px;color:#596373">3 部</span></div>
+    ${Array.from({length:3},(_,i)=>`<div class="m-history-row"><div class="m-history-thumb"></div><div class="m-history-main"><b>作品标题</b><div class="meta"><span>作者名</span><span>昨天 21:${20+i}</span><span>第 ${i+1} 话</span></div><div class="tags"><span>标签 A</span><span>标签 B</span></div></div><div class="m-btn ghost" style="height:26px">▷ 继续阅读</div></div>`).join('')}
+    <div class="m-footline">滚动到底自动加载更多</div>`, {active:'history'}),
+    notes:[
+      {lv:'P0', text:'<b>删掉重复总数</b>：头部只保留“共 40 部”，去掉底部“共 40 条”，单位只用一个。'},
+      {lv:'P1', text:'<b>时间线布局</b>：按“今天 / 昨天 / 更早”分组，用横向记录行代替大卡片，一屏能看到 8 条以上。'},
+      {lv:'P1', text:'<b>危险操作确认</b>：清空历史保留二次确认；单条删除改为悬停出现，不放在主视线。'},
+      {lv:'P2', text:'<b>搜索与排序</b>：补搜索与最近阅读/入库时间切换，历史多起来才可用。'}
+    ]}]
+},
+{
+  id:'14', title:'AI 助手：对话、结果、历史三层混在一起', sub:'当前对话和结果是两栏，但没有会话历史；AI 回复是纯文本，刷新后全部丢失。',
+  tags:['P2'],
+  views:[{label:'AI 工作台', left:shot('ai'), right:shell('AI 助手',`
+    <div class="m-ai-layout">
+      <div class="m-ai-sessions">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><b style="font-size:10.5px;color:#b9c2d2">会话</b><span style="font-size:9.5px;color:#7d9bff">＋ 新会话</span></div>
+        <div class="m-ai-session on"><span>今天的对话</span><span style="font-size:8px;color:#657187">3 条</span></div>
+        <div class="m-ai-session"><span>找长篇剧情本</span><span style="font-size:8px;color:#657187">8 条</span></div>
+        <div class="m-ai-session"><span>补全收藏夹</span><span style="font-size:8px;color:#657187">2 条</span></div>
+        <div style="margin-top:auto;font-size:9px;color:#566173;line-height:1.5">会话仅在本地保存<br>下次打开可继续</div>
+      </div>
+      <div class="m-ai-chat">
+        <div class="m-ai-head">对话 <span style="margin-left:auto;font-size:9.5px;color:#667184">deepseek-flash · ⌄</span></div>
+        <div class="m-ai-msgs">
+          <div class="m-bubble me">帮我找 5 部页数多、剧情完整的长篇，优先本地已可读的。</div>
+          <div class="m-bubble"><b>已按“本地可读 → 页数 → 评分”筛出 5 部：</b><br>1. 作品标题 A · 320 页 · 已收录<br>2. 作品标题 B · 280 页 · 已收录<br>3. 作品标题 C · 245 页 · 已收录<br><span style="color:#697487">结果已同步到右侧，可直接下载或打开。</span></div>
+          <div class="m-bubble me">把前 3 部加入“长篇清单”。</div>
+          <div class="m-bubble">已创建收藏夹「长篇清单」，并加入 3 部。</div>
+        </div>
+        <div class="m-ai-input">想让 AI 助手做什么？<span class="send">发送</span></div>
+      </div>
+      <div class="m-ai-results">
+        <div class="h"><b>结果 <span style="color:#7d9bff">5</span></b><span style="color:#5d6778">已按本地可读排序</span></div>
+        ${Array.from({length:3},(_,i)=>`<div class="m-mini-card"><div class="m-mini-cover">封面</div><div class="m-mini-main"><b>作品标题</b><span>320 页 · 已收录</span><span style="color:#30c48d">可读</span></div><span class="go">▷</span></div>`).join('')}
+        <div style="margin:auto 10px 10px;font-size:9px;color:#596474;line-height:1.5">结果卡与本地列表同组件<br>点卡进详情，阅读直接打开</div>
+      </div>
+    </div>`, {active:'ai', download:false}),
+    notes:[
+      {lv:'P2', text:'<b>会话持久化</b>：左侧补会话列表与新会话，刷新/切页后可继续，不再一刷新清空。'},
+      {lv:'P2', text:'<b>结果与对话分栏</b>：保持“对话 / 结果”两栏，但会话列表不占结果宽；小窗口时折叠成抽屉。'},
+      {lv:'P2', text:'<b>回复排版</b>：AI 回复支持粗体、编号、链接与结果引用，不再是一整段纯文本。'},
+      {lv:'P2', text:'<b>统一卡片</b>：结果卡复用 ComicCard 的 mini 形态，操作能力与本地列表一致。'}
+    ]}]
+},
+{
+  id:'15', title:'漫画详情弹窗：只收口必要交互', sub:'章节/评论已经按原型 A 对齐；这次不再重做视觉，只补“全部下载语义、评论排序、评论分页、长列表状态”四处。',
+  tags:['P1','P2'],
+  views:[
+    {label:'章节态', left:shot('metaChapters'), right: metaDialog('chapters'), notes:[
+      {lv:'P1', text:'<b>全部下载</b>：49/49 已下载时按钮显示“已全部下载”并禁用，不再点出一个“ZIP 均已就绪”的空操作。'},
+      {lv:'P1', text:'<b>表头与行对齐</b>：勾选框、状态标签、阅读按钮继续按原型 A 的 14×14 / 20px / 41×23 尺寸，不再动大结构。'},
+      {lv:'P2', text:'<b>长列表</b>：49 话仍一次性渲染；超过 100 话时改为表格内部滚动或虚拟化，底栏固定不动。'},
+      {lv:'P2', text:'<b>筛选</b>：筛选框保留 154×28，右侧显示“可读 49 / 共 49”，让用户知道筛选后剩余数量。'}
+    ]},
+    {label:'评论态', left:shot('metaComments'), right: metaDialog('comments'), notes:[
+      {lv:'P1', text:'<b>评论排序</b>：3514 条评论只按时间倒序；顶部补“最新 / 最早 / 最多赞”下拉，和章节筛选同一行高。'},
+      {lv:'P1', text:'<b>分页居中</b>：当前评论分页没有居中——底栏“总数 + 页码 + 每页条数”一路从左排，页码不在整栏中心；改为三段式：左侧总数、中央页码、右侧每页条数。分页仍用 1 2 3 4 … 352 的窗口式，不一次铺开。'},
+      {lv:'P2', text:'<b>发表区</b>：输入框高度、字数、发表按钮保持原型边距；只增加“仅本话 / 全部”范围提示。'},
+      {lv:'P2', text:'<b>评论密度</b>：作者、时间、回复、编码四项对齐；长评论最多两行，超出折叠，单条高度稳定。'}
+    ]}
+  ]},
+{
+  id:'16', title:'内置阅读器：现在只有上一页/下一页', sub:'当前内置阅读器只有关闭、页码和左右翻页三个控件；没有缩放、跳页、缩略图、预加载，配色还是另一套蓝灰。',
+  tags:['P1','P2'],
+  views:[{label:'阅读页', left:`<div class="m-reader">
+      <div class="m-reader-top" style="height:52px"><div style="border:1px solid #46536a;border-radius:7px;padding:6px 10px;color:#dbe5f4">关闭</div><div style="flex:1;font-size:12px;color:#eef3fb">作品标题</div><div style="font-size:11px;color:#8fa0b8">3 / 34</div></div>
+      <div class="m-reader-stage"><div class="m-reader-nav">‹</div><div class="m-page" style="width:495px;padding:22px;background:#e6e8ec"><div class="panel"></div><div class="panel"></div><div class="cap">第 3 页</div></div><div class="m-reader-nav">›</div></div>
+      <div class="mock-caption">现状：仅关闭 / 上一页 / 下一页 / 页码；整本 ZIP 一次性读入</div>
+    </div>`,
+    right:`<div class="m-reader" style="background:#0a0d16">
+      <div class="m-reader-top" style="height:50px;background:#0d1320;border-color:#1c2740"><div style="color:#cad6e8;border:1px solid #293750;border-radius:6px;padding:5px 9px">← 关闭</div><div style="font-size:12px;color:#e9eff9;flex:1">作品标题 <span style="font-size:9px;color:#67758d;margin-left:7px">JM编号</span></div><div style="font-size:9.5px;color:#8190a8">章节 <span style="border:1px solid #2a3850;border-radius:4px;padding:3px 8px;margin-left:5px">第 1 话 ⌄</span></div><div style="font-size:10px;color:#8ea0ba">3 / 34</div><div style="margin-left:8px;color:#7f8ca3">☰</div></div>
+      <div style="display:flex;flex:1;min-height:0">
+        <div class="m-thumbrail">${Array.from({length:6},(_,i)=>`<div class="m-thumb ${i===2?'on':''}"><span style="width:100%;text-align:center">${i+1}</span></div>`).join('')}<div style="margin-top:auto;font-size:8px;color:#4f5b70;text-align:center">缩略图</div></div>
+        <div class="m-reader-stage" style="padding:12px 18px"><div class="m-page" style="width:480px;max-height:642px;padding:18px;background:#eceef2"><div class="panel"></div><div class="panel"></div><div class="cap">第 3 页 · 适宽 100%</div></div></div>
+        <div class="m-reader-tools"><div class="toolline"><span>阅读模式</span><span style="color:#bac7dc">单页</span></div><div class="toolline"><span>适应</span><span style="color:#7d9bff">适宽</span></div><div class="toolline"><span>缩放</span><span style="color:#c2cde0">100%</span></div><div class="toolline"><span>背景</span><span style="color:#c2cde0">深色</span></div><div style="color:#5f6e86;line-height:1.6;margin-top:2px">预加载后 6 页<br>左右方向键翻页<br>Esc 退出</div></div>
+      </div>
+      <div class="m-reader-bottom"><span>‹ 上一页</span><span>下一页 ›</span><span class="range"><span>3 / 34</span><div class="m-rangebar"><i></i></div><span>9%</span></span></div>
+    </div>`,
+    notes:[
+      {lv:'P1', text:'<b>主题统一</b>：阅读器改用应用深色 token，而不是独立蓝灰；返回、页码、章节选择同一条顶栏。'},
+      {lv:'P1', text:'<b>基础控制</b>：适宽 / 适高、缩放、页码跳转、章节下拉一次补齐；键盘左右/上下翻页。'},
+      {lv:'P2', text:'<b>缩略图与进度</b>：左侧缩略图、底部进度条、当前页码与百分比；阅读进度写入历史。'},
+      {lv:'P2', text:'<b>预加载</b>：只预取前后各 3 页并释放旧 Blob，避免整本 ZIP 一次性占内存。'}
+    ]}]
+},
+{
+  id:'17', title:'设置 / 下载任务 / 批量下载：三条链路各缺一块', sub:'设置保存后不提示重启；批量下载失败被当成成功；任务表格又混用原生复选框。',
+  tags:['P0','P1','P2'],
+  views:[
+    {label:'设置', left:shot('settings'), right: settingsDialog(), notes:[
+      {lv:'P0', text:'<b>重启提示</b>：端口、数据目录、代理、调试日志变更后，保存按钮变为“保存并重启”，并在窗口内列出“需要重启的 3 项”。'},
+      {lv:'P1', text:'<b>入口</b>：设置从下载任务齿轮挪到侧栏与顶栏，下载任务只负责下载。'},
+      {lv:'P2', text:'<b>字段状态</b>：密码留空表示不修改，旁边显示“已设置”；API 域名逐行测试保留。'}
+    ]},
+    {label:'下载任务', left:shot('tasks'), right: tasksDialog(), notes:[
+      {lv:'P1', text:'<b>控件统一</b>：原生 checkbox 改为 n-checkbox 风格；暂停、继续、删除使用同一套图标按钮和提示。'},
+      {lv:'P2', text:'<b>任务摘要</b>：顶部保留全部/进行中/已完成/错误计数，过滤后数量同步更新。'},
+      {lv:'P2', text:'<b>失败可见</b>：错误行显示原因与“重试”，不要只留一个红点。'}
+    ]},
+    {label:'批量下载', left:shot('batch'), right: batchDialog(), notes:[
+      {lv:'P0', text:'<b>失败不再计成功</b>：请求结果分成功、跳过、失败三类；结束后给出汇总与失败编码，不再统一显示“N/N 已提交”。'},
+      {lv:'P1', text:'<b>重试失败项</b>：底部提供“只重试失败项”；全部成功时按钮显示“完成”。'},
+      {lv:'P2', text:'<b>预览范围</b>：提交前列出“共 20 部 / 已下载 7 / 将下载 13”，提交后仍可回看。'}
+    ]}
+  ]}
+];
+
+function dialogStage(title, active, content, dialogHtml){
+  return `<div class="mock">${side(active)}<div class="m-main">${topbar(title,{download:false})}<div class="m-content" style="filter:blur(2px);opacity:.42">${content}</div></div><div class="m-dim"></div>${dialogHtml}</div>`;
+}
+function metaLeft(){
+  return `<div class="m-meta-left">
+    <div style="display:flex;align-items:flex-start;gap:9px">
+      <div class="m-meta-cover">封面</div>
+      <div style="min-width:0;flex:1">
+        <p class="m-meta-name">作品标题</p>
+        <div class="m-meta-sub">● 作品详情 &nbsp; <span style="color:#30c48d">在库</span></div>
+        <div class="m-meta-tagline"><span>标签 A</span><span>标签 B</span><span>标签 C</span><span>标签 D</span></div>
+      </div>
+    </div>
+    <div class="m-meta-field">作品：<b>作品名 A / 作品名 B</b></div>
+    <div class="m-meta-field">登场人物：<b>人物 A / 人物 B / 人物 C</b></div>
+    <div class="m-meta-field">分类标签：<b>标签 A / 标签 B / 标签 C / 标签 D</b></div>
+    <div class="m-meta-field">作者：<b>作者名</b></div>
+    <div class="m-meta-field">叙述：</div>
+    <div class="m-meta-desc">作品简介已隐藏。此处只展示叙述区的高度、滚动与折叠关系，不显示具体文本。</div>
+    <div class="m-meta-field">更新时间：<b>2026-08-05</b></div>
+    <div class="m-meta-stats">
+      <div class="m-meta-stat"><b>683,398</b><span>浏览</span></div>
+      <div class="m-meta-stat"><b>85,330</b><span>喜欢</span></div>
+      <div class="m-meta-stat"><b>3,514</b><span>评论</span></div>
+      <div class="m-meta-stat"><b>49</b><span>章节</span></div>
+    </div>
+  </div>`;
+}
+function metaChapters(){
+  return `<div class="m-meta-right">
+    <div class="m-tabs" style="height:46px;padding:0 12px;border-bottom:1px solid #23262f;position:relative">
+      <div class="m-tab on">章节列表 <span style="color:#6d7789">49</span></div><div class="m-tab">评论区 <span style="color:#6d7789">3514</span></div>
+      <span style="margin-left:auto;font-size:9px;color:#657082">已下载 49 话 &nbsp; ↻</span>
+      ${MARK(2,'warn','right:42px;top:13px')}
+    </div>
+    <div class="m-chapter-tool" style="position:relative">
+      <span class="m-check"></span><span style="font-size:9.5px;color:#7d8798">可读</span>
+      <div class="m-input" style="height:28px;width:154px;flex:none"><span class="ph" style="font-size:9px">筛选章节</span></div>
+      <span class="m-check on" style="margin-left:auto"></span><span style="font-size:9px;color:#7d8798">附带作品信息</span>
+      <div class="m-btn ghost" style="height:26px;opacity:.55">已全部下载</div>
+      ${MARK(4,'warn','left:204px;top:8px')}
+    </div>
+    <div class="m-chapter-table" style="position:relative">
+      <div class="m-chapter-head"><span class="m-check"></span><span>章节</span><span>状态</span><span>操作</span></div>
+      ${Array.from({length:14},(_,i)=>`<div class="m-chapter-row"><span class="m-check ${i<4?'on':''}"></span><span>第 ${i+1} 话</span><span><span class="m-status">已下载</span></span><span><span class="m-op">阅读</span></span></div>`).join('')}
+      ${MARK(3,'warn','right:16px;bottom:7px')}
+    </div>
+    <div class="m-chapter-foot" style="position:relative">共 49 话 · 已下载 <b style="color:#30c48d">49</b> · 已选 0 <span style="margin-left:auto;color:#7d9bff">清除</span><div class="m-btn primary" style="height:28px;opacity:.55">下载选中</div>${MARK(1,'warn','right:80px;top:-2px')}</div>
+  </div>`;
+}
+function metaComments(){
+  return `<div class="m-meta-right">
+    <div class="m-tabs" style="height:46px;padding:0 12px;border-bottom:1px solid #23262f">
+      <div class="m-tab">章节列表 <span style="color:#6d7789">49</span></div><div class="m-tab on">评论区 <span style="color:#6d7789">3514</span></div>
+      <div class="m-seg" style="height:27px;margin-left:auto"><span class="on">最新</span><span>最早</span><span>最多赞</span></div>
+      ${MARK(1,'warn','right:16px;top:14px')}
+    </div>
+    <div style="position:relative;padding:9px 12px;border-bottom:1px solid #1e222b;flex:none">
+      <div style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:#7f8ca3;margin-bottom:6px"><span style="width:18px;height:18px;border-radius:50%;background:#2d4b96;display:grid;place-items:center;color:#dbe6ff;font-size:9px">P</span><b style="color:#b9c5d8">内容</b><span style="border:1px solid #2b313d;border-radius:3px;padding:0 4px;font-size:8px">内容</span><span style="margin-left:auto;color:#5d6879">友善交流，剧透请标注</span></div>
+      <div style="height:51px;border:1px solid #242936;border-radius:6px;background:#0e1117;padding:7px 9px;font-size:9px;color:#5c6677">说说你对本作品的看法…</div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:5px"><span style="font-size:8.5px;color:#5e6878">0 / 500</span><div class="m-btn primary" style="height:26px;min-width:52px">发表</div></div>
+      ${MARK(3,'warn','right:0;top:8px')}
+    </div>
+    <div style="flex:1;min-height:0;overflow:hidden">
+      ${Array.from({length:6},(_,i)=>`<div class="m-comment-row" style="position:relative"><div class="h"><span style="width:19px;height:19px;border-radius:50%;background:#283143;display:grid;place-items:center;color:#748097">U</span><b>用户</b><span>Lv.${7-i}</span><span style="margin-left:auto">11-30 18:2${i}</span></div><div class="t">[评论内容已隐藏]</div><div class="h" style="margin-top:5px"><span>回复 ${i}</span><span>👍 ${i*2}</span><span style="margin-left:auto;color:#7d9bff">JM1019997</span></div>${i===0?MARK(4,'warn','right:12px;bottom:5px'):''}</div>`).join('')}
+    </div>
+    <div class="m-comment-foot"><span style="width:110px;flex:none">共 3,514 条 · 第 1 / 352 页</span><div class="m-center-pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span>…</span><span>352</span><span>›</span></div><span style="width:76px;text-align:right;flex:none;color:#8d98aa">每页 10 条 ▾</span>${MARK(2,'warn','right:14px;bottom:6px')}</div>
+  </div>`;
+}
+function metaDialog(tab){
+  return `<div class="mock">${side('search')}<div class="m-main">${topbar('漫画搜索',{download:false})}<div class="m-content" style="filter:blur(2px);opacity:.34">${grid(5,1,{read:true})}</div></div><div class="m-dim"></div>
+    <div class="m-dialog" style="left:120px;top:40px;width:960px;height:720px">
+      <div class="m-dlg-head" style="height:56px"><div style="width:25px;height:25px;border-radius:6px;background:#25408c;display:grid;place-items:center;font-size:9px;color:#d9e4ff">JM</div><span style="font-size:11px;font-weight:700">JM1019997&nbsp; 作品标题</span><span class="sp"></span><span style="font-size:9.5px;color:#687386">在线</span><div class="m-x">×</div></div>
+      <div style="flex:1;min-height:0;display:flex">${metaLeft()}${tab==='chapters'?metaChapters():metaComments()}</div>
+    </div></div>`;
+}
+function settingsDialog(){
+  const dialog = `<div class="m-dialog" style="left:260px;top:132px;width:680px;height:500px">
+    <div class="m-dlg-head"><span class="m-dlg-title">设置</span><span class="sp"></span><div class="m-x">×</div></div>
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="m-tabs" style="height:38px;padding:0 16px;border-bottom:1px solid #20242c"><div class="m-tab on">基本设置</div><div class="m-tab">网络设置</div><div class="m-tab">高级设置</div><div class="m-tab">下载设置</div><div class="m-tab">AI 助手</div></div>
+      <div style="padding:12px 18px;flex:1;overflow:hidden">
+        <div style="font-size:9.5px;color:#e0a84a;border:1px solid #554322;background:#241c11;border-radius:5px;padding:6px 8px;margin-bottom:4px">端口、数据目录、代理共 3 项已修改，需要重启后生效</div>
+        <div class="m-form-row"><span class="lab">用户名</span><span class="val">用户名已设置</span></div>
+        <div class="m-form-row"><span class="lab">密码</span><span class="val">•••••••• <span style="font-size:8.5px;color:#5f697a;margin-left:6px">留空不修改</span></span></div>
+        <div class="m-form-row"><span class="lab">数据目录</span><span class="val">F:\\jm <span class="need">需重启</span></span><span class="m-btn ghost" style="height:24px;font-size:9px">浏览</span></div>
+        <div class="m-form-row"><span class="lab">端口</span><span class="val">47310 <span class="need">需重启</span></span></div>
+        <div class="m-form-row"><span class="lab">漫画阅读器</span><span class="val">C:\\Program Files\\ComicRack\\ComicRack.exe</span><span class="m-btn ghost" style="height:24px;font-size:9px">浏览</span></div>
+        <div class="m-form-row"><span class="lab">API 域名</span><span class="val">2 个域名 · 当前：首选 <span style="color:#30c48d">已连通</span></span><span class="m-btn ghost" style="height:24px;font-size:9px">测试</span></div>
+        <div class="m-form-row"><span class="lab">和谐模式</span><span class="val">遮挡封面与标题，仅影响本地显示</span><span style="width:30px;height:16px;border-radius:9px;background:#2c313c;position:relative"><span style="position:absolute;left:3px;top:3px;width:10px;height:10px;border-radius:50%;background:#c8d0df"></span></span></div>
+      </div>
+      <div style="height:56px;flex:none;border-top:1px solid #20242c;background:#0f1116;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 16px"><div class="m-btn ghost" style="height:30px">取消</div><div class="m-btn primary" style="height:30px">保存并重启</div></div>
+    </div>
+  </div>`;
+  return dialogStage('本地管理','catalog',grid(5,1,{read:true}), dialog);
+}
+function tasksDialog(){
+  const rows = Array.from({length:9},(_,i)=>`<div style="height:39px;border-bottom:1px solid #1b1f27;display:grid;grid-template-columns:30px 1fr 76px 150px 90px 78px;align-items:center;padding:0 4px;font-size:9.5px;color:#8d97a8">
+    <span class="m-check ${i<3?'on':''}"></span><span style="color:#d2d8e4">任务 ${i+1} · 漫画标题</span><span><span class="m-status" style="${i===8?'border-color:#5b2d2d;color:#f28b8b;background:#241315':''}">${i===8?'失败':i<3?'下载中':'已完成'}</span></span>
+    <span><div style="height:6px;border-radius:9px;background:#1b202b;overflow:hidden"><i style="display:block;height:100%;width:${i<3?[38,72,94][i]:100}%;background:${i===8?'#e06060':'#4f7cff'}"></i></div><span style="font-size:8px;color:#606a7c">${i<3?[38,72,94][i]:100}%</span></span>
+    <span style="font-size:8.5px;color:#6d7789">${i<3?'1.2 MB/s':'—'}</span><span style="font-size:8.5px;color:#7d9bff">${i===8?'重试':i<3?'暂停':'打开'}</span></div>`).join('');
+  const dialog = `<div class="m-dialog" style="left:120px;top:50px;width:960px;height:700px">
+    <div class="m-dlg-head"><span class="m-dlg-title">下载任务</span><span style="font-size:9px;color:#697386">28 个任务 · 3 个进行中</span><span class="sp"></span><div class="m-x">×</div></div>
+    <div style="display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 14px 12px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="m-chip active">全部 28</span><span class="m-chip">进行中 3</span><span class="m-chip">已完成 23</span><span class="m-chip">错误 2</span>
+        <div class="m-input" style="height:26px;flex:0 0 190px;margin-left:auto"><span class="search-i" style="font-size:11px">⌕</span><span class="ph" style="font-size:9px">搜索任务</span></div>
+        <div class="m-btn ghost" style="height:26px">全部暂停</div><div class="m-btn ghost" style="height:26px">清空已完成</div>
+      </div>
+      <div style="height:30px;display:grid;grid-template-columns:30px 1fr 76px 150px 90px 78px;align-items:center;padding:0 4px;background:#11141a;border-bottom:1px solid #23262f;color:#657082;font-size:9px"><span class="m-check"></span><span>名称</span><span>状态</span><span>进度</span><span>速度</span><span>操作</span></div>
+      ${rows}
+      <div style="height:34px;flex:none"></div>
+      <div style="margin-top:auto;border-top:1px solid #23262f;padding-top:8px;display:flex;align-items:center;font-size:9px;color:#687284"><span>共 28 个任务 · 下载速度 0 B/s · 已完成 23</span><span style="margin-left:auto">窗口关闭后任务继续</span></div>
+    </div>
+  </div>`;
+  return dialogStage('本地管理','catalog',grid(5,1,{read:true}), dialog);
+}
+function batchDialog(){
+  const dialog = `<div class="m-dialog" style="left:340px;top:190px;width:520px;height:360px">
+    <div class="m-dlg-head"><span class="m-dlg-title">批量下载</span><span class="sp"></span><div class="m-x">×</div></div>
+    <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;flex:1">
+      <div style="font-size:10.5px;color:#8e98a9">本次提交 20 部 · 已下载 7 部 · 将下载 13 部</div>
+      <div style="display:flex;gap:8px"><div class="m-kpi"><div class="k"><b style="color:#42d19b">10</b><span>成功</span></div><div class="k"><b style="color:#e0a84a">7</b><span>跳过</span></div><div class="k"><b style="color:#f28b8b">3</b><span>失败</span></div></div></div>
+      <div class="m-note-card" style="padding:8px 10px;font-size:9.5px">失败项：JM1493812 / JM1493594 / JM1493528<br><span style="color:#687284">接口超时或章节不完整，可只重试失败项。</span></div>
+      <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px"><div class="m-btn ghost" style="height:30px">关闭</div><div class="m-btn primary" style="height:30px">只重试失败项</div></div>
+    </div>
+  </div>`;
+  return dialogStage('本地管理','catalog',grid(5,1,{read:true}), dialog);
+}
+
+function boardView(b, v, vi){
+  return `<div class="view ${vi===0?'active':''}" data-view="${vi}">
+    <div class="compare">
+      <div class="col left">
+        <div class="col-head"><span class="sidebadge">现状</span><span class="col-label">${esc(b.title)} · ${esc(v.label)}</span><button class="zoom" data-side="left">1:1</button></div>
+        <div class="device"><div class="stage">${v.left}</div></div>
+      </div>
+      <div class="col right">
+        <div class="col-head"><span class="sidebadge right">优化后</span><span class="col-label">${esc(v.label)} · 建议稿</span><button class="zoom" data-side="right">1:1</button></div>
+        <div class="device"><div class="stage">${v.right}</div></div>
+      </div>
+    </div>
+    <div class="notes">${v.notes.map((n,i)=>`<div class="note"><span class="n">${i+1}</span><span class="lv ${n.lv.toLowerCase()}">${n.lv}</span><span>${n.text}</span></div>`).join('')}</div>
+  </div>`;
+}
+function boardHtml(b){
+  return `<section class="board" id="board-${b.id}">
+    <header class="board-head"><div class="board-num">${b.id}</div><div style="min-width:0"><h2>${esc(b.title)}</h2><p>${esc(b.sub)}</p></div><div class="board-tags">${b.tags.map(t=>`<span class="pill"><i class="dot ${t.toLowerCase()}"></i>${t}</span>`).join('')}</div></header>
+    ${b.views.length>1?`<div class="viewtabs">${b.views.map((v,i)=>`<button data-tab="${i}" class="${i===0?'active':''}">${esc(v.label)}</button>`).join('')}</div>`:''}
+    ${b.views.map((v,i)=>boardView(b,v,i)).join('')}
+  </section>`;
+}
+function fitAll(){
+  document.querySelectorAll('.device').forEach(frame=>{
+    const stage=frame.querySelector('.stage'); if(!stage) return;
+    const w=frame.clientWidth;
+    stage.style.transform=`scale(${w/1200})`;
+  });
+}
+document.getElementById('boards').innerHTML=BOARDS.map(boardHtml).join('');
+document.getElementById('index').innerHTML=BOARDS.map(b=>`<a href="#board-${b.id}"><b>${b.id}</b>${esc(b.title.split('：')[0])}</a>`).join('');
+document.querySelectorAll('.mode button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.mode button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    const m=btn.dataset.mode;
+    document.body.classList.toggle('only-left',m==='left');
+    document.body.classList.toggle('only-right',m==='right');
+    requestAnimationFrame(fitAll);
+  });
+});
+document.querySelectorAll('.board').forEach(board=>{
+  board.querySelectorAll('.viewtabs button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      board.querySelectorAll('.viewtabs button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+      board.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      const target=board.querySelector(`.view[data-view="${btn.dataset.tab}"]`); if(target) target.classList.add('active');
+      requestAnimationFrame(fitAll);
+    });
+  });
+});
+const zoomlayer=document.getElementById('zoomlayer'), zoombox=document.getElementById('zoombox');
+document.querySelectorAll('.zoom').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const col=btn.closest('.col'); const stage=col?.querySelector('.stage'); if(!stage) return;
+    zoombox.innerHTML=`<div class="stage">${stage.innerHTML}</div>`;
+    zoomlayer.classList.add('show');
+    const scale=Math.min(1,(window.innerWidth-80)/1200,(window.innerHeight-80)/800);
+    zoombox.style.zoom=String(Math.max(.3,scale));
+    document.body.style.overflow='hidden';
+  });
+});
+function closeZoom(){zoomlayer.classList.remove('show');zoombox.innerHTML='';document.body.style.overflow=''}
+document.getElementById('zoomclose').addEventListener('click',closeZoom);
+zoomlayer.addEventListener('click',e=>{if(e.target===zoomlayer)closeZoom()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeZoom()});
+window.addEventListener('resize',()=>requestAnimationFrame(fitAll));
+requestAnimationFrame(()=>{fitAll();setTimeout(fitAll,350)});
+</script>
+</body>
+</html>

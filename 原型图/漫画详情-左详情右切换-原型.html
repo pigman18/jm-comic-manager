@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>漫画详情 · 左详情右内容切换原型</title>
+<style>
+  :root{
+    --bg:#08090c; --bg2:#0d0f14; --panel:#11141a; --panel2:#151820; --field:#0b0e13;
+    --line:#232731; --line-hi:#343a48;
+    --t1:#e9ebf0; --t2:#9ba2b0; --t3:#6b7280;
+    --acc:#4f7cff; --acc2:#a9bdff; --ok:#34d399; --warn:#f5b942;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(700px 420px at 18% 0%, rgba(70,91,150,.13), transparent 60%),
+      radial-gradient(620px 400px at 94% 100%, rgba(71,54,120,.12), transparent 62%),
+      var(--bg);
+    color:var(--t1);
+    font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased; font-size:13px; line-height:1.6;
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  .page{height:100%;display:flex;align-items:center;justify-content:center;padding:40px 20px 24px;position:relative}
+  .proto-note{position:absolute;left:26px;top:13px;display:flex;align-items:center;gap:10px;color:var(--t3);font-size:10.5px;letter-spacing:.04em}
+  .proto-note b{color:#c8d3ef;font-size:11.5px;letter-spacing:0}
+  .proto-note i{width:16px;height:1px;background:var(--line-hi);display:block}
+  .vbar{position:absolute;right:26px;top:11px;display:flex;gap:6px;z-index:5}
+  .vbtn{height:27px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#11141a;color:var(--t3);font-size:11px}
+  .vbtn:hover{color:var(--t2);border-color:var(--line-hi)}
+  .vbtn.on{color:#dbe4ff;border-color:rgba(79,124,255,.45);background:#1c2740}
+
+  .modal{
+    width:960px;height:720px;max-width:calc(100vw - 52px);max-height:calc(100vh - 72px);
+    background:#0f1117;border:1px solid #2c313c;border-radius:14px;
+    box-shadow:0 34px 90px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.02) inset;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .mhead{height:52px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 17px;border-bottom:1px solid var(--line)}
+  .mhead .mico{width:26px;height:26px;border-radius:7px;border:1px solid rgba(79,124,255,.3);background:rgba(79,124,255,.12);display:flex;align-items:center;justify-content:center;color:var(--acc2);font-size:11px}
+  .mhead .jm{font-size:11px;color:var(--t3);letter-spacing:.03em}
+  .mhead .mtitle{font-size:13.5px;font-weight:650;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mhead .close{margin-left:auto;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--t3);font-size:19px;line-height:1}
+  .mhead .close:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+
+  .mbody{flex:1;min-height:0;display:grid;grid-template-columns:318px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .left{min-width:0;padding:17px 17px 15px;background:#111319;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+  .right{min-width:0;display:flex;flex-direction:column;background:#0e1015;min-height:0;overflow:hidden}
+
+  .eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.12em;color:var(--t3);font-weight:600}
+  .eyebrow .dot{width:5px;height:5px;border-radius:50%;background:var(--ok)}
+  .eyebrow .state{margin-left:auto;letter-spacing:0;font-weight:500;color:#7ee7bd;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.22);border-radius:5px;padding:1px 6px}
+
+  .topinfo{display:flex;gap:12px;margin-top:12px;min-width:0}
+  .cover{
+    width:108px;height:144px;flex-shrink:0;border-radius:8px;border:1px solid var(--line-hi);
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 64% 20%, rgba(255,236,215,.19), transparent 33%),
+      linear-gradient(155deg,#465164 0 25%,#242b38 25% 54%,#596376 54% 75%,#202530 75%);
+  }
+  .cover:after{content:'封面预览';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.34);font-size:9px;letter-spacing:.13em}
+  .hero-main{flex:1;min-width:0;padding-top:2px}
+  .hero-main h1{margin:0;font-size:18px;line-height:1.45;font-weight:750;color:var(--t1);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+  .fields{display:flex;flex-direction:column;gap:9px;margin-top:12px;min-height:0}
+  .field{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px;align-items:start;font-size:12.5px;line-height:1.7}
+  .flabel{color:var(--t3);font-size:11px;white-space:nowrap;justify-self:end;text-align:right}
+  .fval{color:var(--t2);min-width:0;word-break:break-word}
+  .fval.mono{color:var(--t1);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .fval.chips{display:flex;flex-wrap:wrap;gap:4px}
+  .fval.muted{color:var(--t3)}
+  .desc-field .fval{color:#b6bfce;font-size:12.5px;line-height:1.8}
+  .tag{font-size:10.5px;color:var(--t2);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+
+  .left[hidden]{display:none}
+  .v-a .field{grid-template-columns:58px minmax(0,1fr);gap:4px}
+  .v-a .stats{padding-top:10px;gap:6px}
+  .v-a .stats .stat{padding:5px 8px}
+  .v-b .field{grid-template-columns:58px minmax(0,1fr);gap:5px;font-size:13px}
+  .v-b .cover{width:96px;height:128px}
+  .v-b .hero-main h1{font-size:19px}
+  .v-b .desc-field .fval{font-size:13px;line-height:1.8}
+  .group-title{display:flex;align-items:center;gap:7px;margin:13px 0 8px;color:var(--t3);font-size:10px;letter-spacing:.08em;font-weight:600}
+  .group-title:before{content:'';width:2px;height:10px;border-radius:1px;background:rgba(79,124,255,.65)}
+  .group-title:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.055)}
+  .field-divider{height:1px;background:rgba(255,255,255,.055);margin:9px 0 7px}
+  .v-b .fields{gap:4px;margin-top:0}
+  .v-b .stats{padding-top:10px;gap:6px}
+  .v-b .stats .stat{padding:5px 8px}
+  .v-b .stats-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding-top:10px}
+  .v-b .stats-row .stat{padding:8px 6px}
+  .v-b .stats-row .stat b{font-size:15px}
+  .v-b .stats-row .stat span{font-size:10px}
+
+  .v-c .cover-banner{
+    position:relative;height:104px;margin-top:12px;border-radius:9px;overflow:hidden;border:1px solid var(--line-hi);
+    display:flex;align-items:flex-end;padding:11px 12px;
+    background:
+      linear-gradient(0deg,rgba(5,7,10,.78) 0,rgba(5,7,10,.25) 52%,transparent 100%),
+      radial-gradient(circle at 70% 18%,rgba(255,236,215,.2),transparent 32%),
+      linear-gradient(155deg,#465164 0 25%,#242b38 25% 54%,#596376 54% 75%,#202530 75%);
+  }
+  .v-c .cover-banner:after{content:'封面预览';position:absolute;right:11px;top:9px;color:rgba(255,255,255,.32);font-size:9px;letter-spacing:.13em}
+  .v-c .cover-banner h1{position:relative;z-index:1;margin:0;font-size:19px;line-height:1.35;font-weight:750;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+  .v-c .fields{margin-top:12px;gap:8px}
+  .v-c .field{grid-template-columns:58px minmax(0,1fr);gap:4px;font-size:12.5px}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:auto;padding-top:14px}
+  .stat{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:9px 10px}
+  .stat b{display:block;font-size:16px;line-height:1.2;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums}
+  .stat span{font-size:10.5px;color:var(--t3)}
+
+  .btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--t2);font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;transition:background .14s, border-color .14s, color .14s, opacity .14s}
+  .btn:hover{background:rgba(255,255,255,.04);color:var(--t1);border-color:var(--line-hi)}
+  .btn.pri{background:linear-gradient(180deg,#5b85ff,#4668e8);border-color:rgba(255,255,255,.1);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(79,124,255,.16),inset 0 1px rgba(255,255,255,.1)}
+  .btn.pri:hover{background:linear-gradient(180deg,#6890ff,#5074f0);color:#fff}
+  .btn.pri:disabled,.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .btn.soft{background:rgba(255,255,255,.035);border-color:transparent}
+  .btn.sm{height:25px;padding:0 9px;font-size:11px;border-radius:6px}
+
+  .rhead{height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 15px;border-bottom:1px solid var(--line)}
+  .seg{display:flex;align-items:center;gap:2px;padding:3px;background:#0a0c11;border:1px solid var(--line);border-radius:9px}
+  .seg button{height:28px;padding:0 13px;border:0;border-radius:7px;background:transparent;color:var(--t3);font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;transition:.14s}
+  .seg button:hover{color:var(--t2)}
+  .seg button.on{background:#1c2740;color:#dbe4ff;box-shadow:0 0 0 1px rgba(79,124,255,.2) inset}
+  .seg em{font-style:normal;font-size:9.5px;font-weight:600;color:var(--t3);background:rgba(255,255,255,.05);border-radius:4px;padding:1px 5px}
+  .seg button.on em{color:#c9d6ff;background:rgba(79,124,255,.2)}
+  .rhint{margin-left:auto;font-size:10.5px;color:var(--t3);font-variant-numeric:tabular-nums}
+  .rrefresh{width:27px;height:27px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--t3);font-size:14px}
+  .rrefresh:hover{color:var(--t1);border-color:var(--line-hi)}
+
+  .pane{flex:1;min-height:0;display:flex;flex-direction:column}
+  .pane[hidden]{display:none}
+
+  .etool{height:46px;flex-shrink:0;display:flex;align-items:center;gap:9px;padding:0 15px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--t2);white-space:nowrap;cursor:pointer}
+  .box{width:14px;height:14px;border:1px solid var(--line-hi);border-radius:3px;background:var(--field);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;transition:background .12s,border-color .12s}
+  .box:hover{border-color:rgba(79,124,255,.55)}
+  .box.on{background:var(--acc);border-color:var(--acc)}
+  .search{width:154px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--t1);padding:0 9px;font-size:11.5px;outline:0}
+  .search:focus{border-color:rgba(79,124,255,.5)}
+  .etool .end{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+  .etable-wrap{flex:1;min-height:0;overflow-y:auto}
+  .etable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+  .etable thead th{position:sticky;top:0;z-index:2;height:31px;text-align:left;font-weight:500;color:var(--t3);font-size:10.5px;background:#11141a;border-bottom:1px solid var(--line)}
+  .etable th:nth-child(1),.etable td:nth-child(1){width:37px;padding-left:15px}
+  .etable th:nth-child(2),.etable td:nth-child(2){width:88px}
+  .etable th:nth-child(4),.etable td:nth-child(4){width:82px}
+  .etable th:nth-child(5),.etable td:nth-child(5){width:72px;padding-right:15px;text-align:right}
+  .etable td{height:39px;border-bottom:1px solid rgba(255,255,255,.045);color:var(--t2);vertical-align:middle}
+  .etable tr:last-child td{border-bottom:0}
+  .etable tr:hover td{background:rgba(255,255,255,.018)}
+  .etable .epno{font-variant-numeric:tabular-nums;color:var(--t1);font-weight:600}
+  .etable .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px;color:var(--t2)}
+  .st{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;font-size:10px}
+  .st.ok{color:#7ee7bd;background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.24)}
+  .st.no{color:var(--t3);background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .op{height:23px;padding:0 9px;border-radius:5px;border:1px solid rgba(79,124,255,.32);background:rgba(79,124,255,.1);color:#c5d3ff;font-size:10.5px}
+  .op.ghost{border-color:var(--line);background:transparent;color:var(--t2)}
+  .op:hover{border-color:rgba(79,124,255,.55);color:#e2e9ff}
+
+  .efoot{height:43px;flex-shrink:0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 15px;font-size:10.5px;color:var(--t3)}
+  .efoot b{color:var(--t2);font-weight:600;font-variant-numeric:tabular-nums}
+  .efoot .end{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+  .composer{flex-shrink:0;padding:11px 16px 12px 15px;border-bottom:1px solid rgba(255,255,255,.045);background:#101319}
+  .cwho{display:flex;align-items:center;gap:7px;font-size:10.5px}
+  .myavatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(140deg,#4f7cff,#7d5bff);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700}
+  .cwho b{font-size:11.5px;color:var(--t1);font-weight:650}
+  .cwho .lv{font-size:9px;color:#a9bdff;background:rgba(79,124,255,.1);border:1px solid rgba(79,124,255,.22);border-radius:4px;padding:0 5px;line-height:16px}
+  .cwho .note{margin-left:auto;font-size:9.5px;color:var(--t3)}
+  .crow{display:block;margin-top:8px}
+  .cbox{width:100%;min-width:0;position:relative}
+  .cinput{
+    display:block;
+    width:100%;height:78px;border-radius:8px;border:1px solid var(--line);background:var(--field);
+    color:var(--t1);font:inherit;font-size:12.5px;line-height:1.7;padding:9px 11px 10px;resize:none;outline:0;
+    transition:border-color .14s, box-shadow .14s;
+  }
+  .cinput::placeholder{color:var(--t3)}
+  .cinput:focus{border-color:rgba(79,124,255,.5);box-shadow:0 0 0 2px rgba(79,124,255,.08)}
+  .cbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .cbar .cnt{margin-left:auto;font-size:9.5px;color:var(--t3);font-variant-numeric:tabular-nums}
+  .cbar .emo{width:24px;height:24px;border:0;background:transparent;color:var(--t2);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:5px}
+  .cbar .emo:hover{background:rgba(255,255,255,.05);color:var(--t1)}
+  .send{height:32px;min-width:68px;padding:0 16px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:linear-gradient(180deg,#5b85ff,#4668e8);color:#fff;font-size:11.5px;font-weight:650;letter-spacing:.06em;box-shadow:0 4px 12px rgba(79,124,255,.18),inset 0 1px rgba(255,255,255,.12);transition:filter .14s, box-shadow .14s, transform .1s}
+  .send:hover{filter:brightness(1.08);box-shadow:0 5px 16px rgba(79,124,255,.26),inset 0 1px rgba(255,255,255,.16)}
+  .send:active{transform:translateY(1px)}
+
+  .clist{flex:1;min-height:0;overflow-y:auto}
+  .cmt{display:flex;gap:10px;padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.045)}
+  .cmt:last-child{border-bottom:0}
+  .cavatar{width:31px;height:31px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.08)}
+  .cbody{flex:1;min-width:0}
+  .chead{display:flex;align-items:center;gap:6px;height:19px;min-width:0}
+  .cname{font-size:12px;font-weight:650;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  .clv{font-size:9.5px;color:#9db4ff;white-space:nowrap}
+  .cspoiler{font-size:8.5px;line-height:15px;padding:0 4px;border-radius:4px;color:#f7cf8b;border:1px solid rgba(245,185,66,.28);background:rgba(245,185,66,.09);white-space:nowrap}
+  .ctime{margin-left:auto;font-size:10.5px;color:var(--t3);white-space:nowrap}
+  .ctext{font-size:12px;line-height:1.7;color:#c6ccd8;margin:4px 0 5px;word-break:break-word}
+  .cacts{display:flex;align-items:center;gap:12px;font-size:10px;color:var(--t3)}
+  .cacts span{padding:1px 0}
+  .cacts .reply{color:#a9bdff}
+  .creplys{margin-top:7px;border-radius:7px;background:#0d1015;border:1px solid rgba(255,255,255,.05);padding:6px 8px;font-size:10.5px;color:var(--t2)}
+  .creplys b{color:#cbd3e1;font-weight:600}
+
+  .pager{height:42px;flex-shrink:0;border-top:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:0 15px;font-size:10.5px;color:var(--t3)}
+  .pager .count{margin-right:4px}
+  .pg{min-width:25px;height:24px;padding:0 7px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--t2);font-size:10.5px;display:inline-flex;align-items:center;justify-content:center}
+  .pg.on{background:rgba(79,124,255,.15);border-color:rgba(79,124,255,.42);color:#d3ddff;font-weight:600}
+  .pager .end{margin-left:auto;display:flex;align-items:center;gap:5px}
+
+  .toast{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:#1d2330;border:1px solid #333a49;color:#cfd6e5;font-size:11px;opacity:0;pointer-events:none;transition:.2s;z-index:20}
+  .toast.on{opacity:1;transform:translate(-50%,-4px)}
+
+  @media (max-width: 900px){
+    .modal{max-height:calc(100vh - 36px)}
+    .mbody{grid-template-columns:280px minmax(0,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="proto-note"><b>漫画详情弹窗</b><i></i>左侧作品信息固定，右侧切换章节 / 评论</div>
+  <div class="vbar" role="tablist" aria-label="左栏方案">
+    <button class="vbtn on" data-v="a" role="tab" aria-selected="true">A 紧凑字段</button>
+    <button class="vbtn" data-v="b" role="tab" aria-selected="false">B 分组信息</button>
+    <button class="vbtn" data-v="c" role="tab" aria-selected="false">C 横幅封面</button>
+  </div>
+
+  <section class="modal">
+    <header class="mhead">
+      <span class="mico">详</span>
+      <span class="jm">JM1485625</span>
+      <span class="mtitle">老板，承蒙款待</span>
+      <button class="close" aria-label="关闭">×</button>
+    </header>
+
+    <div class="mbody">
+      <aside class="left v-a" data-v="a">
+        <div class="eyebrow">
+          <span class="dot"></span>作品详情
+          <span class="state">在库</span>
+        </div>
+
+        <div class="topinfo">
+          <div class="cover"></div>
+          <div class="hero-main">
+            <h1>老板，承蒙款待</h1>
+          </div>
+        </div>
+
+        <div class="fields">
+          <div class="field"><span class="flabel">禁漫车：</span><span class="fval mono">JM1485625</span></div>
+          <div class="field"><span class="flabel">作品：</span><span class="fval">사장님,잘묵고갑니다</span></div>
+          <div class="field"><span class="flabel">登场人物：</span><span class="fval muted">—</span></div>
+          <div class="field">
+            <span class="flabel">分类标签：</span>
+            <span class="fval chips"><span class="tag">韩漫</span><span class="tag">机翻</span><span class="tag">中文</span></span>
+          </div>
+          <div class="field"><span class="flabel">作者：</span><span class="fval">배배로</span></div>
+          <div class="field desc-field">
+            <span class="flabel">叙述：</span>
+            <span class="fval">原本平凡的海滨小村庄，一夜之间突然成为了网络爆红的打卡圣地。随着越来越多身材火辣、性格各异的女游客蜂拥而至，原本心思单纯的民宿老板‘太阳’，迎来了他人生中最令人面红耳赤、刺激心跳的火热旺季。</span>
+          </div>
+          <div class="field"><span class="flabel">更新时间：</span><span class="fval">2026-11-21</span></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b>63,299</b><span>浏览</span></div>
+          <div class="stat"><b>3,993</b><span>喜欢</span></div>
+          <div class="stat"><b>15</b><span>评论</span></div>
+          <div class="stat"><b>9</b><span>章节</span></div>
+        </div>
+      </aside>
+
+      <aside class="left v-b" data-v="b" hidden>
+        <div class="eyebrow">
+          <span class="dot"></span>作品详情
+          <span class="state">在库</span>
+        </div>
+
+        <div class="topinfo">
+          <div class="cover"></div>
+          <div class="hero-main">
+            <h1>老板，承蒙款待</h1>
+          </div>
+        </div>
+
+        <div class="group-title">作品信息</div>
+        <div class="fields">
+          <div class="field"><span class="flabel">禁漫车：</span><span class="fval mono">JM1485625</span></div>
+          <div class="field"><span class="flabel">作品：</span><span class="fval">사장님,잘묵고갑니다</span></div>
+          <div class="field"><span class="flabel">登场人物：</span><span class="fval muted">—</span></div>
+          <div class="field">
+            <span class="flabel">分类标签：</span>
+            <span class="fval chips"><span class="tag">韩漫</span><span class="tag">机翻</span><span class="tag">中文</span></span>
+          </div>
+          <div class="field"><span class="flabel">作者：</span><span class="fval">배배로</span></div>
+        </div>
+
+        <div class="field-divider"></div>
+        <div class="fields">
+          <div class="field desc-field">
+            <span class="flabel">叙述：</span>
+            <span class="fval">原本平凡的海滨小村庄，一夜之间突然成为了网络爆红的打卡圣地。随着越来越多身材火辣、性格各异的女游客蜂拥而至，原本心思单纯的民宿老板‘太阳’，迎来了他人生中最令人面红耳赤、刺激心跳的火热旺季。</span>
+          </div>
+          <div class="field"><span class="flabel">更新时间：</span><span class="fval">2026-11-21</span></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b>63,299</b><span>浏览</span></div>
+          <div class="stat"><b>3,993</b><span>喜欢</span></div>
+          <div class="stat"><b>15</b><span>评论</span></div>
+          <div class="stat"><b>9</b><span>章节</span></div>
+        </div>
+      </aside>
+
+      <aside class="left v-c" data-v="c" hidden>
+        <div class="eyebrow">
+          <span class="dot"></span>作品详情
+          <span class="state">在库</span>
+        </div>
+
+        <div class="cover-banner">
+          <h1>老板，承蒙款待</h1>
+        </div>
+
+        <div class="fields">
+          <div class="field"><span class="flabel">禁漫车：</span><span class="fval mono">JM1485625</span></div>
+          <div class="field"><span class="flabel">作品：</span><span class="fval">사장님,잘묵고갑니다</span></div>
+          <div class="field"><span class="flabel">登场人物：</span><span class="fval muted">—</span></div>
+          <div class="field">
+            <span class="flabel">分类标签：</span>
+            <span class="fval chips"><span class="tag">韩漫</span><span class="tag">机翻</span><span class="tag">中文</span></span>
+          </div>
+          <div class="field"><span class="flabel">作者：</span><span class="fval">배배로</span></div>
+          <div class="field desc-field">
+            <span class="flabel">叙述：</span>
+            <span class="fval">原本平凡的海滨小村庄，一夜之间突然成为了网络爆红的打卡圣地。随着越来越多身材火辣、性格各异的女游客蜂拥而至，原本心思单纯的民宿老板‘太阳’，迎来了他人生中最令人面红耳赤、刺激心跳的火热旺季。</span>
+          </div>
+          <div class="field"><span class="flabel">更新时间：</span><span class="fval">2026-11-21</span></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b>63,299</b><span>浏览</span></div>
+          <div class="stat"><b>3,993</b><span>喜欢</span></div>
+          <div class="stat"><b>15</b><span>评论</span></div>
+          <div class="stat"><b>9</b><span>章节</span></div>
+        </div>
+      </aside>
+
+      <section class="right">
+        <header class="rhead">
+          <div class="seg" role="tablist" aria-label="详情内容">
+            <button class="on" data-tab="chapters" role="tab" aria-selected="true">章节列表 <em>9</em></button>
+            <button data-tab="comments" role="tab" aria-selected="false">评论区 <em>15</em></button>
+          </div>
+          <span class="rhint" id="rhint">已下载 1 话</span>
+          <button class="rrefresh" title="刷新">↻</button>
+        </header>
+
+        <div class="pane" id="pane-chapters">
+          <div class="etool">
+            <label class="chk"><span class="box" id="readBox"></span>可读</label>
+            <input class="search" id="epSearch" placeholder="筛选章节" />
+            <div class="end">
+              <label class="chk"><span class="box" id="metaBox"></span>附带作品信息</label>
+              <button class="btn sm" data-toast="已触发全部下载（原型不执行）">全部下载</button>
+            </div>
+          </div>
+
+          <div class="etable-wrap">
+            <table class="etable">
+              <thead>
+                <tr>
+                  <th><span class="box" id="allBox"></span></th>
+                  <th>章节</th>
+                  <th>标题</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="epBody">
+                <tr data-id="JM1485625" data-title="第 1 话 海边民宿的第一位客人" data-done="1">
+                  <td><span class="box"></span></td>
+                  <td class="epno">1</td>
+                  <td class="title">海边民宿的第一位客人</td>
+                  <td><span class="st ok">已下载</span></td>
+                  <td><button class="op">阅读</button></td>
+                </tr>
+                <tr data-id="JM1485627" data-title="第 2 话 突然热闹起来的院子">
+                  <td><span class="box"></span></td>
+                  <td class="epno">2</td>
+                  <td class="title">突然热闹起来的院子</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1485628" data-title="第 3 话 午后的一杯冰水">
+                  <td><span class="box"></span></td>
+                  <td class="epno">3</td>
+                  <td class="title">午后的一杯冰水</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1486587" data-title="第 4 话 夜里的海风">
+                  <td><span class="box"></span></td>
+                  <td class="epno">4</td>
+                  <td class="title">夜里的海风</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1488069" data-title="第 5 话 多了一位住客">
+                  <td><span class="box"></span></td>
+                  <td class="epno">5</td>
+                  <td class="title">多了一位住客</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1488070" data-title="第 6 话 海边的傍晚">
+                  <td><span class="box"></span></td>
+                  <td class="epno">6</td>
+                  <td class="title">海边的傍晚</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1488863" data-title="第 7 话 安静的早晨">
+                  <td><span class="box"></span></td>
+                  <td class="epno">7</td>
+                  <td class="title">安静的早晨</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1488864" data-title="第 8 话 临时决定">
+                  <td><span class="box"></span></td>
+                  <td class="epno">8</td>
+                  <td class="title">临时决定</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+                <tr data-id="JM1488865" data-title="第 9 话 夏天的尾声">
+                  <td><span class="box"></span></td>
+                  <td class="epno">9</td>
+                  <td class="title">夏天的尾声</td>
+                  <td><span class="st no">未下载</span></td>
+                  <td><button class="op ghost">下载</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="efoot">
+            <span>共 <b>9</b> 话 · 已下载 <b>1</b> · 已选 <b id="selCount">0</b></span>
+            <div class="end">
+              <button class="btn sm soft" id="clearSel">清除</button>
+              <button class="btn sm pri" id="dlSel" disabled>下载选中</button>
+            </div>
+          </footer>
+        </div>
+
+        <div class="pane" id="pane-comments" hidden>
+          <div class="composer">
+            <div class="cwho">
+              <span class="myavatar">P</span><b>pigman17</b><span class="lv">苍之风云</span>
+              <span class="note">友善交流，剧透请标注</span>
+            </div>
+            <div class="crow">
+              <div class="cbox">
+                <textarea class="cinput" id="commentInput" rows="3" maxlength="500" placeholder="说说你对这本的看法…"></textarea>
+              </div>
+              <div class="cbar">
+                <button class="emo" type="button" title="表情">☺</button>
+                <span class="cnt" id="cCountText">0 / 500</span>
+                <button class="send" id="sendBtn">发表</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="clist" id="cList"></div>
+
+          <footer class="pager">
+            <span class="count" id="cCount">共 15 条</span>
+            <span class="end" id="pages"></span>
+            <span style="margin-left:auto">每页 10 条</span>
+          </footer>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  const comments = [
+    { name: 'poqwww', lv: '苍之风云', date: '2026-11-13', text: '等更新等到花儿都谢了，希望下一话快一点。', av: 'po', c1: '#556078', c2: '#28303d' },
+    { name: '25866510', lv: '奔跑的春风', date: '2026-11-10', text: '这一话的节奏比上一话舒服多了，日常部分也很有意思。', av: '25', c1: '#8a674f', c2: '#3b2a22' },
+    { name: '边缘路人死宅阴角酱', lv: '摇曳的金星', date: '2026-11-09', text: '分镜很稳，人物也没崩，继续保持。', av: '边', c1: '#5f8a72', c2: '#263c31', sp: true },
+    { name: 'Ricardo2373', lv: '摇曳的金星', date: '2026-11-07', text: '还行，挺好看的。', av: 'R', c1: '#6d5a94', c2: '#2b2741' },
+    { name: 'shy1032', lv: '奔跑的春风', date: '2026-11-04', text: '男主能不能画得再好看一点，其他都很满意。', av: 'sh', c1: '#84705a', c2: '#382d22' },
+    { name: 'jun141', lv: '理现的金星', date: '2026-11-04', text: '已经追上了，期待下一话的展开。', av: 'ju', c1: '#4d6b88', c2: '#223142', rep: 2 },
+    { name: 'czx00489', lv: '苍之风云', date: '2026-10-27', text: '补完了，回来打个卡。', av: 'cz', c1: '#5a6b8a', c2: '#2a3244' },
+    { name: 'mimori', lv: '奔跑的春风', date: '2026-10-24', text: '画风很对胃口，先收藏了。', av: 'mi', c1: '#7a5d8a', c2: '#33263b' },
+    { name: 'yuki_0', lv: '摇曳的金星', date: '2026-10-20', text: '希望后面的剧情不要拖。', av: 'yu', c1: '#5f7a6b', c2: '#26352c' },
+    { name: '阿岚', lv: '苍之风云', date: '2026-10-18', text: '第一话的氛围就立住了，海边小镇的感觉很舒服。', av: '岚', c1: '#64708a', c2: '#2b3140' },
+    { name: '夜航星', lv: '奔跑的春风', date: '2026-10-15', text: '每周就等这一本，节奏刚刚好。', av: '夜', c1: '#7a6450', c2: '#34291f' },
+    { name: '无糖乌龙', lv: '摇曳的金星', date: '2026-10-12', text: '人物关系慢慢展开，比一上来就硬推好多了。', av: '乌', c1: '#506f7c', c2: '#223039' },
+    { name: 'kaze', lv: '苍之风云', date: '2026-10-09', text: '背景画得很细，民宿的院子很有生活感。', av: 'ka', c1: '#65745c', c2: '#2b3327' },
+    { name: '小石头', lv: '追寻神祇回忆的人', date: '2026-10-03', text: '还不错的样子。', av: '石', c1: '#765f86', c2: '#32283a' },
+    { name: '纸飞机', lv: '理现的金星', date: '2026-09-30', text: '先码住，周末补。', av: '纸', c1: '#4f6a88', c2: '#223041' }
+  ];
+  const PAGE_SIZE = 10;
+  let page = 1;
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  function setVariant(v) {
+    $$('.left').forEach((l) => { l.hidden = l.dataset.v !== v; });
+    $$('.vbtn').forEach((b) => {
+      const on = b.dataset.v === v;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  $$('.vbtn').forEach((b) => b.addEventListener('click', () => setVariant(b.dataset.v)));
+
+  function setTab(tab) {
+    $$('.seg button').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('#pane-chapters').hidden = tab !== 'chapters';
+    $('#pane-comments').hidden = tab !== 'comments';
+    $('#rhint').textContent = tab === 'chapters' ? '已下载 1 话' : '第 1 / 2 页';
+    $$('.rrefresh').forEach((b) => b.title = tab === 'chapters' ? '刷新章节' : '刷新评论');
+  }
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(window.__toast);
+    window.__toast = setTimeout(() => t.classList.remove('on'), 1300);
+  }
+
+  function renderComments() {
+    const start = (page - 1) * PAGE_SIZE;
+    const list = comments.slice(start, start + PAGE_SIZE);
+    $('#cList').innerHTML = list.map((c) => `
+      <article class="cmt">
+        <span class="cavatar" style="background:linear-gradient(140deg,${c.c1},${c.c2})">${c.av}</span>
+        <div class="cbody">
+          <div class="chead">
+            <span class="cname">${c.name}</span><span class="clv">${c.lv}</span>${c.sp ? '<span class="cspoiler">含剧透</span>' : ''}
+            <span class="ctime">${c.date}</span>
+          </div>
+          <div class="ctext">${c.text}</div>
+          <div class="cacts"><span class="reply">回复</span><span>♡ 0</span>${c.rep ? `<span>${c.rep} 条回复</span>` : ''}</div>
+          ${c.rep ? '<div class="creplys"><b>衾曦：</b>同感，等更新。</div>' : ''}
+        </div>
+      </article>`).join('');
+
+    const totalPages = Math.ceil(comments.length / PAGE_SIZE);
+    $('#cCount').textContent = `共 ${comments.length} 条`;
+    $('#pages').innerHTML = `<button class="pg" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>‹</button>` +
+      Array.from({ length: totalPages }, (_, i) => `<button class="pg ${page === i + 1 ? 'on' : ''}" data-page="${i + 1}">${i + 1}</button>`).join('') +
+      `<button class="pg" data-page="${page + 1}" ${page === totalPages ? 'disabled' : ''}>›</button>`;
+    if (!$('#pane-comments').hidden) $('#rhint').textContent = `第 ${page} / ${totalPages} 页`;
+  }
+
+  $$('.seg button').forEach((b) => b.addEventListener('click', () => {
+    setTab(b.dataset.tab);
+    if (b.dataset.tab === 'comments') renderComments();
+  }));
+
+  $('#pages').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-page]');
+    if (!b || b.disabled) return;
+    const p = Number(b.dataset.page);
+    if (p >= 1 && p <= Math.ceil(comments.length / PAGE_SIZE)) { page = p; renderComments(); }
+  });
+
+  $('#cList').addEventListener('click', (e) => {
+    if (e.target.closest('.reply')) toast('回复输入框（原型）');
+  });
+
+  $('#sendBtn').addEventListener('click', () => toast('原型不提交真实评论'));
+  $('#commentInput').addEventListener('input', (e) => {
+    $('#cCountText').textContent = `${e.target.value.length} / 500`;
+  });
+  $$('.rrefresh').forEach((b) => b.addEventListener('click', () => toast('已刷新当前页（原型）')));
+
+  function selected() { return $$('#epBody tr').filter((r) => r.querySelector('.box').classList.contains('on')); }
+  function updateSel() {
+    const n = selected().length;
+    $('#selCount').textContent = n;
+    $('#dlSel').disabled = n === 0;
+    const all = $$('#epBody tr').filter((r) => r.style.display !== 'none');
+    const allOn = all.length > 0 && all.every((r) => r.querySelector('.box').classList.contains('on'));
+    $('#allBox').classList.toggle('on', allOn);
+  }
+
+  $('#epBody').addEventListener('click', (e) => {
+    const box = e.target.closest('.box');
+    if (!box) return;
+    box.classList.toggle('on');
+    box.textContent = box.classList.contains('on') ? '✓' : '';
+    updateSel();
+  });
+
+  $('#allBox').addEventListener('click', () => {
+    const on = !$('#allBox').classList.contains('on');
+    $$('#epBody tr').filter((r) => r.style.display !== 'none').forEach((r) => {
+      const b = r.querySelector('.box');
+      b.classList.toggle('on', on);
+      b.textContent = on ? '✓' : '';
+    });
+    updateSel();
+  });
+
+  $('#clearSel').addEventListener('click', () => {
+    $$('#epBody .box').forEach((b) => { b.classList.remove('on'); b.textContent = ''; });
+    updateSel();
+  });
+
+  $('#dlSel').addEventListener('click', () => toast(`已触发下载 ${selected().length} 话（原型不执行）`));
+  $$('[data-toast]').forEach((b) => b.addEventListener('click', () => toast(b.dataset.toast)));
+
+  $('#epSearch').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    $$('#epBody tr').forEach((r) => {
+      const hit = !q || (r.dataset.id + ' ' + r.dataset.title).toLowerCase().includes(q);
+      r.style.display = hit ? '' : 'none';
+    });
+    updateSel();
+  });
+
+  ['readBox', 'metaBox'].forEach((id) => $('#' + id).addEventListener('click', () => {
+    const b = $('#' + id);
+    b.classList.toggle('on');
+    b.textContent = b.classList.contains('on') ? '✓' : '';
+  }));
+
+  renderComments();
+  updateSel();
+</script>
+</body>
+</html>
