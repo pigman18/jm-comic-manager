@@ -10,9 +10,107 @@
 
     <div class="jmz-meta-body">
       <n-spin :show="loading">
-        <div class="jmt-meta-inner">
+        <div class="jmt-meta-inner" :class="{ 'jmt-meta-inner--split': dialog }">
           <template v-if="comic">
-            <div class="jmt-meta-hero">
+            <aside v-if="dialog" class="jmt-dialog-left">
+              <div class="jmt-dlg-eyebrow">
+                <span class="jmt-dlg-dot" />
+                <span class="jmt-dlg-eyebrow-label">作品详情</span>
+                <span class="jmt-dlg-state" :class="{ 'jmt-dlg-state--on': comic.inStore || !fetchRemote }">{{ comic.inStore || !fetchRemote ? '在库' : '在线' }}</span>
+                <slot name="info-suffix" />
+              </div>
+
+              <div class="jmt-dlg-hero">
+                <div class="jmt-dlg-cover-wrap">
+                  <div v-if="!coverLoaded" class="jmt-cover-spinner"><n-spin size="small" /></div>
+                  <img ref="coverRef" class="jmt-dlg-cover xxx-img" :src="comic.cover || ''" :alt="comic.name" @load="coverLoaded = true" @error="coverLoaded = true" />
+                </div>
+                <div class="jmt-dlg-hero-main">
+                  <h1 class="xxx-text">{{ comic.name }}</h1>
+                </div>
+              </div>
+
+              <div class="jmt-dlg-fields">
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">禁漫车：</span>
+                  <div class="jmt-dlg-value jmt-dlg-mono">JM{{ comic.id }}</div>
+                </div>
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">作品：</span>
+                  <div class="jmt-dlg-value">
+                    <template v-if="comic.works?.length">
+                      <span v-for="w in visibleWorks" :key="w" class="jmt-dlg-link xxx-text" role="link" tabindex="0" @click="onWorkClick(w, $event)" @keyup.enter="onWorkClick(w, $event)">{{ w }}</span>
+                      <span v-if="comic.works.length > SHOW_LIMIT" class="jmt-dlg-more" role="button" tabindex="0" @click="expandWorks = !expandWorks" @keyup.enter="expandWorks = !expandWorks">{{ expandWorks ? '收起' : `+${comic.works.length - SHOW_LIMIT}` }}</span>
+                    </template>
+                    <span v-else class="jmt-dlg-muted">—</span>
+                  </div>
+                </div>
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">登场人物：</span>
+                  <div class="jmt-dlg-value">
+                    <template v-if="comic.actors?.length">
+                      <span v-for="a in visibleActors" :key="a" class="jmt-dlg-link xxx-text" role="link" tabindex="0" @click="onActorClick(a, $event)" @keyup.enter="onActorClick(a, $event)">{{ a }}</span>
+                      <span v-if="comic.actors.length > SHOW_LIMIT" class="jmt-dlg-more" role="button" tabindex="0" @click="expandActors = !expandActors" @keyup.enter="expandActors = !expandActors">{{ expandActors ? '收起' : `+${comic.actors.length - SHOW_LIMIT}` }}</span>
+                    </template>
+                    <span v-else class="jmt-dlg-muted">—</span>
+                  </div>
+                </div>
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">分类标签：</span>
+                  <div class="jmt-dlg-value jmt-dlg-tags">
+                    <template v-if="comic.tags?.length">
+                      <span v-for="t in visibleTags" :key="t" class="jmt-dlg-tag xxx-text" role="link" tabindex="0" @click="onTagClick(t, $event)" @keyup.enter="onTagClick(t, $event)">{{ t }}</span>
+                      <span v-if="comic.tags.length > SHOW_LIMIT" class="jmt-dlg-more" role="button" tabindex="0" @click="expandTags = !expandTags" @keyup.enter="expandTags = !expandTags">{{ expandTags ? '收起' : `+${comic.tags.length - SHOW_LIMIT}` }}</span>
+                    </template>
+                    <span v-else class="jmt-dlg-muted">—</span>
+                  </div>
+                </div>
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">作者：</span>
+                  <div class="jmt-dlg-value jmt-dlg-tags">
+                    <template v-if="comic.author?.length">
+                      <span v-for="a in visibleAuthor" :key="a" class="jmt-dlg-tag jmt-dlg-author-tag xxx-text" role="link" tabindex="0" @click="onAuthorClick(a, $event)" @keyup.enter="onAuthorClick(a, $event)">{{ a }}</span>
+                      <span v-if="comic.author.length > SHOW_LIMIT" class="jmt-dlg-more" role="button" tabindex="0" @click="expandAuthor = !expandAuthor" @keyup.enter="expandAuthor = !expandAuthor">{{ expandAuthor ? '收起' : `+${comic.author.length - SHOW_LIMIT}` }}</span>
+                    </template>
+                    <span v-else class="jmt-dlg-muted">—</span>
+                  </div>
+                </div>
+                <div class="jmt-dlg-field jmt-dlg-field--desc">
+                  <span class="jmt-dlg-label">叙述：</span>
+                  <div class="jmt-dlg-desc-wrap">
+                    <div class="jmt-dlg-desc xxx-text">{{ comic.description || '—' }}</div>
+                  </div>
+                </div>
+                <div class="jmt-dlg-field">
+                  <span class="jmt-dlg-label">更新时间：</span>
+                  <div class="jmt-dlg-value">{{ fmtTime(comic.addtime) || '—' }}</div>
+                </div>
+              </div>
+
+              <div v-if="comic.price > 0" class="jmt-dlg-redeem">
+                <n-button v-if="comic.purchased && comic.purchased !== 'false'" size="tiny" disabled>
+                  <template #icon><img :src="coinIcon" style="width:12px;height:12px;vertical-align:-2px" /></template>
+                  已兑换
+                </n-button>
+                <template v-else>
+                  <n-button size="tiny" @click="onRedeem">
+                    <template #icon><img :src="coinIcon" style="width:12px;height:12px;vertical-align:-2px" /></template>
+                    需要 {{ comic.price }}
+                  </n-button>
+                  <span class="xxx-text" style="font-size:11px;opacity:.6;margin-left:6px">当前 {{ userStore.memberInfo?.coin ?? 0 }}</span>
+                </template>
+              </div>
+
+              <div class="jmt-dlg-stats">
+                <div class="jmt-dlg-stat"><b>{{ fmtCount(comic.total_views) }}</b><span>浏览</span></div>
+                <div class="jmt-dlg-stat"><b>{{ fmtCount(comic.likes) }}</b><span>喜欢</span></div>
+                <div class="jmt-dlg-stat"><b>{{ fmtCount(commentTotal || comic.comment_total) }}</b><span>评论</span></div>
+                <div class="jmt-dlg-stat"><b>{{ zipRows.length }}</b><span>章节</span></div>
+              </div>
+            </aside>
+
+            <div class="jmt-dialog-right" :class="{ 'jmt-dialog-right--page': !dialog }">
+            <div v-if="!dialog" class="jmt-meta-hero">
               <div class="jmt-meta-cover-wrap">
                 <div v-if="!coverLoaded" class="jmt-cover-spinner"><n-spin size="small" /></div>
                 <img ref="coverRef" class="jmt-meta-cover xxx-img" :src="comic.cover || ''" :alt="comic.name" @load="coverLoaded = true" @error="coverLoaded = true" />
@@ -55,13 +153,27 @@
                 </div>
               </div>
             </div>
-            <div v-if="previewImages.length" class="jmt-meta-previews">
+            <div v-if="!dialog && previewImages.length" class="jmt-meta-previews">
               <div class="jmt-prev-title">预览图</div>
               <div class="jmt-prev-grid">
                 <img v-for="(img, i) in previewImages" :key="i" class="jmt-prev-img xxx-img" :src="img" :alt="`预览 ${i + 1}`" />
               </div>
             </div>
-            <div class="jmt-meta-tabs">
+            <div v-if="dialog" class="jmt-dialog-rhead">
+              <div class="jmt-dialog-seg" role="tablist">
+                <button type="button" :class="{ on: activeTab === 'eps' }" role="tab" :aria-selected="activeTab === 'eps'" @click="activeTab = 'eps'">
+                  章节列表 <em>{{ zipRows.length }}</em>
+                </button>
+                <button type="button" :class="{ on: activeTab === 'comments' }" role="tab" :aria-selected="activeTab === 'comments'" @click="activeTab = 'comments'">
+                  评论区 <em>{{ commentTotal || comic?.comment_total || 0 }}</em>
+                </button>
+              </div>
+              <span class="jmt-dialog-hint">{{ activeTab === 'eps' ? `已下载 ${readyTotal} 话` : `第 ${commentPage} / ${Math.max(commentPages, 1)} 页` }}</span>
+              <button type="button" class="jmt-dialog-refresh" title="刷新" @click="refreshDialog">
+                <n-icon :component="RefreshOutline" size="14" />
+              </button>
+            </div>
+            <div v-else class="jmt-meta-tabs">
               <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'eps' }]" @click="activeTab = 'eps'">章节列表</span>
               <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'comments' }]" @click="activeTab = 'comments'">漫画评论<span v-if="comic?.comment_total" style="margin-left:4px;opacity:.6">({{ comic?.comment_total }})</span></span>
             </div>
@@ -72,8 +184,8 @@
                   <n-input v-model:value="filterText" placeholder="筛选章节" size="tiny" clearable class="jmt-ep-filter" />
                 </div>
                 <div class="jmt-ep-list-header-right">
-                  <n-checkbox v-model:checked="withMeta">附带作品信息</n-checkbox>
-                  <n-button v-if="showDownloadAll" type="primary" size="tiny" @click="downloadAllMissing">全部下载</n-button>
+                  <n-checkbox v-model:checked="withMeta" size="small">附带作品信息</n-checkbox>
+                  <n-button size="tiny" :disabled="!showDownloadAll" @click="downloadAllMissing">全部下载</n-button>
                 </div>
               </div>
               <div v-if="filteredRows.length" class="jmt-ep-table-wrap">
@@ -105,12 +217,12 @@
                           @update:checked="() => toggleSelect(row.zipKey)"
                         />
                       </td>
-                      <td class="jmt-ep-no xxx-text">{{ row.zipLabel }}</td>
+                      <td class="jmt-ep-no xxx-text">{{ row.epNo }}</td>
                       <td class="jmt-ep-title-cell xxx-text">{{ row.epTitle }}</td>
                       <td>
                         <template v-if="dlUi(row).kind === 'ready'">
                           <n-tag v-if="isRead(row.zipKey)" size="small" type="success" bordered>已读</n-tag>
-                          <n-tag v-else size="small" type="info" bordered>已下载</n-tag>
+                          <n-tag v-else size="small" type="success" bordered>已下载</n-tag>
                         </template>
                         <n-tag v-else-if="dlUi(row).kind === 'queued'" size="small" type="info" bordered>{{ (dlUi(row) as any).label || '排队中' }}</n-tag>
                         <span v-else-if="dlUi(row).kind === 'connect'" class="jmt-ep-muted">{{ (dlUi(row) as any).stepText || '准备中' }}</span>
@@ -124,8 +236,8 @@
                         <span v-else class="jmt-ep-muted">未下载</span>
                       </td>
                       <td class="jmt-ep-act-cell">
-                        <n-button v-if="dlUi(row).kind === 'ready'" size="tiny" type="success" @click="onRead(row)">阅读</n-button>
-                        <n-button v-else-if="dlUi(row).kind === 'idle'" size="tiny" type="primary" @click="postDownload(row.zipKey, row.label)">下载</n-button>
+                        <n-button v-if="dlUi(row).kind === 'ready'" size="tiny" type="primary" @click="onRead(row)">阅读</n-button>
+                        <n-button v-else-if="dlUi(row).kind === 'idle'" size="tiny" @click="postDownload(row.zipKey, row.label)">下载</n-button>
                         <n-button v-else-if="dlUi(row).kind === 'error'" size="tiny" type="error" quaternary @click="postDownload(row.zipKey, row.label)">重试</n-button>
                         <span v-else class="jmt-ep-muted">—</span>
                       </td>
@@ -135,8 +247,10 @@
               </div>
               <div v-if="filteredRows.length" class="jmt-ep-foot">
                 <span>共 <b>{{ filteredRows.length }}</b> 话</span>
+                <span v-if="dialog" class="jmt-ep-foot-dot">·</span>
                 <span>已下载 <b>{{ readyCount }}</b></span>
-                <span>已读 <b>{{ readCount }}</b></span>
+                <span v-if="dialog" class="jmt-ep-foot-dot">·</span>
+                <span v-if="!dialog">已读 <b>{{ readCount }}</b></span>
                 <span>已选 <b>{{ selectedActionCount }}</b></span>
                 <span class="jmt-ep-foot-sp" />
                 <n-button size="tiny" quaternary :disabled="!selectedActionCount" @click="clearSelection">清除</n-button>
@@ -146,24 +260,31 @@
             </section>
             <section v-else class="jmt-meta-comments">
               <div class="jmt-cmt-form">
+                <div v-if="dialog" class="jmt-cmt-who">
+                  <span class="jmt-cmt-myavatar">{{ myInitial }}</span>
+                  <b class="xxx-text">{{ myName }}</b>
+                  <span v-if="myLevel" class="jmt-cmt-mylv xxx-text">{{ myLevel }}</span>
+                  <span class="jmt-cmt-note">友善交流，剧透请标注</span>
+                </div>
                 <div class="jmt-cmt-input-wrap">
-                  <n-input v-model:value="commentText" type="textarea" placeholder="发表评论" :disabled="postingComment" :autosize="{ minRows: 2, maxRows: 4 }" />
-                  <n-popover trigger="click" placement="bottom-end">
+                  <n-input v-model:value="commentText" class="jmt-cmt-main-input" type="textarea" :placeholder="dialog ? '说说你对这本的看法…' : '发表评论'" :disabled="postingComment" :maxlength="500" :autosize="dialog ? { minRows: 3, maxRows: 3 } : { minRows: 2, maxRows: 4 }" />
+                </div>
+                <div class="jmt-cmt-form-actions">
+                  <n-popover trigger="click" placement="bottom-start">
                     <template #trigger>
-                      <n-button quaternary size="tiny" class="jmt-cmt-emoji-btn">
-                        <template #icon><n-icon :component="HappyOutline" size="18" /></template>
+                      <n-button quaternary size="tiny" class="jmt-cmt-emoji-btn" title="表情">
+                        <template #icon><n-icon :component="HappyOutline" size="17" /></template>
                       </n-button>
                     </template>
                     <div class="jmt-cmt-emoji-grid" style="background:var(--jmz-panel);border:1px solid var(--jmz-border);border-radius:6px">
                       <img v-for="e in emojis" :key="e" :src="emojiImageUrl(e)" :alt="e" class="jmt-cmt-emoji-item" @click="insertEmoji(e)" />
                     </div>
                   </n-popover>
-                </div>
-                <div class="jmt-cmt-form-actions">
-                  <n-button size="tiny" type="primary" :disabled="!commentText.trim()" :loading="postingComment" @click="postComment">发表</n-button>
+                  <span v-if="dialog" class="jmt-cmt-count">{{ commentText.length }} / 500</span>
+                  <n-button class="jmt-cmt-send" type="primary" :disabled="!commentText.trim()" :loading="postingComment" @click="postComment">发表</n-button>
                 </div>
               </div>
-              <div class="jmt-cmt-header">
+              <div v-if="!dialog" class="jmt-cmt-header">
                 <div style="flex:1" />
                 <n-pagination :page="commentPage" :page-count="Math.max(commentPages, 1)" :page-size="1" size="small" :disabled="commentsLoading" @update:page="goCommentPage" />
                 <div style="flex:1;display:flex;justify-content:flex-end">
@@ -181,10 +302,10 @@
                     <div class="jmt-cmt-body">
                       <div class="jmt-cmt-top">
                         <span class="jmt-cmt-user xxx-text">{{ c.nickname || c.username }}</span>
+                        <span v-if="c.expinfo?.level_name" class="jmt-cmt-level xxx-text">{{ c.expinfo.level_name }}</span>
                         <n-tag v-if="c.spoiler === '1'" size="tiny" type="warning" bordered>含剧透</n-tag>
-                        <span class="jmt-cmt-time">{{ fmtCommentTime(c.update_at || c.addtime) }}</span>
+                        <span class="jmt-cmt-time">{{ fmtCommentTime(c.addtime || c.update_at) }}</span>
                       </div>
-                      <div class="jmt-cmt-level xxx-text">{{ c.expinfo?.level_name || '' }}</div>
                       <div class="jmt-cmt-content" v-html="harmonyEnabled ? '**' : c.content"></div>
                       <div class="jmt-cmt-actions">
                         <span class="jmt-cmt-action-btn" role="button" tabindex="0" @click="startReply(c)" @keyup.enter="startReply(c)">回复</span>
@@ -239,9 +360,8 @@
                               <div class="jmt-cmt-reply-actions">
                                 <n-button size="tiny" quaternary @click="replyingTo = null">取消</n-button>
                                 <n-button size="tiny" type="primary" :disabled="!replyText.trim()" :loading="postingReply" @click="postReply(r.CID)">回复</n-button>
-                </div>
-                <slot name="info-suffix" />
-              </div>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -252,7 +372,20 @@
                   </div>
                 </n-spin>
               </div>
+              <footer v-if="dialog" class="jmt-cmt-foot">
+                <span class="jmt-cmt-foot-count">共 {{ commentTotal }} 条</span>
+                <div class="jmt-cmt-pages">
+                  <button type="button" :disabled="commentPage === 1 || commentsLoading" @click="goCommentPage(commentPage - 1)">‹</button>
+                  <template v-for="it in commentPageItems" :key="it.key">
+                    <button v-if="it.page" type="button" :class="{ on: it.page === commentPage }" @click="goCommentPage(it.page)">{{ it.label }}</button>
+                    <span v-else class="jmt-cmt-page-gap">{{ it.label }}</span>
+                  </template>
+                  <button type="button" :disabled="commentPage === Math.max(commentPages, 1) || commentsLoading" @click="goCommentPage(commentPage + 1)">›</button>
+                </div>
+                <span class="jmt-cmt-foot-per">每页 10 条</span>
+              </footer>
             </section>
+            </div>
         </template>
         <div v-else-if="loading" class="jmt-meta-loading" />
         <n-empty v-else description="未找到该漫画" />
@@ -311,6 +444,27 @@ const postingComment = ref(false)
 const commentPage = ref(1)
 const commentTotal = ref(0)
 const commentPages = computed(() => Math.ceil(commentTotal.value / 10))
+type CommentPageItem = { key: string; label: string; page: number | null }
+const commentPageItems = computed<CommentPageItem[]>(() => {
+  const total = Math.max(commentPages.value, 1)
+  const cur = Math.min(Math.max(commentPage.value, 1), total)
+  if (total <= 10) {
+    return Array.from({ length: total }, (_, i) => ({ key: String(i + 1), label: String(i + 1), page: i + 1 }))
+  }
+  const pages = new Set<number>([1, total])
+  for (let p = cur - 3; p <= cur + 3; p++) {
+    if (p >= 1 && p <= total) pages.add(p)
+  }
+  const sorted = [...pages].sort((a, b) => a - b)
+  const items: CommentPageItem[] = []
+  let prev = 0
+  for (const p of sorted) {
+    if (p - prev > 1) items.push({ key: `gap-${p}`, label: '…', page: null })
+    items.push({ key: String(p), label: String(p), page: p })
+    prev = p
+  }
+  return items
+})
 const expandedCids = ref<Set<string>>(new Set())
 const coverLoaded = ref(false)
 const SHOW_LIMIT = 8
@@ -364,6 +518,11 @@ function goCommentPage(p: number) {
   commentPage.value = p
   cmtListRef.value?.scrollTo({ top: 0 })
   loadComments(p)
+}
+
+function refreshDialog() {
+  if (activeTab.value === 'eps') void loadDetail(true)
+  else void loadComments()
 }
 
 async function postComment() {
@@ -424,14 +583,8 @@ async function postReply(cid: string) {
 function fmtCommentTime(ts: string | undefined): string {
   if (!ts) return ''
   const n = Number(ts)
-  if (!Number.isFinite(n)) return ts
-  const d = new Date(n * 1000)
-  const now = new Date()
-  const diff = now.getTime() - d.getTime()
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小时前`
-  if (diff < 2592000000) return `${Math.floor(diff / 86400000)} 天前`
+  const d = Number.isFinite(n) && n > 0 ? new Date(n * 1000) : new Date(ts)
+  if (!Number.isFinite(d.getTime())) return ts
   const Y = d.getFullYear()
   const M = String(d.getMonth() + 1).padStart(2, '0')
   const D = String(d.getDate()).padStart(2, '0')
@@ -475,6 +628,9 @@ const filteredRows = computed(() => {
 const albumNum = computed(() => Math.floor(Number(props.num || route.params.num)))
 const readStore = useReadStore()
 const userStore = useUserStore()
+const myName = computed(() => userStore.memberInfo?.username || userStore.storedUsername || '我')
+const myLevel = computed(() => userStore.memberInfo?.level_name || '')
+const myInitial = computed(() => String(myName.value || '我').slice(0, 1).toUpperCase())
 
 function isRead(zipKey: string) {
   return readStore.isRead(Number(zipKey))
@@ -525,6 +681,8 @@ async function loadDetail(silent = false) {
       ids.push(...comic.value.series.map((e: any) => Number(e.id)))
     }
     readStore.checkReads(ids)
+    if (comic.value?.comment_total) commentTotal.value = Number(comic.value.comment_total) || commentTotal.value
+    if (props.dialog && !comments.value.length && !commentsLoading.value) void loadComments(1)
     const base = zipStatus.value
     const ws = live.zipByKey
     for (const k of new Set([...Object.keys(base), ...Object.keys(ws)])) {
@@ -551,7 +709,7 @@ watch(albumNum, (num) => { if (Number.isFinite(num) && num >= 1) live.clearZipBy
 watch(activeTab, (tab) => { if (tab === 'comments') loadComments() })
 
 interface ZipRow {
-  zipKey: string; num: number; zipLabel: string; epTitle: string; label: string; st: ZipStatus
+  zipKey: string; num: number; epNo: number; zipLabel: string; epTitle: string; label: string; st: ZipStatus
 }
 
 const zipStatusMerged = computed(() => {
@@ -577,13 +735,14 @@ const zipRows = computed<ZipRow[]>(() => {
   const z = zipStatusMerged.value
   const eps = Array.isArray(c.series) && c.series.length ? c.series : null
   const nums = eps ? eps.map(e => Number(e.id)).filter(n => Number.isFinite(n)) : [Number(c.id)].filter(n => Number.isFinite(n))
-  return nums.map(num => {
+  return nums.map((num, idx) => {
     const sk = String(num)
     const st = z[sk] || {}
     const ep = eps?.find(e => Number(e.id) === num)
-    const siteName = (ep ? String(ep.name ?? '') : String(c.name ?? '')).trim()
+    const epNo = idx + 1
+    const siteName = (ep ? String(ep.name ?? '') : String(c.name ?? '')).trim() || `第 ${epNo} 话`
     const zipLabel = `JM${num}`
-    return { zipKey: sk, num, zipLabel, epTitle: siteName, label: [zipLabel, siteName].filter(Boolean).join(' '), st }
+    return { zipKey: sk, num, epNo, zipLabel, epTitle: siteName, label: [zipLabel, siteName].filter(Boolean).join(' '), st }
   })
 })
 
@@ -667,6 +826,7 @@ async function downloadAllMissing() {
 
 const selectedKeys = ref<Set<string>>(new Set())
 const readyCount = computed(() => filteredRows.value.filter(r => r.st?.exists).length)
+const readyTotal = computed(() => zipRows.value.filter(r => r.st?.exists).length)
 const readCount = computed(() => filteredRows.value.filter(r => r.st?.exists && isRead(r.zipKey)).length)
 const selectableRows = computed(() => filteredRows.value.filter(r => rowSelectable(r)))
 const allSelected = computed(() => selectableRows.value.length > 0 && selectableRows.value.every(r => selectedKeys.value.has(r.zipKey)))
@@ -820,6 +980,12 @@ function fmtTime(ts: string | undefined): string {
   return `${Y}-${M}-${D}`
 }
 
+function fmtCount(v: string | number | undefined): string {
+  if (v == null || v === '') return '—'
+  const n = Number(String(v).replace(/,/g, ''))
+  return Number.isFinite(n) ? n.toLocaleString('en-US') : String(v)
+}
+
 function fmtBytes(n: number) {
   const x = Number(n)
   if (!Number.isFinite(x) || x < 0) return '0 B'
@@ -897,6 +1063,348 @@ function fmtBytes(n: number) {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+.jmt-meta-inner--split {
+  display: grid;
+  grid-template-columns: 318px minmax(0, 1fr);
+  overflow: hidden;
+}
+.jmt-dialog-right {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0e1015;
+}
+.jmt-dialog-right--page {
+  display: contents;
+}
+
+/* --- 弹窗左栏（方案 A） --- */
+.jmt-dialog-left {
+  min-width: 0;
+  min-height: 0;
+  padding: 17px 17px 15px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #111319;
+  border-right: 1px solid var(--jmz-border);
+}
+.jmt-dlg-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--jmz-text-3);
+}
+.jmt-dlg-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--jmz-ok);
+}
+.jmt-dlg-eyebrow-label {
+  flex-shrink: 0;
+}
+.jmt-dlg-state {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--jmz-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--jmz-text-3);
+  font-size: 10px;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.jmt-dlg-state--on {
+  color: #7ee7bd;
+  background: rgba(52, 211, 153, 0.08);
+  border-color: rgba(52, 211, 153, 0.22);
+}
+.jmt-dialog-left :deep(.jmt-dlg-eyebrow .n-button) {
+  height: 20px;
+  font-size: 10px;
+}
+.jmt-dlg-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.jmt-dlg-cover-wrap {
+  position: relative;
+  width: 108px;
+  height: 144px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--jmz-border-hi);
+  background:
+    radial-gradient(circle at 64% 20%, rgba(255, 236, 215, 0.19), transparent 33%),
+    linear-gradient(155deg, #465164 0 25%, #242b38 25% 54%, #596376 54% 75%, #202530 75%);
+}
+.jmt-dlg-cover {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.jmt-dlg-hero-main {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.jmt-dlg-hero-main h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 750;
+  color: var(--jmz-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jmt-dlg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.jmt-dlg-field {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 4px;
+  align-items: start;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.jmt-dlg-label {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+.jmt-dlg-value {
+  min-width: 0;
+  color: var(--jmz-text-2);
+  word-break: break-word;
+}
+.jmt-dlg-mono {
+  color: var(--jmz-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.jmt-dlg-link {
+  color: #b6bfce;
+  cursor: pointer;
+  margin-right: 8px;
+}
+.jmt-dlg-link:hover {
+  color: var(--jmz-accent-soft);
+}
+.jmt-dlg-more {
+  color: var(--jmz-accent-soft);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.jmt-dlg-muted {
+  color: var(--jmz-text-3);
+}
+.jmt-dlg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.jmt-dlg-tag {
+  font-size: 10.5px;
+  line-height: 17px;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--jmz-text-2);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--jmz-border);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jmt-dlg-tag:hover {
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
+}
+.jmt-dlg-author-tag {
+  font-size: 12.5px;
+  line-height: 20px;
+  padding: 0 7px;
+}
+.jmt-dlg-desc {
+  padding-right: 2px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: #b6bfce;
+}
+.jmt-dlg-field--desc {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.jmt-dlg-field--desc .jmt-dlg-label {
+  width: 58px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.jmt-dlg-desc-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: 158px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3d465a transparent;
+}
+.jmt-dlg-desc-wrap::-webkit-scrollbar {
+  width: 5px;
+}
+.jmt-dlg-desc-wrap::-webkit-scrollbar-thumb {
+  background: #3d465a;
+  border-radius: 5px;
+}
+.jmt-dlg-desc-wrap::-webkit-scrollbar-thumb:hover {
+  background: #4b566e;
+}
+.jmt-dlg-redeem {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.jmt-dlg-stats {
+  margin-top: auto;
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.jmt-dlg-stat {
+  height: 52px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--jmz-border);
+  background: var(--jmz-panel);
+  overflow: hidden;
+}
+.jmt-dlg-stat b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--jmz-text);
+  font-variant-numeric: tabular-nums;
+}
+.jmt-dlg-stat span {
+  display: block;
+  margin-top: 1px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--jmz-text-3);
+}
+
+/* --- 弹窗右侧头部 --- */
+.jmt-dialog-rhead {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 15px;
+  border-bottom: 1px solid var(--jmz-border);
+}
+.jmt-dialog-seg {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--jmz-border);
+  background: #0a0c11;
+}
+.jmt-dialog-seg button {
+  height: 28px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--jmz-text-3);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: color 0.14s, background 0.14s;
+}
+.jmt-dialog-seg button:hover {
+  color: var(--jmz-text-2);
+}
+.jmt-dialog-seg button.on {
+  color: #dbe4ff;
+  background: #1c2740;
+  box-shadow: inset 0 0 0 1px rgba(79, 124, 255, 0.2);
+}
+.jmt-dialog-seg em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--jmz-text-3);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.jmt-dialog-seg button.on em {
+  color: #c9d6ff;
+  background: rgba(79, 124, 255, 0.2);
+}
+.jmt-dialog-hint {
+  margin-left: auto;
+  color: var(--jmz-text-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.jmt-dialog-refresh {
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  border: 1px solid var(--jmz-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--jmz-text-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.jmt-dialog-refresh:hover {
+  color: var(--jmz-text);
+  border-color: var(--jmz-border-hi);
 }
 .jmt-meta-zip {
   flex: 1;
@@ -1227,6 +1735,392 @@ function fmtBytes(n: number) {
 .jmz-dl-pct-text {
   font-size: 11px;
   color: var(--jmz-text-3);
+  white-space: nowrap;
+}
+
+/* --- 弹窗右侧：章节 / 评论落版 --- */
+.jmz-meta--dialog .jmt-dialog-right .jmt-meta-zip {
+  margin-top: 0;
+  min-height: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-list-header {
+  height: 46px;
+  margin-bottom: 0;
+  padding: 0 15px;
+  gap: 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-list-header-left,
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-list-header-right {
+  gap: 9px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-list-header-right {
+  gap: 10px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-filter {
+  flex: 0 0 154px;
+  width: 154px;
+  max-width: 154px;
+  height: 28px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-filter) {
+  height: 28px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-filter .n-input) {
+  height: 28px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-filter .n-input__border),
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-filter .n-input__state-border) {
+  border-radius: 7px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-filter .n-input__input-el) {
+  font-size: 11.5px;
+  height: 100%;
+  line-height: 26px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-checkbox),
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-checkbox) {
+  align-items: center;
+  font-size: 11px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-checkbox .n-checkbox-box-wrapper),
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-checkbox .n-checkbox-box-wrapper) {
+  width: 14px;
+  height: 14px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-checkbox .n-checkbox-box),
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-checkbox .n-checkbox-box) {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-checkbox__label) {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 0 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table thead .n-checkbox) {
+  vertical-align: baseline;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-button) {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-list-header .n-button .n-button__content) {
+  font-size: 11px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table {
+  font-size: 12.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th {
+  height: 31px;
+  padding: 0;
+  font-size: 10.5px;
+  background: #11141a;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th:first-child,
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table tbody td:first-child {
+  padding-left: 15px;
+  line-height: 14px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th:last-child,
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table tbody td:last-child {
+  padding-right: 15px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table tbody td {
+  height: 39px;
+  padding: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-chk {
+  width: 37px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-no {
+  width: 88px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-st {
+  width: 82px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-act {
+  width: 72px;
+  text-align: right;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-no {
+  font-size: 12.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-title-cell {
+  padding-right: 10px;
+  font-size: 12.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-act-cell {
+  text-align: right;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-button) {
+  height: 23px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-button .n-button__content) {
+  font-size: 10.5px;
+  line-height: 1;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table tbody .n-checkbox) {
+  position: relative;
+  top: -0.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-table .n-tag) {
+  position: relative;
+  top: -1px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-foot {
+  height: 43px;
+  padding: 0 15px;
+  gap: 10px;
+  font-size: 10.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-foot-dot {
+  color: var(--jmz-text-3);
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-foot .jmt-ep-foot-sp {
+  flex: 1;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-foot .n-button) {
+  height: 25px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-ep-foot .n-button .n-button__content) {
+  font-size: 11px;
+}
+
+/* 评论区 */
+.jmz-meta--dialog .jmt-dialog-right .jmt-meta-comments {
+  padding-top: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-form {
+  padding: 11px 15px 12px;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  background: #101319;
+}
+.jmt-cmt-who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 24px;
+  font-size: 10.5px;
+}
+.jmt-cmt-myavatar {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  background: linear-gradient(140deg, #4f7cff, #7d5bff);
+}
+.jmt-cmt-who b {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--jmz-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jmt-cmt-mylv {
+  flex-shrink: 0;
+  font-size: 9px;
+  line-height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: #a9bdff;
+  background: rgba(79, 124, 255, 0.1);
+  border: 1px solid rgba(79, 124, 255, 0.22);
+}
+.jmt-cmt-note {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 9.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-who b {
+  font-size: 11.5px;
+  color: var(--jmz-text);
+  font-weight: 650;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-cmt-main-input .n-input__textarea-el) {
+  font-size: 12.5px;
+  line-height: 1.7;
+  padding: 9px 11px 10px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-cmt-emoji-btn) {
+  position: static;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-count {
+  margin-left: auto;
+  font-size: 9.5px;
+  color: var(--jmz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-cmt-send) {
+  height: 32px;
+  min-width: 68px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-list {
+  border: 0;
+  border-radius: 0;
+  background: #0e1015;
+  padding: 0;
+  gap: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-card {
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 15px;
+  gap: 10px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-card:last-child {
+  border-bottom: 0;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-avatar-img {
+  width: 31px;
+  height: 31px;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-top {
+  min-width: 0;
+  height: 19px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-user {
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-level {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 400;
+  color: #9db4ff;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-time {
+  font-size: 10.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right :deep(.jmt-cmt-top .n-tag) {
+  height: 15px;
+  padding: 0 4px;
+  font-size: 8.5px;
+  background: rgba(245, 185, 66, 0.09);
+  border-color: rgba(245, 185, 66, 0.28);
+  color: #f7cf8b;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-content {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #c6ccd8;
+  margin: 4px 0 5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-actions {
+  gap: 12px;
+  margin-top: 0;
+  font-size: 10px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-reply-toggle {
+  color: #a9bdff;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-foot {
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-top: 1px solid var(--jmz-border);
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages {
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages button {
+  min-width: 25px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--jmz-text-2);
+  font: inherit;
+  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages button.on {
+  color: #d3ddff;
+  border-color: rgba(79, 124, 255, 0.42);
+  background: rgba(79, 124, 255, 0.15);
+  font-weight: 600;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-page-gap {
+  min-width: 12px;
+  text-align: center;
+  color: var(--jmz-text-3);
+  font-size: 10.5px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-foot-per {
+  margin-left: auto;
   white-space: nowrap;
 }
 
