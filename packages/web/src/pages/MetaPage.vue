@@ -76,26 +76,71 @@
                   <n-button v-if="showDownloadAll" type="primary" size="tiny" @click="downloadAllMissing">全部下载</n-button>
                 </div>
               </div>
-              <div v-if="filteredRows.length" class="jmt-ep-list">
-                <div v-for="row in filteredRows" :key="row.zipKey" class="jmt-ep-row">
-                  <span class="jmt-ep-num xxx-text">{{ row.zipLabel }}</span>
-                  <span class="jmt-ep-title xxx-text">{{ row.epTitle }}</span>
-                  <n-tag v-if="dlUi(row).kind === 'ready' && isRead(row.zipKey)" size="small" type="success" bordered>已读</n-tag>
-                  <n-button v-if="dlUi(row).kind === 'ready'" size="tiny" type="success" @click="onRead(row)">阅读</n-button>
-                  <n-button v-else-if="dlUi(row).kind === 'idle'" size="tiny" type="primary" @click="postDownload(row.zipKey, row.label)">下载</n-button>
-                  <n-tag v-else-if="dlUi(row).kind === 'queued'" size="small" type="info">{{ (dlUi(row) as any).label || '排队中' }}</n-tag>
-                  <n-button v-else-if="dlUi(row).kind === 'connect'" size="tiny" disabled>{{ (dlUi(row) as any).stepText || '进行中' }}</n-button>
-                  <span v-else-if="dlUi(row).kind === 'pct'" style="display:flex;align-items:center;gap:6px">
-                    <div class="jmz-dl-track" :class="{ 'jmz-dl-track--busy': (dlUi(row) as any).indeterminate }">
-                      <div v-if="!(dlUi(row) as any).indeterminate" class="jmz-dl-fill" :style="{ width: `${(dlUi(row) as any).pct}%` }" />
-                    </div>
-                    <span class="jmz-dl-pct-text">{{ (dlUi(row) as any).sub }}</span>
-                  </span>
-                  <span v-else-if="dlUi(row).kind === 'error'" style="display:flex;align-items:center;gap:6px">
-                    <span style="font-size:11px;color:#f06060">{{ (dlUi(row) as any).msg }}</span>
-                    <n-button size="tiny" quaternary type="error" @click="postDownload(row.zipKey, row.label)">重试</n-button>
-                  </span>
-                </div>
+              <div v-if="filteredRows.length" class="jmt-ep-table-wrap">
+                <table class="jmt-ep-table">
+                  <thead>
+                    <tr>
+                      <th class="jmt-ep-col-chk">
+                        <n-checkbox
+                          size="small"
+                          :checked="allSelected"
+                          :indeterminate="someSelected"
+                          :disabled="!selectableRows.length"
+                          @update:checked="toggleSelectAll"
+                        />
+                      </th>
+                      <th class="jmt-ep-col-no">章节</th>
+                      <th>标题</th>
+                      <th class="jmt-ep-col-st">状态</th>
+                      <th class="jmt-ep-col-act">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in filteredRows" :key="row.zipKey" class="jmt-ep-tr">
+                      <td>
+                        <n-checkbox
+                          size="small"
+                          :checked="selectedKeys.has(row.zipKey)"
+                          :disabled="!rowSelectable(row)"
+                          @update:checked="() => toggleSelect(row.zipKey)"
+                        />
+                      </td>
+                      <td class="jmt-ep-no xxx-text">{{ row.zipLabel }}</td>
+                      <td class="jmt-ep-title-cell xxx-text">{{ row.epTitle }}</td>
+                      <td>
+                        <template v-if="dlUi(row).kind === 'ready'">
+                          <n-tag v-if="isRead(row.zipKey)" size="small" type="success" bordered>已读</n-tag>
+                          <n-tag v-else size="small" type="info" bordered>已下载</n-tag>
+                        </template>
+                        <n-tag v-else-if="dlUi(row).kind === 'queued'" size="small" type="info" bordered>{{ (dlUi(row) as any).label || '排队中' }}</n-tag>
+                        <span v-else-if="dlUi(row).kind === 'connect'" class="jmt-ep-muted">{{ (dlUi(row) as any).stepText || '准备中' }}</span>
+                        <span v-else-if="dlUi(row).kind === 'pct'" class="jmt-ep-prog">
+                          <span class="jmz-dl-track" :class="{ 'jmz-dl-track--busy': (dlUi(row) as any).indeterminate }">
+                            <span v-if="!(dlUi(row) as any).indeterminate" class="jmz-dl-fill" :style="{ width: `${(dlUi(row) as any).pct}%` }" />
+                          </span>
+                          <span class="jmt-ep-pct">{{ (dlUi(row) as any).sub }}</span>
+                        </span>
+                        <span v-else-if="dlUi(row).kind === 'error'" class="jmt-ep-err">{{ (dlUi(row) as any).msg || '下载失败' }}</span>
+                        <span v-else class="jmt-ep-muted">未下载</span>
+                      </td>
+                      <td class="jmt-ep-act-cell">
+                        <n-button v-if="dlUi(row).kind === 'ready'" size="tiny" type="success" @click="onRead(row)">阅读</n-button>
+                        <n-button v-else-if="dlUi(row).kind === 'idle'" size="tiny" type="primary" @click="postDownload(row.zipKey, row.label)">下载</n-button>
+                        <n-button v-else-if="dlUi(row).kind === 'error'" size="tiny" type="error" quaternary @click="postDownload(row.zipKey, row.label)">重试</n-button>
+                        <span v-else class="jmt-ep-muted">—</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div v-if="filteredRows.length" class="jmt-ep-foot">
+                <span>共 <b>{{ filteredRows.length }}</b> 话</span>
+                <span>已下载 <b>{{ readyCount }}</b></span>
+                <span>已读 <b>{{ readCount }}</b></span>
+                <span>已选 <b>{{ selectedActionCount }}</b></span>
+                <span class="jmt-ep-foot-sp" />
+                <n-button size="tiny" quaternary :disabled="!selectedActionCount" @click="clearSelection">清除</n-button>
+                <n-button size="tiny" type="primary" :disabled="!selectedActionCount" @click="downloadSelected">下载选中</n-button>
               </div>
               <n-empty v-else description="无 ZIP 项" style="padding:20px 0" />
             </section>
@@ -620,6 +665,56 @@ async function downloadAllMissing() {
   else message.info('没有可排队的项')
 }
 
+const selectedKeys = ref<Set<string>>(new Set())
+const readyCount = computed(() => filteredRows.value.filter(r => r.st?.exists).length)
+const readCount = computed(() => filteredRows.value.filter(r => r.st?.exists && isRead(r.zipKey)).length)
+const selectableRows = computed(() => filteredRows.value.filter(r => rowSelectable(r)))
+const allSelected = computed(() => selectableRows.value.length > 0 && selectableRows.value.every(r => selectedKeys.value.has(r.zipKey)))
+const someSelected = computed(() => !allSelected.value && selectableRows.value.some(r => selectedKeys.value.has(r.zipKey)))
+const selectedActionCount = computed(() => filteredRows.value.filter(r => selectedKeys.value.has(r.zipKey) && rowSelectable(r)).length)
+
+function rowSelectable(row: ZipRow) {
+  if (row.st?.exists) return false
+  const st = String(row.st?.download?.status || '')
+  return !['waiting', 'running', 'start'].includes(st)
+}
+
+function toggleSelect(key: string) {
+  const next = new Set(selectedKeys.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  selectedKeys.value = next
+}
+
+function toggleSelectAll(checked: boolean) {
+  const next = new Set(selectedKeys.value)
+  for (const r of selectableRows.value) {
+    if (checked) next.add(r.zipKey)
+    else next.delete(r.zipKey)
+  }
+  selectedKeys.value = next
+}
+
+function clearSelection() {
+  selectedKeys.value = new Set()
+}
+
+watch(albumNum, () => { selectedKeys.value = new Set() })
+
+async function downloadSelected() {
+  const rows = filteredRows.value.filter(r => selectedKeys.value.has(r.zipKey) && !r.st?.exists)
+  if (!rows.length) { message.info('没有可下载的选中项'); return }
+  let ok = 0
+  for (const row of rows) {
+    const st = String(row.st?.download?.status || '')
+    if (['waiting', 'running', 'start'].includes(st)) continue
+    try { await postDownload(row.zipKey, row.label, true); ok += 1 }
+    catch { break }
+  }
+  if (ok) message.success(`已加入 ${ok} 项到下载队列`)
+  else message.info('没有可排队的项')
+}
+
 async function onRead(row: ZipRow) {
   readStore.markRead(albumNum.value, Number(row.zipKey))
   await openComic(albumNum.value, row.zipKey, `${comic.value?.name || ''} · ${row.zipLabel}`)
@@ -812,10 +907,128 @@ function fmtBytes(n: number) {
 .jmt-ep-list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--jmz-border);
   border-radius: 6px;
   background: var(--jmz-panel);
+}
+
+/* 章节表格（方案 A） */
+.jmt-ep-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--jmz-border);
+  border-radius: 8px;
+  background: var(--jmz-panel);
+}
+.jmt-ep-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+}
+.jmt-ep-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--jmz-text-3);
+  background: var(--jmz-panel-2);
+  border-bottom: 1px solid var(--jmz-border);
+}
+.jmt-ep-table tbody td {
+  padding: 0 10px;
+  height: 42px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  vertical-align: middle;
+  color: var(--jmz-text-2);
+}
+.jmt-ep-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.012);
+}
+.jmt-ep-table tbody tr:hover {
+  background: rgba(79, 124, 255, 0.05);
+}
+.jmt-ep-col-chk {
+  width: 40px;
+}
+.jmt-ep-col-no {
+  width: 92px;
+}
+.jmt-ep-col-st {
+  width: 230px;
+}
+.jmt-ep-col-act {
+  width: 92px;
+  text-align: right !important;
+}
+.jmt-ep-no {
+  font-size: 11px;
+  color: var(--jmz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.jmt-ep-title-cell {
+  font-size: 12.5px;
+  color: var(--jmz-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jmt-ep-act-cell {
+  text-align: right;
+}
+.jmt-ep-muted {
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+.jmt-ep-err {
+  display: block;
+  max-width: 210px;
+  font-size: 11px;
+  color: #f06060;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jmt-ep-prog {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.jmt-ep-prog .jmz-dl-track {
+  width: 100%;
+}
+.jmt-ep-pct {
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jmt-ep-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--jmz-border);
+  font-size: 11px;
+  color: var(--jmz-text-3);
+  flex-shrink: 0;
+}
+.jmt-ep-foot b {
+  color: var(--jmz-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.jmt-ep-foot-sp {
+  flex: 1;
 }
 
 .jmt-meta-hero {
@@ -937,6 +1150,7 @@ function fmtBytes(n: number) {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+  flex-shrink: 0;
 }
 .jmt-ep-list-header-left {
   flex: 1;

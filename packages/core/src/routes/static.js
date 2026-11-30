@@ -35,12 +35,20 @@ function registerWebStatic(app, ctx) {
             if (p.endsWith('/')) p += 'index.html';
 
             let b64 = webEmbedded[p];
+            let isIndex = p === 'index.html';
             // SPA fallback：仅对"看起来是前端路由"的路径回退到 index.html，
             // 不能对 /file 这类有专门处理器的前缀生效
-            if (!b64 && !path.extname(p)) b64 = webEmbedded['index.html'];
+            if (!b64 && !path.extname(p)) {
+                b64 = webEmbedded['index.html'];
+                isIndex = true;
+            }
             if (!b64) return next();
 
             res.setHeader('Content-Type', getMime(p));
+            // 入口页禁止缓存，避免重启后浏览器继续跑旧 JS；带 hash 的资源可长期缓存
+            res.setHeader('Cache-Control', isIndex
+                ? 'no-store, no-cache, must-revalidate'
+                : 'public, max-age=31536000, immutable');
             res.send(Buffer.from(b64, 'base64')).end();
         });
         return;

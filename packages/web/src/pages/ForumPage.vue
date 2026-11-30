@@ -1,5 +1,7 @@
 <template>
   <div class="jmz-page jmz-serial-page">
+    <div class="jmz-forum-layout">
+      <div class="jmz-forum-col">
     <div class="jmz-serial-header">
       <section class="jmz-panel jmz-panel--pad">
         <div class="jmt-cmt-form">
@@ -41,24 +43,14 @@
         </div>
         <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
       </section>
-      <div v-if="pages > 0 && list.length > 0" class="jmz-forum-pager">
-        <n-pagination
-          v-model:page="currentPage"
-          :page-count="pages"
-          :show-size-picker="false"
-          :disabled="loading"
-          @update:page="doPage"
-          size="small"
-        />
-      </div>
     </div>
 
     <div class="jmz-serial-main" ref="mainScrollRef">
       <div v-if="loading" class="jmz-forum-spin">
         <n-spin size="large" />
       </div>
-      <template v-else-if="list.length">
-        <div v-for="c in list" :key="c.CID" class="jmz-forum-card">
+      <template v-else-if="visibleList.length">
+        <div v-for="c in visibleList" :key="c.CID" class="jmz-forum-card">
           <img :src="avatarUrl(c.photo)" alt="" class="jmz-forum-avatar" />
           <div class="jmz-forum-body">
             <div class="jmz-forum-top">
@@ -105,7 +97,56 @@
           </div>
         </div>
       </template>
-      <n-empty v-else description="暂无内容" />
+      <n-empty v-else :description="hasFilter ? '没有符合筛选的评论' : '暂无内容'" />
+    </div>
+
+        <div v-if="pages > 0 && list.length > 0" class="jmz-forum-pager">
+          <n-pagination
+            v-model:page="currentPage"
+            :page-count="pages"
+            :show-size-picker="false"
+            :disabled="loading"
+            @update:page="doPage"
+            size="small"
+          />
+        </div>
+      </div>
+
+      <aside class="jmz-forum-rail">
+        <section class="jmz-panel jmz-forum-rail-panel">
+          <div class="jmz-rail-title">快捷筛选 <span v-if="hasFilter">已启用</span></div>
+          <div class="jmz-rail-check">
+            <n-checkbox v-model:checked="onlySpoiler" size="small">只看含剧透</n-checkbox>
+            <span class="jmz-rail-count">{{ spoilerCount }}</span>
+          </div>
+          <div class="jmz-rail-check">
+            <n-checkbox v-model:checked="onlyLinked" size="small">只看带漫画编码</n-checkbox>
+            <span class="jmz-rail-count">{{ linkedCount }}</span>
+          </div>
+          <div class="jmz-rail-tip">只对当前页 {{ list.length }} 条生效</div>
+          <n-button size="tiny" quaternary :disabled="!hasFilter" @click="clearFilters">清除筛选</n-button>
+        </section>
+
+        <section class="jmz-panel jmz-forum-rail-panel">
+          <div class="jmz-rail-title">本页活跃用户 <span>前 5</span></div>
+          <div v-if="activeUsers.length" class="jmz-rail-users">
+            <div v-for="u in activeUsers" :key="u.name" class="jmz-rail-user">
+              <img :src="avatarUrl(u.photo)" alt="" class="jmz-rail-avatar" />
+              <span class="jmz-rail-name xxx-text">{{ u.name }}</span>
+              <span class="jmz-rail-val">{{ u.count }} 条</span>
+            </div>
+          </div>
+          <div v-else class="jmz-rail-empty">本页暂无发言</div>
+        </section>
+
+        <section class="jmz-panel jmz-forum-rail-panel">
+          <div class="jmz-rail-title">本页概览</div>
+          <div class="jmz-rail-stat"><span>全站评论</span><b>{{ total.toLocaleString('zh-CN') }}</b></div>
+          <div class="jmz-rail-stat"><span>本页显示</span><b>{{ visibleList.length }} / {{ list.length }}</b></div>
+          <div class="jmz-rail-stat"><span>含剧透</span><b>{{ spoilerCount }}</b></div>
+          <div class="jmz-rail-stat"><span>带 JM 编码</span><b>{{ linkedCount }}</b></div>
+        </section>
+      </aside>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -163,6 +204,31 @@ const postingComment = ref(false)
 const replyingTo = ref<string | null>(null)
 const replyText = ref('')
 const postingReply = ref(false)
+
+const onlySpoiler = ref(false)
+const onlyLinked = ref(false)
+const hasFilter = computed(() => onlySpoiler.value || onlyLinked.value)
+const spoilerCount = computed(() => list.value.filter((c) => String(c.spoiler) === '1').length)
+const linkedCount = computed(() => list.value.filter((c) => c.AID && String(c.AID) !== '0').length)
+const visibleList = computed(() => list.value.filter((c) => {
+  if (onlySpoiler.value && String(c.spoiler) !== '1') return false
+  if (onlyLinked.value && !(c.AID && String(c.AID) !== '0')) return false
+  return true
+}))
+const activeUsers = computed(() => {
+  const map = new Map<string, { name: string; photo: string; count: number }>()
+  for (const c of list.value) {
+    const name = c.nickname || c.username || '匿名'
+    const hit = map.get(name)
+    if (hit) hit.count++
+    else map.set(name, { name, photo: c.photo || '', count: 1 })
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 5)
+})
+function clearFilters() {
+  onlySpoiler.value = false
+  onlyLinked.value = false
+}
 
 const emojis = [
   '😀','😂','🤣','😊','😍','🤔','😜','😎',
@@ -350,6 +416,128 @@ function avatarUrl(photo: string) {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.jmz-forum-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.jmz-forum-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.jmz-forum-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.jmz-forum-rail-panel {
+  padding: 12px 14px;
+  flex-shrink: 0;
+}
+
+.jmz-rail-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--jmz-text);
+}
+
+.jmz-rail-title span {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--jmz-text-3);
+}
+
+.jmz-rail-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.jmz-rail-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--jmz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.jmz-rail-tip {
+  margin: 4px 0 8px;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+}
+
+.jmz-rail-users {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.jmz-rail-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jmz-rail-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--jmz-panel-2);
+}
+
+.jmz-rail-name {
+  font-size: 11.5px;
+  color: var(--jmz-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jmz-rail-val {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+  flex-shrink: 0;
+}
+
+.jmz-rail-empty {
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+
+.jmz-rail-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+
+.jmz-rail-stat b {
+  color: var(--jmz-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .jmz-serial-header {
