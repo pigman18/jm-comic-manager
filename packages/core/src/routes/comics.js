@@ -181,32 +181,67 @@ module.exports = function registerComicsRoutes(app, ctx) {
         res.json({ok: true, list, total: result.total || 0, pages: result.pages || 1});
     }));
 
-    app.get(`${api}/search/hot-tags`, wrapHandler(async (_req, res) => {
-        const list = await crawler.search.hotTags();
-        res.json({ok: true, list});
+    const hotTagCache = { data: [], at: 0 };
+    let hotTagPending = null;
+    const recCache = { data: [], at: 0 };
+    let recPending = null;
+    const CACHE_TTL = 120000;
+
+    app.get(`${api}/search/hot-tags`, wrapHandler(async (req, res) => {
+        const fresh = req.query?.fresh === '1';
+        if (!fresh && hotTagCache.data.length && Date.now() - hotTagCache.at < CACHE_TTL) {
+            return res.json({ok: true, list: hotTagCache.data});
+        }
+        if (!hotTagPending) {
+            hotTagPending = crawler.search.hotTags().finally(() => { hotTagPending = null; });
+        }
+        try {
+            const list = await hotTagPending;
+            hotTagCache.data = list || [];
+            hotTagCache.at = Date.now();
+            res.json({ok: true, list: hotTagCache.data});
+        } catch (e) {
+            if (hotTagCache.data.length) return res.json({ok: true, list: hotTagCache.data});
+            throw e;
+        }
     }));
 
-    app.get(`${api}/search/random-recommend`, wrapHandler(async (_req, res) => {
-        const list = await crawler.search.randomRecommend();
-        const items = (list || []).map((item) => {
-            const id = Number(item.id);
-            const o = {
-                ...item,
-                id,
-                name: String(item.name || ''),
-                cover: String(item.image || ''),
-                author: Array.isArray(item.author) ? item.author : (item.author ? [String(item.author)] : []),
-                description: String(item.description || ''),
-                category: item.category || null,
-                category_sub: item.category_sub || null,
-                liked: !!item.liked,
-                is_favorite: !!item.is_favorite,
-                update_at: item.update_at || 0,
-                inStore: false,
-                canRead: false,
-            };
-            return rewriteComicMediaUrls(o);
-        });
+    app.get(`${api}/search/random-recommend`, wrapHandler(async (req, res) => {
+        const fresh = req.query?.fresh === '1';
+        const cloneItems = (items) => items.map((x) => ({...x, author: Array.isArray(x.author) ? [...x.author] : []}));
+        if (fresh || !recCache.data.length || Date.now() - recCache.at >= CACHE_TTL) {
+            if (!recPending) {
+                recPending = (async () => {
+                    const list = await crawler.search.randomRecommend();
+                    return (list || []).map((item) => {
+                        const id = Number(item.id);
+                        return rewriteComicMediaUrls({
+                            ...item,
+                            id,
+                            name: String(item.name || ''),
+                            cover: String(item.image || ''),
+                            author: Array.isArray(item.author) ? item.author : (item.author ? [String(item.author)] : []),
+                            description: String(item.description || ''),
+                            category: item.category || null,
+                            category_sub: item.category_sub || null,
+                            liked: !!item.liked,
+                            is_favorite: !!item.is_favorite,
+                            update_at: item.update_at || 0,
+                            inStore: false,
+                            canRead: false,
+                        });
+                    });
+                })().finally(() => { recPending = null; });
+            }
+            try {
+                const items = await recPending;
+                recCache.data = items;
+                recCache.at = Date.now();
+            } catch (e) {
+                if (!recCache.data.length) throw e;
+            }
+        }
+        const items = cloneItems(recCache.data);
         await ctx.resolveLocalState(items);
         res.json({ok: true, list: items});
     }));

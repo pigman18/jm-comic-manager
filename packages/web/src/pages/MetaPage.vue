@@ -21,12 +21,20 @@
               </div>
 
               <div class="jmt-dlg-hero">
-                <div class="jmt-dlg-cover-wrap">
-                  <div v-if="!coverLoaded" class="jmt-cover-spinner"><n-spin size="small" /></div>
-                  <img ref="coverRef" class="jmt-dlg-cover xxx-img" :src="comic.cover || ''" :alt="comic.name" @load="coverLoaded = true" @error="coverLoaded = true" />
-                </div>
-                <div class="jmt-dlg-hero-main">
-                  <h1 class="xxx-text">{{ comic.name }}</h1>
+                <div
+                  v-if="!harmonyEnabled && comic.cover"
+                  class="jmt-dlg-hero-bg"
+                  :style="{ backgroundImage: `url(${comic.cover})` }"
+                />
+                <div class="jmt-dlg-hero-shade" />
+                <div class="jmt-dlg-hero-inner">
+                  <div class="jmt-dlg-cover-wrap">
+                    <div v-if="!coverLoaded" class="jmt-cover-spinner"><n-spin size="small" /></div>
+                    <img ref="coverRef" class="jmt-dlg-cover xxx-img" :src="comic.cover || ''" :alt="comic.name" @load="coverLoaded = true" @error="coverLoaded = true" />
+                  </div>
+                  <div class="jmt-dlg-hero-main">
+                    <h1 class="xxx-text">{{ comic.name }}</h1>
+                  </div>
                 </div>
               </div>
 
@@ -168,10 +176,12 @@
                   评论区 <em>{{ commentTotal || comic?.comment_total || 0 }}</em>
                 </button>
               </div>
-              <span class="jmt-dialog-hint">{{ activeTab === 'eps' ? `已下载 ${readyTotal} 话` : `第 ${commentPage} / ${Math.max(commentPages, 1)} 页` }}</span>
-              <button type="button" class="jmt-dialog-refresh" title="刷新" @click="refreshDialog">
-                <n-icon :component="RefreshOutline" size="14" />
-              </button>
+              <div v-if="activeTab === 'comments'" class="jmt-cmt-sortbar">
+                <button type="button" :class="{ on: commentSort === 'new' }" @click="shiftCommentSort('new')">最新</button>
+                <button type="button" :class="{ on: commentSort === 'old' }" @click="shiftCommentSort('old')">最早</button>
+                <button type="button" :class="{ on: commentSort === 'likes' }" @click="shiftCommentSort('likes')">最多赞</button>
+              </div>
+              <span v-if="activeTab === 'eps'" class="jmt-dialog-hint">已下载 {{ readyTotal }} 话</span>
             </div>
             <div v-else class="jmt-meta-tabs">
               <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'eps' }]" @click="activeTab = 'eps'">章节列表</span>
@@ -227,10 +237,14 @@
                         <n-tag v-else-if="dlUi(row).kind === 'queued'" size="small" type="info" bordered>{{ (dlUi(row) as any).label || '排队中' }}</n-tag>
                         <span v-else-if="dlUi(row).kind === 'connect'" class="jmt-ep-muted">{{ (dlUi(row) as any).stepText || '准备中' }}</span>
                         <span v-else-if="dlUi(row).kind === 'pct'" class="jmt-ep-prog">
+                          <span class="jmt-ep-prog-head">
+                            <span class="jmt-ep-prog-label">{{ (dlUi(row) as any).label || '下载中' }}</span>
+                            <b class="jmt-ep-prog-pct">{{ (dlUi(row) as any).indeterminate ? '…' : `${(dlUi(row) as any).pct}%` }}</b>
+                          </span>
                           <span class="jmz-dl-track" :class="{ 'jmz-dl-track--busy': (dlUi(row) as any).indeterminate }">
                             <span v-if="!(dlUi(row) as any).indeterminate" class="jmz-dl-fill" :style="{ width: `${(dlUi(row) as any).pct}%` }" />
                           </span>
-                          <span class="jmt-ep-pct">{{ (dlUi(row) as any).sub }}</span>
+                          <span class="jmt-ep-pct">{{ (dlUi(row) as any).bytes }}</span>
                         </span>
                         <span v-else-if="dlUi(row).kind === 'error'" class="jmt-ep-err">{{ (dlUi(row) as any).msg || '下载失败' }}</span>
                         <span v-else class="jmt-ep-muted">未下载</span>
@@ -287,17 +301,14 @@
               <div v-if="!dialog" class="jmt-cmt-header">
                 <div style="flex:1" />
                 <n-pagination :page="commentPage" :page-count="Math.max(commentPages, 1)" :page-size="1" size="small" :disabled="commentsLoading" @update:page="goCommentPage" />
-                <div style="flex:1;display:flex;justify-content:flex-end">
-                  <n-button quaternary size="tiny" @click="loadComments()">
-                    <template #icon><n-icon size="16" :component="RefreshOutline" /></template>
-                  </n-button>
-                </div>
+                <div style="flex:1" />
               </div>
               <div ref="cmtListRef" class="jmt-cmt-list">
                 <n-spin :show="commentsLoading">
                   <div style="min-height:80px">
-                  <template v-if="comments.length">
-                  <div v-for="c in comments" :key="c.CID" class="jmt-cmt-card">
+                  <RegionError v-if="commentsError" :message="commentsError" :loading="commentsLoading" @retry="loadComments(commentPage)" />
+                  <template v-else-if="comments.length">
+                  <div v-for="c in sortedComments" :key="c.CID" class="jmt-cmt-card">
                     <img :src="avatarUrl(c.photo)" alt="" class="jmt-cmt-avatar-img" />
                     <div class="jmt-cmt-body">
                       <div class="jmt-cmt-top">
@@ -368,7 +379,7 @@
                     </div>
                   </div>
                 </template>
-                <n-empty v-if="!commentsLoading && !comments.length" description="暂无评论" />
+                <n-empty v-if="!commentsLoading && !comments.length && !commentsError" description="暂无评论" />
                   </div>
                 </n-spin>
               </div>
@@ -399,10 +410,11 @@
 import { ref, computed, watch, inject, nextTick, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMessage, useDialog } from 'naive-ui'
-import { ArrowBackOutline, EyeOutline, HeartOutline, ThumbsUpOutline, HappyOutline, RefreshOutline } from '@vicons/ionicons5'
+import { ArrowBackOutline, EyeOutline, HeartOutline, ThumbsUpOutline, HappyOutline } from '@vicons/ionicons5'
 import coinIcon from '@/assets/icons/JCOIN-01.png'
 import { getJson, postJson } from '@/api'
 import { useZipReader } from '@/composables/useZipReader'
+import RegionError from '@/components/RegionError.vue'
 import { useJmLiveStore } from '@/stores/jmLive'
 import { useReadStore } from '@/stores/reads'
 import { useUserStore } from '@/stores/user'
@@ -439,6 +451,26 @@ const activeTab = ref('eps')
 const cmtListRef = ref<HTMLElement | null>(null)
 const comments = ref<any[]>([])
 const commentsLoading = ref(false)
+const commentsError = ref('')
+const commentSort = ref<'new' | 'old' | 'likes'>('new')
+const sortedComments = computed(() => {
+  const rows = [...comments.value]
+  if (commentSort.value === 'likes') {
+    return rows.sort((a, b) => Number(b.likes || 0) - Number(a.likes || 0))
+  }
+  const parseTime = (v: any) => {
+    const n = Date.parse(String(v || '').replace(/-/g, '/'))
+    return Number.isFinite(n) ? n : 0
+  }
+  return rows.sort((a, b) => {
+    const d = parseTime(a.addtime || a.update_at) - parseTime(b.addtime || b.update_at)
+    return commentSort.value === 'old' ? d : -d
+  })
+})
+function shiftCommentSort(v: 'new' | 'old' | 'likes') {
+  commentSort.value = v
+  cmtListRef.value?.scrollTo({ top: 0 })
+}
 const commentText = ref('')
 const postingComment = ref(false)
 const commentPage = ref(1)
@@ -498,6 +530,7 @@ async function loadComments(page?: number) {
   if (!Number.isFinite(aid)) return
   const p = page ?? commentPage.value
   commentsLoading.value = true
+  commentsError.value = ''
   try {
     const j = await getJson(`/forum?aid=${aid}&page=${p}`)
     if (j.ok) {
@@ -505,10 +538,10 @@ async function loadComments(page?: number) {
       commentTotal.value = Number(j.total) || 0
       commentPage.value = p
     } else {
-      message.error(j.msg || j.message || '加载评论失败')
+      commentsError.value = j.msg || j.message || '加载评论失败'
     }
   } catch (e: any) {
-    message.error(String(e?.message || e))
+    commentsError.value = String(e?.message || e)
   } finally {
     commentsLoading.value = false
   }
@@ -518,11 +551,6 @@ function goCommentPage(p: number) {
   commentPage.value = p
   cmtListRef.value?.scrollTo({ top: 0 })
   loadComments(p)
-}
-
-function refreshDialog() {
-  if (activeTab.value === 'eps') void loadDetail(true)
-  else void loadComments()
 }
 
 async function postComment() {
@@ -748,7 +776,8 @@ const zipRows = computed<ZipRow[]>(() => {
 
 const showDownloadAll = computed(() => {
   const rows = zipRows.value
-  return rows.length > 1 || rows.some(r => !r.st?.exists)
+  if (!rows.length) return false
+  return rows.some((r) => !r.st?.exists)
 })
 
 const STEP_LABEL: Record<string, string> = {
@@ -778,9 +807,9 @@ function dlUi(row: ZipRow) {
     const t = Number(d.total); const c = Number(d.complete)
     if (Number.isFinite(t) && t > 0) {
       const pct = Math.min(100, Math.round((c / t) * 100))
-      return { kind: 'pct', pct, sub: [stText, `${fmtBytes(c)} / ${fmtBytes(t)}`].filter(Boolean).join(' · '), indeterminate: false } as const
+      return { kind: 'pct', pct, label: stText || '下载中', bytes: `${fmtBytes(c)} / ${fmtBytes(t)}`, indeterminate: false } as const
     }
-    if (Number.isFinite(c) && c > 0) return { kind: 'pct', pct: 0, sub: [stText, `${fmtBytes(c)}（总长未知）`].filter(Boolean).join(' · '), indeterminate: true } as const
+    if (Number.isFinite(c) && c > 0) return { kind: 'pct', pct: 0, label: stText || '下载中', bytes: `${fmtBytes(c)}（总长未知）`, indeterminate: true } as const
     return { kind: 'connect', stepText: stText || '准备中' } as const
   }
   if (d?.status === 'waiting') return { kind: 'queued', label: stText || '排队中' } as const
@@ -1133,24 +1162,49 @@ function fmtBytes(n: number) {
   font-size: 10px;
 }
 .jmt-dlg-hero {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  position: relative;
   margin-top: 12px;
-  min-width: 0;
+  min-height: 150px;
   flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid #2d3544;
+  border-radius: 9px;
+  background: #171c25;
+  isolation: isolate;
+}
+.jmt-dlg-hero-bg {
+  position: absolute;
+  inset: -18px;
+  background-size: cover;
+  background-position: center 24%;
+  filter: blur(16px) saturate(0.82);
+  opacity: 0.38;
+  transform: scale(1.08);
+}
+.jmt-dlg-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 11, 16, 0.94) 0%, rgba(8, 11, 16, 0.66) 56%, rgba(8, 11, 16, 0.38) 100%);
+}
+.jmt-dlg-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  padding: 13px;
 }
 .jmt-dlg-cover-wrap {
   position: relative;
-  width: 108px;
-  height: 144px;
+  width: 78px;
+  height: 108px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 8px;
-  border: 1px solid var(--jmz-border-hi);
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   background:
     radial-gradient(circle at 64% 20%, rgba(255, 236, 215, 0.19), transparent 33%),
     linear-gradient(155deg, #465164 0 25%, #242b38 25% 54%, #596376 54% 75%, #202530 75%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
 }
 .jmt-dlg-cover {
   width: 100%;
@@ -1161,18 +1215,21 @@ function fmtBytes(n: number) {
 .jmt-dlg-hero-main {
   flex: 1;
   min-width: 0;
-  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .jmt-dlg-hero-main h1 {
   margin: 0;
-  font-size: 18px;
-  line-height: 1.45;
+  font-size: 16.5px;
+  line-height: 1.42;
   font-weight: 750;
   color: var(--jmz-text);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-wrap: balance;
 }
 .jmt-dlg-fields {
   display: flex;
@@ -1346,14 +1403,14 @@ function fmtBytes(n: number) {
   background: #0a0c11;
 }
 .jmt-dialog-seg button {
-  height: 28px;
-  padding: 0 13px;
+  height: 30px;
+  padding: 0 14px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--jmz-text-3);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -1371,12 +1428,12 @@ function fmtBytes(n: number) {
 }
 .jmt-dialog-seg em {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--jmz-text-3);
   background: rgba(255, 255, 255, 0.05);
   border-radius: 4px;
-  padding: 1px 5px;
+  padding: 1px 6px;
 }
 .jmt-dialog-seg button.on em {
   color: #c9d6ff;
@@ -1385,26 +1442,9 @@ function fmtBytes(n: number) {
 .jmt-dialog-hint {
   margin-left: auto;
   color: var(--jmz-text-3);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.jmt-dialog-refresh {
-  width: 27px;
-  height: 27px;
-  flex-shrink: 0;
-  border: 1px solid var(--jmz-border);
-  border-radius: 7px;
-  background: transparent;
-  color: var(--jmz-text-3);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.jmt-dialog-refresh:hover {
-  color: var(--jmz-text);
-  border-color: var(--jmz-border-hi);
 }
 .jmt-meta-zip {
   flex: 1;
@@ -1508,13 +1548,36 @@ function fmtBytes(n: number) {
 .jmt-ep-prog {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+.jmt-ep-prog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 10px;
+  color: #aeb7c8;
+}
+.jmt-ep-prog-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jmt-ep-prog-pct {
+  flex-shrink: 0;
+  color: #dfe6f3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .jmt-ep-prog .jmz-dl-track {
   width: 100%;
 }
 .jmt-ep-pct {
-  font-size: 10.5px;
+  font-size: 9.5px;
   color: var(--jmz-text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1714,6 +1777,7 @@ function fmtBytes(n: number) {
   position: relative;
 }
 .jmz-dl-fill {
+  display: block;
   height: 100%;
   border-radius: 999px;
   background: #4f7cff;
@@ -1824,12 +1888,12 @@ function fmtBytes(n: number) {
   background: transparent;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-table {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th {
   height: 31px;
   padding: 0;
-  font-size: 10.5px;
+  font-size: 11.5px;
   background: #11141a;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th:first-child,
@@ -1852,18 +1916,34 @@ function fmtBytes(n: number) {
   width: 88px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-st {
-  width: 82px;
+  width: 168px;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table thead th:nth-child(4),
+.jmz-meta--dialog .jmt-dialog-right .jmt-ep-table tbody td:nth-child(4) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+@media (max-width: 900px) {
+  .jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-st {
+    width: 150px;
+  }
+  .jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-no {
+    width: 76px;
+  }
+  .jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-act {
+    width: 64px;
+  }
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-col-act {
   width: 72px;
   text-align: right;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-no {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-title-cell {
   padding-right: 10px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-ep-act-cell {
   text-align: right;
@@ -2033,7 +2113,7 @@ function fmtBytes(n: number) {
   height: 19px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-user {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -2042,12 +2122,12 @@ function fmtBytes(n: number) {
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-level {
   flex-shrink: 0;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 400;
   color: #9db4ff;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-time {
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right :deep(.jmt-cmt-top .n-tag) {
   height: 15px;
@@ -2058,7 +2138,7 @@ function fmtBytes(n: number) {
   color: #f7cf8b;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-content {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   color: #c6ccd8;
   margin: 4px 0 5px;
@@ -2066,7 +2146,7 @@ function fmtBytes(n: number) {
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-actions {
   gap: 12px;
   margin-top: 0;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-reply-toggle {
   color: #a9bdff;
@@ -2074,30 +2154,56 @@ function fmtBytes(n: number) {
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-foot {
   height: 42px;
   flex-shrink: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 7px;
   padding: 0 15px;
   border-top: 1px solid var(--jmz-border);
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--jmz-text-3);
 }
-.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages {
-  margin: 0 auto;
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-sortbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 10px;
+  padding: 2px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 5px;
+  background: #0d1016;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-sortbar button {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--jmz-text-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-sortbar button.on {
+  background: rgba(79, 124, 255, 0.14);
+  color: #cbd8ff;
+}.jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages {
+  margin: 0;
+  justify-self: center;
   display: flex;
   align-items: center;
   gap: 5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-pages button {
-  min-width: 25px;
-  height: 24px;
-  padding: 0 7px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
   border: 1px solid var(--jmz-border);
   border-radius: 5px;
   background: transparent;
   color: var(--jmz-text-2);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 11.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2117,10 +2223,10 @@ function fmtBytes(n: number) {
   min-width: 12px;
   text-align: center;
   color: var(--jmz-text-3);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .jmz-meta--dialog .jmt-dialog-right .jmt-cmt-foot-per {
-  margin-left: auto;
+  justify-self: end;
   white-space: nowrap;
 }
 

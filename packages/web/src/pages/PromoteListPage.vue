@@ -1,6 +1,19 @@
 <template>
   <div class="jmz-page jmz-serial-page">
     <div class="jmz-serial-header">
+      <div class="jmz-promote-pagehead">
+        <div>
+          <p>{{ activeSectionTitle }} · 共 {{ sections.length }} 个专题 · 已加载 {{ list.length }} 部</p>
+        </div>
+        <div class="jmz-promote-head-actions">
+          <div class="jmz-quick-filters">
+            <span class="jmz-quick-filter-label">本页快速筛选</span>
+            <button type="button" class="jmz-quick-filter" :class="{ 'is-active': quickFilter === 'all' }" :disabled="loading" @click="quickFilter = 'all'">全部 <b>{{ list.length }}</b></button>
+            <button type="button" class="jmz-quick-filter" :class="{ 'is-active': quickFilter === 'new' }" :disabled="loading" @click="quickFilter = 'new'">未收录 <b>{{ notStoreCount }}</b></button>
+            <button type="button" class="jmz-quick-filter" :class="{ 'is-active': quickFilter === 'read' }" :disabled="loading" @click="quickFilter = 'read'">可读 <b>{{ readableCount }}</b></button>
+          </div>
+        </div>
+      </div>
       <section class="jmz-panel jmz-panel--pad jmz-serial-bar">
         <div class="jmz-serial-days">
           <button
@@ -11,15 +24,17 @@
             :disabled="loading"
             @click="onSectionClick(s.id)"
           >{{ s.title }}</button>
-          <div v-if="loadingSections" class="jmz-section-loading">加载推广列表...</div>
+          <div v-if="loadingSections" class="jmz-section-loading"><n-spin size="small" /> 加载推广专题…</div>
         </div>
-        <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
-        <div v-if="loading" class="jmz-cat-bar-indicator">加载中...</div>
       </section>
+      <div v-if="!loadError" class="jmz-promote-resultbar">
+        <div><b>共 {{ total }} 部</b></div>
+      </div>
     </div>
 
     <div class="jmz-serial-main" ref="mainScrollRef">
-      <n-empty v-if="!loading && !list.length" description="暂无内容" />
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="loadComics" />
+      <n-empty v-else-if="!loading && !displayList.length" :description="`${activeSectionTitle}暂无内容`" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
           <div v-for="i in 10" :key="'sk' + i" :class="['jmz-card', 'jmz-skel-card', cardToneClass(i - 1)]">
@@ -29,7 +44,7 @@
         </div>
         <div v-else class="jmz-card-grid">
           <ComicCard
-            v-for="(c, i) in list"
+            v-for="(c, i) in displayList"
             :key="c.id"
             :comic="c"
             :tone-class="cardToneClass(i)"
@@ -40,10 +55,6 @@
             :on-cover-load="() => onCoverLoad(c.id)"
             :on-cover-err="(ev) => onCoverErr(ev, c.id)"
           >
-            <template #footer>
-              <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-              <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-            </template>
           </ComicCard>
         </div>
       </div>
@@ -60,7 +71,6 @@
           size="small"
         />
       </div>
-      <div v-if="total > 0" class="jmz-pager-info">共 {{ total }} 条</div>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -69,11 +79,11 @@
 <script setup lang="ts">
 import { ref, shallowRef, reactive, computed, nextTick, watch, onActivated, inject, type Ref } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { useMessage } from 'naive-ui'
 import { getJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
+import RegionError from '@/components/RegionError.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
 
 interface Section { id: string; title: string }
@@ -82,11 +92,11 @@ const PAGE_SIZE = 27
 
 const router = useRouter()
 const route = useRoute()
-const message = useMessage()
 
 const sections = ref<Section[]>([])
 const loadingSections = ref(false)
 const loading = ref(false)
+const loadError = ref('')
 const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
 const activeId = ref('')
@@ -94,8 +104,6 @@ const currentPage = ref(1)
 const total = ref(0)
 
 const currentPageComics = pageComicsRef('promote-list')
-watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
-onActivated(() => { currentPageComics.value = list.value })
 
 const cachedList = shallowRef<Comic[]>([])
 const cachedId = ref('')
@@ -110,6 +118,17 @@ function filterByAuthor(name: string, ev?: Event) { ev?.stopPropagation?.(); con
 
 const coverLoaded = reactive<Record<number, boolean>>({})
 const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+const activeSectionTitle = computed(() => sections.value.find(s => s.id === activeId.value)?.title || '推广专题')
+
+const quickFilter = ref<'all' | 'new' | 'read'>('all')
+const readableCount = computed(() => list.value.filter((c) => c.canRead).length)
+const notStoreCount = computed(() => list.value.filter((c) => !c.inStore).length)
+const displayList = computed(() => {
+  if (quickFilter.value === 'read') return list.value.filter((c) => c.canRead)
+  if (quickFilter.value === 'new') return list.value.filter((c) => !c.inStore)
+  return list.value
+})
+watch(displayList, (v) => { currentPageComics.value = v }, { immediate: true })
 
 let _syncingUrl = false
 
@@ -212,6 +231,7 @@ async function loadSections() {
 
 async function loadComics() {
   loading.value = true
+  loadError.value = ''
   list.value = []
   coverLoaded.value = {}
   try {
@@ -220,7 +240,7 @@ async function loadComics() {
     list.value = j.list || []
     total.value = j.total || 0
   } catch (e: any) {
-    message.error(e.message || '获取推广列表失败')
+    loadError.value = e.message || '获取推广列表失败'
   } finally {
     loading.value = false
   }
@@ -256,6 +276,44 @@ loadSections()
   flex-shrink: 0;
   margin: 12px;
 }
+.jmz-promote-pagehead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 10px;
+}
+.jmz-promote-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.jmz-promote-pagehead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-promote-pagehead p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-promote-resultbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 6px 2px 0;
+  border-bottom: 1px solid var(--jmz-border);
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+.jmz-promote-resultbar b { color: var(--jmz-text); font-size: 12.5px; margin-right: 8px; }
+.jmz-promote-resultbar > div:first-child span { color: var(--jmz-text-3); }
+.jmz-promote-resultbar > div:last-child { color: var(--jmz-text-3); }
 
 .jmz-serial-bar {
   position: relative;
@@ -291,8 +349,7 @@ loadSections()
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.jmz-serial-day-btn {
+}.jmz-serial-day-btn {
   padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid rgba(46, 46, 53, 0.7);
@@ -324,7 +381,7 @@ loadSections()
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 

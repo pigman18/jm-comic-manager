@@ -8,6 +8,7 @@ const { PHASE, STATE, STEP } = require('./protocol');
 const {saveB64Image} = require('../util/app');
 const {harmonizeImage} = require('../util/image');
 const {activeApiHost} = require('../util/http');
+const {writeToFileSync, mkdirSyncIfNotExists} = require('../util/file');
 
 const STATUSES = [
     { status: 'downloading', label: '下载中', icon: 'CloudDownloadOutline', color: '#1BA784' },
@@ -193,6 +194,9 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
             withMeta: opts.withMeta !== false,
             addedDate: Date.now(),
             completedDate: null,
+            dbSaved: null,
+            infoSaved: null,
+            ingestError: null,
             payload: null,
         };
 
@@ -222,9 +226,11 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         broadcast({ type: 'started', id: task.id, task: { status: 'downloading', stepStatus: stepStatusLabel(task.step, task.stepState, stepLabels, task.payload) } });
 
         // 有 withMeta 时用元信息补充标签，无 displayTitle 时再补 name / cover
+        let prefetchedMeta = null;
         if (task.withMeta) {
             try {
                 const meta = await crawler.comic.getMeta(task.number);
+                prefetchedMeta = meta || null;
                 if (meta && meta.name) {
                     const fields = {};
                     if (!task.displayTitle) {
@@ -250,7 +256,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         }
 
         try {
-            await startDownload(task, signal);
+            await startDownload(task, signal, prefetchedMeta);
         } finally {
             abortControllers.delete(task.id);
         }
@@ -277,7 +283,41 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         return { ok: true };
     }
 
-    async function startDownload(task, signal = null) {
+    /**
+     * 下载完成后把元数据写入本地库与 info/*.json。
+     * 下载引擎在 withMeta 时已经拉过一次元数据，这里优先复用，避免重复请求。
+     * 入库失败不回滚已完成的 ZIP，只在任务上标记错误，便于用户在任务详情里看到。
+     */
+    async function persistDownloadedComic(task, result, prefetchedMeta) {
+        if (!task.withMeta) return;
+        try {
+            const meta = prefetchedMeta || result?.meta || await crawler.comic.getMeta(task.number);
+            if (!meta || meta.id == null) {
+                throw new Error('下载完成但未获取到元数据，无法写入本地库');
+            }
+            await store.comicMeta.saveOrUpdate(store.jsonRowToDb(meta));
+            const row = await store.comicMeta.get(Number(meta.id));
+            if (!row) {
+                throw new Error('元数据写入后未能从本地库读回');
+            }
+            const infoDir = path.join(dataDir, 'info');
+            mkdirSyncIfNotExists(infoDir);
+            writeToFileSync(
+                path.join(infoDir, `${row.id}.json`),
+                JSON.stringify(store.dbRowToJson(row), null, 2),
+            );
+            task.dbSaved = true;
+            task.infoSaved = true;
+            task.ingestError = null;
+        } catch (e) {
+            task.dbSaved = false;
+            task.infoSaved = false;
+            task.ingestError = e.message || String(e);
+            console.error(`[taskManager] JM${task.number} 下载完成入库失败:`, task.ingestError);
+        }
+    }
+
+    async function startDownload(task, signal = null, prefetchedMeta = null) {
         // 失败自动重试：整体失败后按指数退避重试（下载引擎内部已有 5 次快速重试，
         // 这里是更粗粒度的"任务级"重试，用于跨较长时间的瞬时故障）
         const maxRetries = Math.min(10, Math.max(0, Number(config.maxRetries) || 0));
@@ -287,6 +327,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         while (true) {
             try {
                 const result = await crawler.comic.downloadArchive(task.number, task.withMeta, signal);
+                await persistDownloadedComic(task, result, prefetchedMeta);
                 task.status = 'completed';
                 task.progress = 1;
                 task.completedDate = Date.now();
@@ -296,7 +337,14 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
                     task.totalSize = Number(result.total) || task.totalSize || 0;
                 }
                 saveTasks();
-                broadcast({ type: 'completed', id: task.id });
+                broadcast({
+                    type: 'completed',
+                    id: task.id,
+                    number: task.number,
+                    dbSaved: task.dbSaved,
+                    infoSaved: task.infoSaved,
+                    ingestError: task.ingestError || null,
+                });
                 let appIcon = (manifest.icon && 'Microsoft.Windows.Shell.RunDialog' === manifest.appId) ? saveB64Image(manifest.icon, 'icon.ico') : null;
                 let comicIcon = null;
                 if (task.coverBase64) {
@@ -388,6 +436,9 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         task.step = null;
         task.stepState = null;
         task.payload = null;
+        task.dbSaved = null;
+        task.infoSaved = null;
+        task.ingestError = null;
         task.addedDate = Date.now();
         saveTasks();
         broadcast({ type: 'started', id, task: { status: 'waiting', error: null, progress: 0, speed: 0, downloadedSize: 0, totalSize: 0 } });

@@ -336,6 +336,7 @@ function createCrawler(manifest, ctx, message, config) {
      */
     async function downloadAlbumArchive(number, filePath, phase = PHASE.FETCH_COMIC, signal = null, metaAfterSteps = false) {
         number = Number(number);
+        let appendedMeta = null;
         // 1、执行下载流程
         return await message.doPhase(phase || PHASE.FETCH_COMIC, async (stepHandler, phaseMessageData) => {
             // 2、定义步骤过程
@@ -392,6 +393,7 @@ function createCrawler(manifest, ctx, message, config) {
                         try {
                             const info = await comic.getMeta(number);
                             if (info) {
+                                appendedMeta = info;
                                 await comic.appendComicInfo2Archive(info, filePath);
                             }
                         } catch (_) {}
@@ -414,7 +416,8 @@ function createCrawler(manifest, ctx, message, config) {
                 return {
                     number,
                     complete: result.complete,
-                    total: result.total
+                    total: result.total,
+                    meta: appendedMeta
                 }
             } catch (e) {
                 e.phase = PHASE.FETCH_COMIC;

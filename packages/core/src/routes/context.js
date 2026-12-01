@@ -81,7 +81,8 @@ function createRewriteComicMediaUrls({config, toFileUrl}) {
 
 /**
  * 统一的「本地状态」判定：inStore（库里有记录）/ canRead（有可读 zip）。
- * 有可读 zip 一定算已收录（下载时一并写入了 info 与库记录），避免出现「可读 + 未收录」。
+ * 下载成功时由 taskManager 写入 comic_meta 与 info/*.json；本地已有 zip 但没有库记录时，
+ * 这里仍按「可读即已收录」展示，避免出现「可读 + 未收录」的割裂状态。
  */
 function createLocalStateResolver({config, store}) {
     const isNotEmptySync = require('../../util/file').isNotEmptySync;

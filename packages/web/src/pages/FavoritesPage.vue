@@ -15,24 +15,29 @@
               class="jmz-fav-tab xxx-text"
               :class="{ 'jmz-fav-tab--active': folderId === f.FID }"
               @click="onFolderClick(f.FID)"
-            >{{ f.name }}</button>
+            >{{ f.name }}<span v-if="folderCount(f)" class="jmz-fav-tab-count">{{ folderCount(f) }}</span></button>
+            <span v-if="folderId" class="jmz-fav-current-actions">
+              <button type="button" @click="openRenameFolder">重命名</button>
+              <button type="button" class="is-danger" @click="onClickDelete">删除</button>
+            </span>
           </div>
-          <div class="jmz-fav-actions">
-            <button v-if="folderId" class="jmz-fav-action-btn" :disabled="folderBusy" title="删除收藏夹" @click="onClickDelete">
-              <span v-if="folderBusy" class="jmz-fav-action-spin" /><span v-else>−</span>
-            </button>
-            <button class="jmz-fav-action-btn" :disabled="folderBusy" title="新建收藏夹" @click="showCreateFolder = true">
-              <span v-if="folderBusy" class="jmz-fav-action-spin" /><span v-else>+</span>
-            </button>
-          </div>
+          <button class="jmz-fav-new-btn" :disabled="folderBusy" @click="showCreateFolder = true">
+            <span v-if="folderBusy" class="jmz-fav-action-spin" /><template v-else>＋ 新建收藏夹</template>
+          </button>
         </div>
-        <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
-        <div v-if="loading" class="jmz-cat-bar-indicator">加载中...</div>
+        <div class="jmz-fav-searchrow">
+          <n-input v-model:value="searchText" clearable size="small" placeholder="搜索本页收藏（标题 / 作者）" class="jmz-fav-search" />
+          <n-select v-model:value="sortBy" :options="sortOptions" size="small" class="jmz-fav-sort" />
+        </div>
       </section>
+      <div v-if="!loadError" class="jmz-fav-resultbar">
+        <div><b>共 {{ total }} 部</b></div>
+      </div>
     </div>
 
     <div class="jmz-fav-main" ref="mainScrollRef">
-      <n-empty v-if="!loading && !list.length" description="暂无收藏" />
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="loadFavorites" />
+      <n-empty v-else-if="!loading && !displayList.length" :description="searchText.trim() ? '本页没有匹配的收藏' : '暂无收藏'" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
           <div v-for="i in 10" :key="'sk' + i" :class="['jmz-card', 'jmz-skel-card', cardToneClass(i - 1)]">
@@ -42,7 +47,7 @@
         </div>
         <div v-else class="jmz-card-grid">
           <ComicCard
-            v-for="(c, i) in list"
+            v-for="(c, i) in displayList"
             :key="c.id"
             :comic="c"
             :tone-class="cardToneClass(i)"
@@ -52,24 +57,20 @@
             :filter-by-author="filterByAuthor"
             :on-cover-load="() => onCoverLoad(c.id)"
             :on-cover-err="(ev) => onCoverErr(ev, c.id)"
+            :favorited="true"
           >
-            <template #footer>
-              <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-              <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-              <span style="margin-left:auto;display:flex;align-items:center;gap:4px">
-                <button class="jmz-card-move-btn" @click.stop="openMoveDialog(c)">
-                  <n-icon :component="FolderOpenOutline" size="14" />
-                  移动
-                </button>
-                <CardFavBtn :comic="c" :favorited="true" />
-              </span>
+            <template #footer-extra>
+              <button class="jmz-card-move-btn" @click.stop="openMoveDialog(c)">
+                <n-icon :component="FolderOpenOutline" size="14" />
+                移动
+              </button>
             </template>
           </ComicCard>
         </div>
       </div>
     </div>
 
-    <div v-if="total > 0" class="jmz-pager-footer">
+    <div v-if="!loadError && total > 0" class="jmz-pager-footer">
       <div class="jmz-pager-pagination">
         <n-pagination
           v-model:page="currentPage"
@@ -80,7 +81,6 @@
           @update:page="onPageChange"
         />
       </div>
-      <div v-if="total > 0" class="jmz-pager-info">共 {{ total }} 条</div>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -93,12 +93,21 @@
       </n-space>
     </template>
   </n-modal>
+  <n-modal v-model:show="showRenameFolder" title="重命名收藏夹" preset="card" style="width:400px" :bordered="false" closable>
+    <n-input v-model:value="renameFolderName" placeholder="收藏夹名称" clearable @keyup.enter="onRenameFolder" />
+    <template #footer>
+      <n-space justify="end">
+        <n-button @click="showRenameFolder = false">取消</n-button>
+        <n-button :loading="folderBusy" :disabled="folderBusy" type="primary" @click="onRenameFolder">保存</n-button>
+      </n-space>
+    </template>
+  </n-modal>
   <n-modal v-model:show="showDeleteFolder" title="删除收藏夹" preset="card" style="width:400px" :bordered="false" closable>
-    <n-text depth="3">请先将该收藏夹内的漫画移出或删除，再删除收藏夹</n-text>
+    <n-text depth="3">将删除收藏夹「{{ deleteFolderName }}」及其中收藏的 {{ total }} 部漫画，操作不可撤销。</n-text>
     <template #footer>
       <n-space justify="end">
         <n-button @click="showDeleteFolder = false">取消</n-button>
-        <n-button :loading="folderBusy" :disabled="folderBusy" type="error" @click="onDeleteFolder">删除</n-button>
+        <n-button :loading="folderBusy" :disabled="folderBusy" type="error" @click="onDeleteFolder">确认删除</n-button>
       </n-space>
     </template>
   </n-modal>
@@ -120,9 +129,9 @@ import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
-import CardFavBtn from '@/components/CardFavBtn.vue'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
+import RegionError from '@/components/RegionError.vue'
 import { FolderOpenOutline } from '@vicons/ionicons5'
 
 const router = useRouter()
@@ -130,6 +139,7 @@ const route = useRoute()
 const message = useMessage()
 
 const loading = ref(false)
+const loadError = ref('')
 const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
 const total = ref(0)
@@ -137,8 +147,6 @@ const currentPage = ref(1)
 const pageSize = 20
 
 const currentPageComics = pageComicsRef('favorites')
-watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
-onActivated(() => { currentPageComics.value = list.value })
 
 const cachedList = shallowRef<Comic[]>([])
 const cachedTotal = ref(0)
@@ -161,15 +169,63 @@ const coverLoaded = reactive<Record<number, boolean>>({})
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
 const folderId = ref('')
-const folderList = ref<{FID: string; name: string}[]>([])
+const folderList = ref<{FID: string; name: string; count?: number; total?: number}[]>([])
 const showCreateFolder = ref(false)
 const newFolderName = ref('')
+const showRenameFolder = ref(false)
+const renameFolderName = ref('')
 const showDeleteFolder = ref(false)
 const deleteFolderName = ref('')
 const folderBusy = ref(false)
 const showMoveDialog = ref(false)
 const moveComicId = ref(0)
 const moveTargetId = ref('')
+const searchText = ref('')
+const sortBy = ref<'recent' | 'updated'>('recent')
+const sortOptions = [
+  { label: '最近收藏', value: 'recent' },
+  { label: '最近更新', value: 'updated' },
+]
+const activeFolderName = computed(() => folderId.value ? (folderList.value.find(f => f.FID === folderId.value)?.name || '收藏夹') : '全部')
+const displayList = computed(() => {
+  const kw = searchText.value.trim().toLowerCase()
+  let out = list.value
+  if (kw) {
+    out = out.filter((c: any) => {
+      const title = String(c.name || '').toLowerCase()
+      const authors = (Array.isArray(c.author) ? c.author : [c.author]).map((x: any) => String(x || '').toLowerCase()).join(' ')
+      return title.includes(kw) || authors.includes(kw)
+    })
+  }
+  if (sortBy.value === 'updated') {
+    out = [...out].sort((a: any, b: any) => (Number(b.update_at || b.addtime || 0) - Number(a.update_at || a.addtime || 0)))
+  }
+  return out
+})
+watch(displayList, (v) => { currentPageComics.value = v }, { immediate: true })
+function folderCount(f: any): string {
+  const n = Number(f?.count ?? f?.total ?? 0)
+  return n > 0 ? String(n) : ''
+}
+function openRenameFolder() {
+  const f = folderList.value.find(x => x.FID === folderId.value)
+  if (!f) return
+  renameFolderName.value = f.name
+  showRenameFolder.value = true
+}
+async function onRenameFolder() {
+  const name = renameFolderName.value.trim()
+  if (!name) { message.warning('请输入收藏夹名称'); return }
+  folderBusy.value = true
+  try {
+    const j = await postJson('/favorites/folder', { action: 'rename', folder_id: folderId.value, folder_name: name })
+    if (!j.ok) throw new Error(j.msg || j.message || '重命名失败')
+    message.success('已重命名')
+    showRenameFolder.value = false
+    loadFavorites()
+  } catch (e: any) { message.error(e.message || '重命名收藏夹失败') }
+  finally { folderBusy.value = false }
+}
 const allFolderOptions = computed(() =>
   folderList.value.filter(f => f.FID !== folderId.value).map(f => ({ label: f.name, value: f.FID }))
 )
@@ -250,6 +306,7 @@ function syncUrl() {
 
 async function loadFavorites() {
   loading.value = true
+  loadError.value = ''
   list.value = []
   coverLoaded.value = {}
   try {
@@ -260,7 +317,7 @@ async function loadFavorites() {
     total.value = j.total || 0
     folderList.value = j.folders || []
   } catch (e: any) {
-    message.error(e.message || '获取收藏列表失败')
+    loadError.value = e.message || '获取收藏列表失败'
   } finally {
     loading.value = false
   }
@@ -351,6 +408,85 @@ async function onDeleteFolder() {
   flex-shrink: 0;
   margin: 12px;
 }
+.jmz-fav-pagehead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 10px;
+}
+.jmz-fav-pagehead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-fav-pagehead p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-fav-bar { position: relative; }
+.jmz-fav-searchrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--jmz-border);
+}
+.jmz-fav-search { flex: 1; max-width: 420px; }
+.jmz-fav-sort { width: 120px; }
+.jmz-fav-search-tip {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-fav-new-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 6px;
+  background: var(--jmz-field);
+  color: var(--jmz-text-2);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.jmz-fav-new-btn:hover { border-color: #4f7cff; color: #9fb4ff; }
+.jmz-fav-current-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  flex: none;
+}
+.jmz-fav-current-actions button {
+  border: 0;
+  background: transparent;
+  color: var(--jmz-text-3);
+  font-size: 10.5px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.jmz-fav-current-actions button:hover { color: #cbd6ff; }
+.jmz-fav-current-actions .is-danger:hover { color: #ff8e8e; }
+.jmz-fav-tab-count {
+  margin-left: 5px;
+  font-size: 9.5px;
+  opacity: 0.7;
+}
+.jmz-fav-resultbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 6px 2px 0;
+  font-size: 11px;
+  color: var(--jmz-text-3);
+}
+.jmz-fav-resultbar b { color: var(--jmz-text); font-size: 12.5px; margin-right: 8px; }
 
 .jmz-fav-bar {
   position: relative;
@@ -362,9 +498,12 @@ async function onDeleteFolder() {
 }
 .jmz-fav-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 6px;
   flex: 1;
+  min-width: 0;
+  overflow-x: auto;
 }
 .jmz-fav-tab {
   padding: 5px 12px;
@@ -522,7 +661,7 @@ async function onDeleteFolder() {
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 

@@ -87,13 +87,32 @@ async function handleClick() {
   const c = props.comic
   fetching.value = true
   try {
-    const j = fetchRemote ? await postJson(`/comics/${c.id}/fetch-meta`) : await getJson(`/comics/${c.id}`)
-    if (!j.ok) { message.warning(j.msg || j.message || '获取信息失败'); return }
+    let j: any = null
+    try {
+      const local = await getJson(`/comics/${c.id}`)
+      if (local.ok) j = local
+    } catch (_) { /* 本地无记录时再走远端 */ }
+
+    if (!j && fetchRemote) {
+      try {
+        const remote = await postJson(`/comics/${c.id}/fetch-meta`)
+        if (remote.ok) j = remote
+      } catch (_) { /* 离线/登录失败时保持本地判断 */ }
+    }
+
+    if (!j) {
+      message.warning(fetchRemote ? '本地与在线元数据均不可用，请检查网络或登录状态' : '本地未找到该漫画，请先同步元数据')
+      return
+    }
+
     const series = j.comic?.series || j.series || []
     if (series.length <= 1) {
-      if (!c.canRead) { message.warning('请先下载后再阅读'); return }
+      const first = series[0]
+      const readable = first ? !!first.done : !!c.canRead
+      if (!readable) { message.warning('请先下载后再阅读'); return }
       readStore.markRead(c.id)
-      openComic(c.id, String(c.id), c.name || `JM${c.id}`)
+      const epId = first ? Number(first.id) : c.id
+      openComic(epId, String(epId), first?.name || c.name || `JM${c.id}`)
       return
     }
     dlInfo.value = j.comic || j

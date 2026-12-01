@@ -4,23 +4,36 @@ import { postJson } from '@/api'
 
 export const useBanStore = defineStore('ban', () => {
   const allBannedIds = ref<Set<number>>(new Set())
+  const knownIds = new Set<number>()
+  const pendingIds = new Set<number>()
+  let timer: ReturnType<typeof setTimeout> | null = null
 
   function isBanned(id: number): boolean {
     return allBannedIds.value.has(id)
   }
 
-  async function checkBans(ids: number[]) {
-    if (ids.length === 0) return
-    const unknown = ids.filter(id => !allBannedIds.value.has(id))
-    if (unknown.length === 0) return
+  async function flushCheck() {
+    timer = null
+    const ids = [...pendingIds]
+    pendingIds.clear()
+    if (!ids.length) return
     try {
-      const j = await postJson('/bans/check', { ids: unknown })
+      const j = await postJson('/bans/check', { ids })
       if (j.ok && Array.isArray(j.bannedIds)) {
         const s = new Set(allBannedIds.value)
         for (const id of j.bannedIds) s.add(id)
         allBannedIds.value = s
+        for (const id of ids) knownIds.add(id)
       }
     } catch { /* ignore */ }
+  }
+
+  function checkBans(ids: number[]) {
+    for (const id of ids) {
+      if (knownIds.has(id) || pendingIds.has(id)) continue
+      pendingIds.add(id)
+    }
+    if (pendingIds.size && !timer) timer = setTimeout(flushCheck, 0)
   }
 
   async function toggleBan(comicId: number) {
@@ -41,6 +54,9 @@ export const useBanStore = defineStore('ban', () => {
 
   function reset() {
     allBannedIds.value = new Set()
+    knownIds.clear()
+    pendingIds.clear()
+    if (timer) { clearTimeout(timer); timer = null }
   }
 
   return { allBannedIds, isBanned, checkBans, toggleBan, reset }

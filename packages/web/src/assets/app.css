@@ -269,3 +269,50 @@ body {
 .jmz-dialog-tab--active .jmz-dialog-tab__n {
   color: var(--jmz-accent-soft);
 }
+
+/* 全站统一的快速筛选组：所有列表页共用同一尺寸、边框和选中态 */
+.jmz-quick-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.jmz-quick-filter-label {
+  margin-right: 4px;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+  white-space: nowrap;
+}
+.jmz-quick-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--jmz-text-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jmz-quick-filter > b {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--jmz-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.jmz-quick-filter:hover:not(:disabled) {
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
+}
+.jmz-quick-filter.is-active {
+  border-color: var(--jmz-accent);
+  background: rgba(79, 124, 255, 0.13);
+  color: var(--jmz-accent-soft);
+}
+.jmz-quick-filter.is-active > b { color: var(--jmz-accent-soft); }
+.jmz-quick-filter:disabled { opacity: 0.55; cursor: not-allowed; }

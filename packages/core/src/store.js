@@ -492,18 +492,32 @@ function createStore(manifest, ctx, message, config, crawler) {
         `).run({album, ep});
     }
 
-    async function listHistory({page = 1, pageSize = 20} = {}) {
+    async function listHistory({page = 1, pageSize = 20, q = '', sort = 'read'} = {}) {
         const conn = await connect();
         const limit = Math.min(100, Math.max(1, Number(pageSize) || 20));
         const offset = (Math.max(1, Number(page) || 1) - 1) * limit;
-        const total = Number((await conn.prepare('SELECT COUNT(*) AS c FROM comic_history').get({}))?.c || 0);
+        const kw = String(q || '').trim();
+        const params = {lim: limit, off: offset};
+        let where = '';
+        if (kw) {
+            where = `WHERE (m.name LIKE @kw OR m.author LIKE @kw OR CAST(h.album_id AS TEXT) LIKE @kw)`;
+            params.kw = `%${kw}%`;
+        }
+        const total = Number((await conn.prepare(`
+            SELECT COUNT(*) AS c
+            FROM comic_history h
+            LEFT JOIN comic_meta m ON m.id = h.album_id
+            ${where}
+        `).get(params.kw ? {kw: params.kw} : {}))?.c || 0);
+        const orderBy = sort === 'added' ? 'm.create_time DESC, h.read_time DESC' : 'h.read_time DESC';
         const rows = await conn.prepare(`
             SELECT h.album_id AS album_id, h.episode_id AS episode_id, h.read_time AS read_time, m.*
             FROM comic_history h
             LEFT JOIN comic_meta m ON m.id = h.album_id
-            ORDER BY h.read_time DESC
+            ${where}
+            ORDER BY ${orderBy}
             LIMIT @lim OFFSET @off
-        `).all({lim: limit, off: offset});
+        `).all(params);
         return {total, rows};
     }
 

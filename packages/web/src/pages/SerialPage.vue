@@ -12,13 +12,12 @@
             @click="onDayClick(d.value)"
           >{{ d.label }}</button>
         </div>
-      <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
-      <div v-if="loading" class="jmz-cat-bar-indicator">加载中...</div>
       </section>
     </div>
 
     <div class="jmz-serial-main" ref="mainScrollRef" @scroll="onScroll">
-      <n-empty v-if="!loading && !list.length" description="暂无内容" />
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="loadComics" />
+      <n-empty v-else-if="!loading && !list.length" :description="`${dayLabel}暂无连载内容`" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
           <div v-for="i in 10" :key="'sk' + i" :class="['jmz-card', 'jmz-skel-card', cardToneClass(i - 1)]">
@@ -39,21 +38,14 @@
             :on-cover-load="() => onCoverLoad(c.id)"
             :on-cover-err="(ev) => onCoverErr(ev, c.id)"
           >
-            <template #footer>
-              <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-              <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-            </template>
           </ComicCard>
         </div>
         <div class="jmz-serial-sentinel">
-          <div v-if="loadingMore" class="jmz-serial-loading">加载中...</div>
-          <div v-else-if="!hasMore && list.length" class="jmz-serial-end">已全部加载</div>
+          <RegionError v-if="moreError" :message="moreError" :loading="loadingMore" @retry="loadMore" />
+          <div v-else-if="loadingMore" class="jmz-serial-loading"><n-spin size="small" /> 正在加载更多…</div>
+          <div v-else-if="!hasMore && list.length" class="jmz-serial-end">已经到底了 · 已加载 {{ list.length }} 部</div>
         </div>
       </div>
-    </div>
-
-    <div v-if="total > 0" class="jmz-serial-footer">
-      <div class="jmz-serial-info">共 {{ total }} 条</div>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -62,12 +54,12 @@
 <script setup lang="ts">
 import { ref, shallowRef, reactive, computed, nextTick, watch, onActivated, inject, type Ref } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
+import RegionError from '@/components/RegionError.vue'
 
 interface DayOption { label: string; value: number }
 
@@ -84,9 +76,10 @@ const dayOptions: DayOption[] = [
 
 const router = useRouter()
 const route = useRoute()
-const message = useMessage()
 
 const loading = ref(false)
+const loadError = ref('')
+const moreError = ref('')
 const loadingMore = ref(false)
 const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
@@ -108,7 +101,7 @@ function metaOpen(id: number) { metaDialogNum.value = id; metaDialogShow.value =
 function filterByAuthor(name: string, ev?: Event) { ev?.stopPropagation?.(); const a = String(name || '').trim(); if (!a) return; router.push({ name: 'catalog', query: { author: a, page: '1' } }) }
 
 const coverLoaded = reactive<Record<number, boolean>>({})
-const total = computed(() => list.value.length)
+const dayLabel = computed(() => dayOptions.find((d) => d.value === activeDay.value)?.label || '本日')
 
 let _syncingUrl = false
 
@@ -184,6 +177,8 @@ async function loadComics() {
   page.value = 1
   hasMore.value = true
   loading.value = true
+  loadError.value = ''
+  moreError.value = ''
   list.value = []
   coverLoaded.value = {}
   try {
@@ -192,7 +187,7 @@ async function loadComics() {
     list.value = j.list || []
     hasMore.value = j.hasMore !== false
   } catch (e: any) {
-    message.error(e.message || '获取每日连载失败')
+    loadError.value = e.message || '获取每日连载失败'
   } finally {
     loading.value = false
   }
@@ -201,6 +196,7 @@ async function loadComics() {
 async function loadMore() {
   if (loadingMore.value || !hasMore.value) return
   loadingMore.value = true
+  moreError.value = ''
   const nextPage = page.value + 1
   try {
     const j = await getJson(`/serial/comics?day=${activeDay.value}&page=${nextPage}`)
@@ -214,7 +210,7 @@ async function loadMore() {
       hasMore.value = false
     }
   } catch (e: any) {
-    message.error(e.message || '加载更多失败')
+    moreError.value = e.message || '加载更多失败'
   } finally {
     loadingMore.value = false
   }
@@ -222,7 +218,7 @@ async function loadMore() {
 
 function onScroll(e: Event) {
   const el = e.target as HTMLElement
-  if (!el || loadingMore.value || !hasMore.value) return
+  if (!el || loadingMore.value || !hasMore.value || moreError.value) return
   const threshold = 200
   if (el.scrollTop + el.clientHeight >= el.scrollHeight - threshold) {
     loadMore()
@@ -251,6 +247,24 @@ function onDayClick(day: number) {
 .jmz-serial-header {
   flex-shrink: 0;
   margin: 12px;
+}
+.jmz-serial-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 10px;
+}
+.jmz-serial-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-serial-head p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
 }
 
 .jmz-serial-bar {
@@ -367,7 +381,7 @@ function onDayClick(day: number) {
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 
@@ -498,6 +512,10 @@ function onDayClick(day: number) {
   text-align: center;
 }
 .jmz-serial-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   font-size: 13px;
   color: var(--jmz-text-3);
 }

@@ -1,12 +1,12 @@
 ﻿<script setup lang="ts">
 import { ref, shallowRef, reactive, computed, nextTick, watch, onActivated, inject, type Ref } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
+import RegionError from '@/components/RegionError.vue'
 
 interface BlockItem {
   title: string
@@ -20,13 +20,14 @@ interface CatItem {
 
 const router = useRouter()
 const route = useRoute()
-const message = useMessage()
 
 const categories = shallowRef<CatItem[]>([])
 const blocks = shallowRef<BlockItem[]>([])
 const activeTab = ref('')
 const loading = ref(false)
 const infoLoading = ref(false)
+const infoError = ref('')
+const pageError = ref('')
 const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
 const total = ref(0)
@@ -59,8 +60,9 @@ function filterByAuthor(name: string, ev?: Event) { ev?.stopPropagation?.(); con
 const coverLoaded = reactive<Record<number, boolean>>({})
 
 const tabOptions = computed(() => [
-  { label: '分类', value: '_blocks' },
-  ...categories.value.map(c => ({ label: c.name, value: c.slug || String(c.id) }))
+  { label: '全部', value: '' },
+  ...categories.value.map(c => ({ label: c.name, value: c.slug || String(c.id) })),
+  { label: '标签索引', value: '_blocks' },
 ])
 
 const subCatOptions = computed(() => [
@@ -69,7 +71,7 @@ const subCatOptions = computed(() => [
 ])
 
 const subCatSlugs = computed(() => {
-  if (activeTab.value === '_blocks' || !activeTab.value) return []
+  if (activeTab.value === '_blocks') return []
   const cat = categories.value.find(c => c.slug === activeTab.value || String(c.id) === activeTab.value)
   return (cat as any)?.sub_categories?.map((s: any) => ({ label: s.name, value: s.slug })) || []
 })
@@ -103,6 +105,12 @@ const sortOptions = [
   { label: '\u{1F310} 总排行', value: 'tr' },
   { label: '\u{1F310} 最多评论', value: 'md' },
 ]
+const sortChips = sortOptions.filter((s) => !s.disabled)
+function sortChipLabel(s: { label: string; value: string }) {
+  const base = String(s.label || '').replace(/[\u{1F4F1}\u{1F310}]/gu, '').trim()
+  if (s.value === 'tr') return '网页总榜'
+  return base
+}
 
 let _syncCount = 0
 
@@ -171,21 +179,22 @@ onActivated(() => {
 
 async function loadInfo() {
   infoLoading.value = true
+  infoError.value = ''
   try {
     const j = await getJson('/category/info')
     if (!j.ok) throw new Error(j.msg || j.message || '获取分类失败')
     categories.value = j.categories || []
     blocks.value = j.blocks || []
     if (!activeTab.value) {
-      activeTab.value = tabOptions.value[0]?.value || ''
+      activeTab.value = ''
       syncUrl()
     }
-    // URL 指定了 tab 且非 blocks 时，补发分类请求
-    if (activeTab.value && activeTab.value !== '_blocks') {
+    // 默认落在全部分类列表，「标签索引」改为按需入口
+    if (activeTab.value !== '_blocks') {
       loadCategory()
     }
   } catch (e: any) {
-    message.error(e.message || '获取分类信息失败')
+    infoError.value = e.message || '获取分类信息失败'
   } finally {
     infoLoading.value = false
     await nextTick()
@@ -220,19 +229,18 @@ function onTagClick(tag: string) {
   router.push({ name: 'search', query: { keyword: tag } })
 }
 
-async function loadCategory(p?: number) {
-  const tab = activeTab.value
-  if (tab === '_blocks' || !tab) return
+async function loadCategory(p?: number) {  const tab = activeTab.value
+  if (tab === '_blocks') return
   const cat = categories.value.find(c => c.slug === tab || String(c.id) === tab)
-  if (!cat) return
   const pg = p ?? currentPage.value
   currentPage.value = pg
   loading.value = true
+  pageError.value = ''
   list.value = []
   coverLoaded.value = {}
   syncUrl()
   try {
-    const params = new URLSearchParams({ page: String(pg), slug: cat.slug, sort: sortFilter.value, time: timeFilter.value })
+    const params = new URLSearchParams({ page: String(pg), slug: cat?.slug || '', sort: sortFilter.value, time: timeFilter.value })
     if (subSlugFilter.value) params.set('sub', subSlugFilter.value)
     const j = await getJson(`/category/filter?${params}`)
     if (!j.ok) throw new Error(j.msg || j.message || '获取失败')
@@ -241,7 +249,7 @@ async function loadCategory(p?: number) {
     pages.value = j.pages || 1
     mainScrollRef.value?.scrollTo({ top: 0 })
   } catch (e: any) {
-    message.error(e.message || '获取分类内容失败')
+    pageError.value = e.message || '获取分类内容失败'
   } finally {
     loading.value = false
     await nextTick()
@@ -249,7 +257,12 @@ async function loadCategory(p?: number) {
   }
 }
 
-function onSortChange() { cachedList.value = []; currentPage.value = 1; loadCategory() }
+function onSortChange(val?: string) {
+  if (typeof val === 'string' && val) sortFilter.value = val
+  cachedList.value = []
+  currentPage.value = 1
+  loadCategory()
+}
 function onTimeChange() { cachedList.value = []; currentPage.value = 1; loadCategory() }
 function onSubChange(val: string) {
   subSlugFilter.value = val || ''
@@ -265,7 +278,9 @@ function onSubChange(val: string) {
   <div class="jmz-page jmz-cat-page">
     <div v-if="infoLoading && !categories.length" class="jmz-cat-init-loading">
       <n-spin size="medium" />
-      <span>加载中...</span>
+    </div>
+    <div v-else-if="infoError" class="jmz-cat-info-error">
+      <RegionError :message="infoError" :loading="infoLoading" @retry="loadInfo" />
     </div>
     <template v-else>
     <div class="jmz-cat-header">
@@ -273,25 +288,29 @@ function onSubChange(val: string) {
         <div class="jmz-cat-tabs">
           <button
             v-for="t in tabOptions"
-            :key="t.value"
+            :key="t.value || 'all'"
             class="jmz-cat-tab xxx-text"
             :class="{ 'jmz-cat-tab--active': t.value === activeTab }"
             :disabled="loading"
             @click="onTabClick(t.value)"
           >{{ t.label }}</button>
         </div>
-        <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
-        <div v-if="loading" class="jmz-cat-bar-indicator">加载中...</div>
       </section>
-      <section v-if="activeTab && activeTab !== '_blocks'" class="jmz-panel jmz-panel--pad jmz-cat-filter-bar">
-        <div v-if="subCatSlugs.length > 0" class="jmz-cat-filter-row">
-          <n-select v-model:value="subSlugFilter" :options="subCatOptions" class="jmz-cat-filter-select" @update:value="onSubChange" clearable />
-          <n-select v-model:value="timeFilter" :options="timeOptions" class="jmz-cat-filter-select" @update:value="onTimeChange" />
-          <n-select v-model:value="sortFilter" :options="sortOptions" class="jmz-cat-filter-select" @update:value="onSortChange" />
-        </div>
-        <div v-else class="jmz-cat-filter-row">
-          <n-select v-model:value="timeFilter" :options="timeOptions" class="jmz-cat-filter-select" @update:value="onTimeChange" />
-          <n-select v-model:value="sortFilter" :options="sortOptions" class="jmz-cat-filter-select" @update:value="onSortChange" />
+      <section v-if="activeTab !== '_blocks'" class="jmz-panel jmz-panel--pad jmz-cat-filter-bar">
+        <div class="jmz-cat-filter-row">
+          <n-select v-if="subCatSlugs.length > 0" v-model:value="subSlugFilter" :options="subCatOptions" class="jmz-cat-filter-select jmz-cat-filter-select--sub" @update:value="onSubChange" clearable />
+          <n-select v-model:value="timeFilter" :options="timeOptions" class="jmz-cat-filter-select jmz-cat-filter-select--time" @update:value="onTimeChange" />
+          <div class="jmz-cat-sort-chips">
+            <button
+              v-for="s in sortChips"
+              :key="s.value"
+              type="button"
+              class="jmz-cat-sort-chip"
+              :class="{ 'is-active': sortFilter === s.value }"
+              :disabled="loading"
+              @click="onSortChange(s.value)"
+            >{{ sortChipLabel(s) }}</button>
+          </div>
         </div>
       </section>
     </div>
@@ -305,15 +324,19 @@ function onSubChange(val: string) {
               v-for="tag in b.content"
               :key="tag"
               class="jmz-chip jmz-chip--click xxx-text"
+              role="button"
+              tabindex="0"
               @click="onTagClick(tag)"
+              @keyup.enter="onTagClick(tag)"
             >{{ tag }}</span>
           </div>
         </div>
       </section>
 
-      <template v-if="activeTab && activeTab !== '_blocks'">
+      <template v-if="activeTab !== '_blocks'">
         <div class="jmz-cat-cards">
-          <n-empty v-if="!loading && !list.length" description="暂无内容" />
+          <RegionError v-if="pageError" :message="pageError" :loading="loading" @retry="loadCategory()" />
+          <n-empty v-else-if="!loading && !list.length" description="暂无内容" />
           <div v-else class="jmz-card-grid-wrap">
             <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
               <div v-for="i in 10" :key="'sk' + i" :class="['jmz-card', 'jmz-skel-card', cardToneClass(i - 1)]">
@@ -334,10 +357,6 @@ function onSubChange(val: string) {
                 :on-cover-load="() => onCoverLoad(c.id)"
                 :on-cover-err="(ev) => onCoverErr(ev, c.id)"
               >
-                <template #footer>
-                  <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-                  <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-                </template>
               </ComicCard>
             </div>
           </div>
@@ -345,7 +364,7 @@ function onSubChange(val: string) {
       </template>
     </div>
 
-    <div v-if="activeTab && activeTab !== '_blocks'" class="jmz-pager-footer">
+    <div v-if="!pageError && activeTab !== '_blocks'" class="jmz-pager-footer">
       <div class="jmz-pager-pagination">
         <n-pagination
           v-model:page="currentPage"
@@ -355,7 +374,6 @@ function onSubChange(val: string) {
           @update:page="loadCategory"
         />
       </div>
-      <div v-if="total > 0" class="jmz-pager-info">共 {{ total }} 条</div>
     </div>
     </template>
   </div>
@@ -385,9 +403,14 @@ function onSubChange(val: string) {
   flex-shrink: 0;
   margin: 12px;
 }
-
 .jmz-cat-bar {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jmz-cat-refresh {
+  margin-left: auto;
 }
 
 .jmz-cat-main {
@@ -400,14 +423,20 @@ function onSubChange(val: string) {
 
 .jmz-cat-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   background: var(--jmz-panel);
   border-radius: 6px;
   padding: 4px;
   border: 1px solid var(--jmz-border);
+  box-sizing: border-box;
 }
+.jmz-cat-tabs::-webkit-scrollbar { display: none; }
 .jmz-cat-bar--loading {
   opacity: 0.65;
   pointer-events: none;
@@ -513,11 +542,48 @@ function onSubChange(val: string) {
 
 .jmz-cat-filter-row {
   display: flex;
+  align-items: center;
   gap: 8px;
+  min-height: 34px;
 }
 
-.jmz-cat-filter-select {
-  width: 180px;
+.jmz-cat-filter-select--sub { width: 150px; }
+.jmz-cat-filter-select--time { width: 104px; }
+.jmz-cat-sort-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+}
+.jmz-cat-sort-chip {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--jmz-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--jmz-text-2);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jmz-cat-sort-chip:hover {
+  border-color: var(--jmz-border-hi);
+  color: var(--jmz-text);
+}
+.jmz-cat-sort-chip.is-active {
+  border-color: var(--jmz-accent);
+  background: rgba(79, 124, 255, 0.13);
+  color: var(--jmz-accent-soft);
+}
+.jmz-cat-sort-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.jmz-cat-filter-cond {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+  white-space: nowrap;
 }
 
 .jmz-cat-sub-row {
@@ -564,7 +630,7 @@ function onSubChange(val: string) {
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 

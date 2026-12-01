@@ -52,8 +52,10 @@ module.exports = function registerLibraryRoutes(app, ctx) {
     // ── 阅读历史（作品维度）─────────────────────────────────────
     app.get(`${api}/reads/history`, wrapHandler(async (req, res) => {
         const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1);
-        const pageSize = Math.min(60, Math.max(1, parseInt(String(req.query.pageSize || '20'), 10) || 20));
-        const {total, rows} = await store.comicHistory.list({page, pageSize});
+        const pageSize = Math.min(100, Math.max(1, parseInt(String(req.query.pageSize || '20'), 10) || 20));
+        const q = String(req.query.q || '').trim();
+        const sort = String(req.query.sort || 'read');
+        const {total, rows} = await store.comicHistory.list({page, pageSize, q, sort});
         const comicDir = path.join(config.dataDir, 'comic');
         const list = rows.map((row) => {
             // comic_meta 缺失时（元数据被删）用专辑编码兜底

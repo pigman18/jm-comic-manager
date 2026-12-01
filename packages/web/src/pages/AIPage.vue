@@ -1,14 +1,40 @@
 <template>
   <div class="jmz-ai">
-    <!-- 左：对话 + 思考 -->
+    <!-- 左：会话历史 -->
+    <aside class="jmz-ai-history">
+      <div class="jmz-ai-history-hd">
+        <span>会话</span>
+        <button type="button" class="jmz-ai-iconbtn" title="新建会话" :disabled="sending" @click="resetChat">
+          <n-icon :component="AddOutline" size="15" />
+        </button>
+      </div>
+      <div class="jmz-ai-history-body">
+        <div v-if="!convs.length" class="jmz-ai-history-empty">暂无历史会话</div>
+        <section v-for="g in historyGroups" :key="g.key" class="jmz-ai-history-group">
+          <div class="jmz-ai-history-label">{{ g.label }}</div>
+          <button
+            v-for="cv in g.items"
+            :key="cv.id"
+            type="button"
+            class="jmz-ai-history-item"
+            :class="{ 'is-active': cv.id === activeConvId }"
+            @click="selectConv(cv)"
+          >
+            <span class="jmz-ai-history-title xxx-text">{{ cv.title }}</span>
+            <span class="jmz-ai-history-sub">{{ cv.subtitle }}</span>
+            <span class="jmz-ai-history-time">{{ fmtConvTime(cv.updated) }}</span>
+            <span class="jmz-ai-history-del" role="button" tabindex="0" title="删除会话" @click.stop="deleteConv(cv)" @keyup.enter.stop="deleteConv(cv)">×</span>
+          </button>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 中：对话 + 思考 -->
     <aside class="jmz-ai-chat">
       <div class="jmz-ai-chat-hd">
         <span class="jmz-ai-chat-hd__t">对话</span>
         <span class="jmz-ai-chat-hd__sp" />
         <span v-if="status?.model" class="jmz-ai-model" :title="status.model">{{ status.model }}</span>
-        <button type="button" class="jmz-ai-iconbtn" title="开始新对话" :disabled="sending" @click="resetChat">
-          <n-icon :component="AddOutline" size="16" />
-        </button>
       </div>
 
       <div ref="msgsEl" class="jmz-ai-msgs">
@@ -74,8 +100,8 @@
           <n-input
             v-model:value="draft"
             type="textarea"
-            :autosize="{ minRows: 1, maxRows: 4 }"
-            :placeholder="status?.configured ? '想让 AI 助手做什么？找本、下载、收藏都行，Enter 发送' : '还没配置 AI 服务，先去设置里填一下'"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+            :placeholder="status?.configured ? '想让 AI 助手做什么？Enter 发送' : '还没配置 AI 服务，先去设置里填一下'"
             :disabled="sending || !status?.configured"
             :bordered="false"
             @keydown="onKeydown"
@@ -167,7 +193,7 @@
 import { ref, reactive, computed, inject, onMounted, onUnmounted, onActivated, nextTick, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useMessage } from 'naive-ui'
+import { useMessage, useDialog } from 'naive-ui'
 import { NIcon } from 'naive-ui'
 import {
   AddOutline, CheckmarkOutline, AlertCircleOutline, ChevronDownOutline, ChevronForwardOutline,
@@ -218,14 +244,28 @@ interface AiMessage {
   query?: string
 }
 
+interface AiConv {
+  id: string
+  title: string
+  subtitle: string
+  updated: number
+  messages: AiMessage[]
+  results: AiComic[]
+}
+
+const CONV_STORAGE_KEY = 'jmz-ai-convs-v1'
+
 const router = useRouter()
 const message = useMessage()
+const dialog = useDialog()
 
 const messages = ref<AiMessage[]>([])
 const results = ref<AiComic[]>([])
 const draft = ref('')
 const sending = ref(false)
 const onlyReadable = ref(false)
+const convs = ref<AiConv[]>([])
+const activeConvId = ref('')
 const status = ref<any>(null)
 const statusLoaded = ref(false)
 const librarySize = ref(0)
@@ -248,6 +288,21 @@ const missing = computed<string[]>(() => status.value?.missing || [])
 const librarySizeText = computed(() => (librarySize.value ? librarySize.value.toLocaleString('zh-CN') : '本地库'))
 const hasReadable = computed(() => results.value.some((c) => c.canRead))
 const visibleResults = computed(() => (onlyReadable.value ? results.value.filter((c) => c.canRead) : results.value))
+const historyGroups = computed(() => {
+  const groups = new Map<string, { key: string; label: string; items: AiConv[] }>()
+  const today = new Date()
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
+  const sorted = [...convs.value].sort((a, b) => b.updated - a.updated)
+  for (const cv of sorted) {
+    const diffDays = Math.floor((startToday - new Date(cv.updated).setHours(0, 0, 0, 0)) / 86400000)
+    const key = diffDays <= 0 ? 'today' : diffDays === 1 ? 'yesterday' : 'older'
+    const label = diffDays <= 0 ? '今天' : diffDays === 1 ? '昨天' : '更早'
+    const hit = groups.get(key)
+    if (hit) hit.items.push(cv)
+    else groups.set(key, { key, label, items: [cv] })
+  }
+  return [...groups.values()]
+})
 
 // 顶部「下载全部」按当前页面正在展示的卡片走：把卡片区这批同步过去，
 // 否则会拿到上一个页面留下的列表，点开下载的就不是这里的本
@@ -301,8 +356,93 @@ function scrollBottom() {
 }
 
 function resetChat() {
+  saveCurrentConv()
+  activeConvId.value = ''
   messages.value = []
+  results.value = []
   draft.value = ''
+  onlyReadable.value = false
+}
+
+function loadConvs() {
+  try {
+    const raw = localStorage.getItem(CONV_STORAGE_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return
+    convs.value = parsed.filter((c) => c && c.id && Array.isArray(c.messages)).slice(0, 30)
+    if (convs.value.length) selectConv(convs.value[0], false)
+  } catch { /* 本地数据损坏就忽略 */ }
+}
+
+function saveCurrentConv() {
+  if (!messages.value.length && !results.value.length) return
+  let id = activeConvId.value
+  if (!id) {
+    id = `c-${Date.now()}`
+    activeConvId.value = id
+  }
+  const firstUser = messages.value.find((m) => m.role === 'user' && m.content)?.content || '新对话'
+  const lastAi = [...messages.value].reverse().find((m) => m.role === 'assistant' && m.content)?.content || ''
+  const title = firstUser.replace(/\s+/g, ' ').trim().slice(0, 24) || '新对话'
+  const subtitle = results.value.length ? `${results.value.length} 本结果` : (lastAi.replace(/\s+/g, ' ').trim().slice(0, 18) || '空会话')
+  const snapshot: AiConv = {
+    id,
+    title,
+    subtitle,
+    updated: Date.now(),
+    messages: messages.value.map((m) => ({
+      role: m.role,
+      content: m.content,
+      comics: m.comics,
+      elapsedMs: m.elapsedMs,
+      error: m.error,
+      query: m.query,
+    })),
+    results: results.value,
+  }
+  const idx = convs.value.findIndex((c) => c.id === id)
+  if (idx >= 0) convs.value[idx] = snapshot
+  else convs.value.unshift(snapshot)
+  convs.value = [...convs.value].sort((a, b) => b.updated - a.updated).slice(0, 30)
+  try { localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify(convs.value)) } catch { /* 容量满时忽略 */ }
+}
+
+function selectConv(cv: AiConv, persistCurrent = true) {
+  if (persistCurrent) saveCurrentConv()
+  if (activeConvId.value === cv.id) return
+  activeConvId.value = cv.id
+  messages.value = JSON.parse(JSON.stringify(cv.messages || []))
+  results.value = JSON.parse(JSON.stringify(cv.results || []))
+  onlyReadable.value = false
+  draft.value = ''
+  nextTick(() => scrollBottom())
+}
+
+function deleteConv(cv: AiConv) {
+  dialog.warning({
+    title: '删除会话',
+    content: `确定删除「${cv.title}」？该会话的本地记录将被移除。`,
+    positiveText: '删除',
+    negativeText: '取消',
+    onPositiveClick: () => {
+      convs.value = convs.value.filter((c) => c.id !== cv.id)
+      if (activeConvId.value === cv.id) {
+        activeConvId.value = ''
+        messages.value = []
+        results.value = []
+      }
+      try { localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify(convs.value)) } catch { /* 忽略 */ }
+    },
+  })
+}
+
+function fmtConvTime(ts: number) {
+  const d = new Date(ts)
+  const today = new Date()
+  const sameDay = d.toDateString() === today.toDateString()
+  if (sameDay) return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
 function focusResults() {
@@ -353,6 +493,7 @@ async function send() {
   const text = draft.value.trim()
   if (!text || sending.value || !ready.value) return
   messages.value.push({ role: 'user', content: text })
+  if (!activeConvId.value) activeConvId.value = `c-${Date.now()}`
   draft.value = ''
   sending.value = true
   const started = Date.now()
@@ -447,6 +588,7 @@ async function send() {
     clearInterval(tick)
     tick = null
     scrollBottom()
+    saveCurrentConv()
   }
 }
 
@@ -506,9 +648,15 @@ async function loadStatus() {
   }
 }
 
-onMounted(loadStatus)
+onMounted(() => {
+  loadConvs()
+  loadStatus()
+})
 watch(() => status.value?.configured, (v) => { if (v) loadStatus() })
-onUnmounted(() => { if (tick) clearInterval(tick) })
+onUnmounted(() => {
+  if (tick) clearInterval(tick)
+  saveCurrentConv()
+})
 </script>
 
 <style scoped>
@@ -531,6 +679,103 @@ onUnmounted(() => { if (tick) clearInterval(tick) })
   border-right: 1px solid var(--jmz-border);
   background: #0d0f14;
 }
+.jmz-ai-history {
+  width: 158px;
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--jmz-border);
+  background: #0b0d12;
+}
+.jmz-ai-history-hd {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--jmz-border);
+  font-size: 12px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-history-hd > span { flex: 1; }
+.jmz-ai-history-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 6px;
+}
+.jmz-ai-history-empty {
+  padding: 20px 10px;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-history-group { margin-bottom: 10px; }
+.jmz-ai-history-label {
+  padding: 4px 6px;
+  font-size: 10px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-history-item {
+  position: relative;
+  width: 100%;
+  display: block;
+  padding: 7px 8px;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.jmz-ai-history-item:hover { background: #151a22; }
+.jmz-ai-history-item.is-active {
+  border-color: rgba(79, 124, 255, 0.38);
+  background: rgba(79, 124, 255, 0.09);
+}
+.jmz-ai-history-title {
+  display: block;
+  padding-right: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--jmz-text-2);
+}
+.jmz-ai-history-sub {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-history-time {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  font-size: 9px;
+  color: var(--jmz-text-3);
+}
+.jmz-ai-history-del {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 14px;
+  height: 14px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: #ff9a9a;
+  font-size: 11px;
+  background: rgba(248, 113, 113, 0.12);
+}
+.jmz-ai-history-item:hover .jmz-ai-history-del { display: inline-flex; }
 .jmz-ai-chat-hd {
   height: 44px;
   flex: none;

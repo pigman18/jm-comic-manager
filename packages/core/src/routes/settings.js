@@ -120,13 +120,13 @@ module.exports = function registerSettingsRoutes(app, ctx) {
 
     // ── 本地 ↔ 数据库同步 ──────────────────────────────────────
     app.post(`${api}/sync/local2db`, wrapHandler(async (_req, res) => {
-        store.runLocal2Db();
-        res.json({ok: true});
+        const count = await store.runLocal2Db();
+        res.json({ok: true, count});
     }));
 
     app.post(`${api}/sync/db2local`, wrapHandler(async (_req, res) => {
-        store.runDb2Local();
-        res.json({ok: true});
+        const count = await store.runDb2Local();
+        res.json({ok: true, count});
     }));
 
     app.post(`${api}/sync/rebuild-cache`, wrapHandler(async (_req, res) => {

@@ -17,19 +17,24 @@
       <div v-else class="jmz-card-ribbon jmz-card-ribbon--new">未收录</div>
       <span v-if="comic.canRead" class="jmz-card-ribbon jmz-card-ribbon--read">可读</span>
       <img
+        :ref="(el: any) => onCoverImg?.(el, comic.id, comic.cover)"
         class="jmz-card-cover xxx-img"
         :class="{ 'jmz-card-cover--show': coverReady }"
         :src="comic.cover || ''"
         :alt="comic.name"
-        loading="lazy"
+        :loading="imgLoading"
+        :fetchpriority="coverPriority"
+        decoding="async"
         width="240"
         height="320"
         @load="onCoverLoad?.()"
         @error="onCoverErr?.($event)"
       />
       <div class="jmz-card-ops">
+        <CardMetaBtn :comic="comic" />
+        <CardBanBtn :comic="comic" :on-toggle="onBanToggle" />
         <CardDownloadBtn :comic="comic" />
-        <CardReadBtn :comic="comic" />
+        <CardReadBtn :comic="comic" :fetch-remote="fetchRemote" />
       </div>
     </div>
     <div class="jmz-card-body">
@@ -38,17 +43,30 @@
       <div v-if="comic.author?.length" class="jmz-card-author"><template v-for="(a, ai) in comic.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click.stop="filterByAuthor?.(a, $event)" @keyup.enter.stop="filterByAuthor?.(a, $event)">{{ a }}</span><span v-if="ai < comic.author.length - 1" class="jmz-author-sep"> / </span></template></div>
       <div v-else class="jmz-card-author jmz-card-author--muted">作者未知</div>
       <div class="jmz-card-tags" aria-label="标签">
-        <span v-for="t in (comic.tags || []).slice(0, 5)" :key="t" class="jmz-chip xxx-text">{{ t }}</span>
-        <span v-if="(comic.tags || []).length > 5" class="jmz-chip jmz-chip--more">+{{ (comic.tags || []).length - 5 }}</span>
-        <span v-if="!comic.tags || !comic.tags.length" class="jmz-chip jmz-chip--ghost">无标签</span>
+        <slot name="tags">
+          <span
+            v-for="t in (comic.tags || []).slice(0, 5)"
+            :key="t"
+            class="jmz-chip jmz-chip--click xxx-text"
+            role="link"
+            tabindex="0"
+            @click.stop="handleTag(t, $event)"
+            @keyup.enter.stop="handleTag(t, $event)"
+          >{{ t }}</span>
+          <span v-if="(comic.tags || []).length > 5" class="jmz-chip jmz-chip--more">+{{ (comic.tags || []).length - 5 }}</span>
+          <span v-if="!comic.tags || !comic.tags.length" class="jmz-chip jmz-chip--ghost">无标签</span>
+        </slot>
       </div>
+      <div v-if="$slots.dates" class="jmz-card-dates"><slot name="dates" /></div>
       <div class="jmz-card-foot">
         <slot name="footer">
           <span v-if="kindLabel" class="jmz-card-kind xxx-text">{{ kindLabel }}</span>
-          <span v-if="comic.total_views" class="jmz-card-pages">{{ comic.total_views }}次</span>
-          <span v-if="comic.likes" class="jmz-card-pages">{{ comic.likes }}❤</span>
+          <span v-if="comic.total_views" class="jmz-card-pages"><n-icon :component="EyeOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.total_views }}</span>
+          <span v-if="comic.likes" class="jmz-card-pages"><n-icon :component="HeartOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.likes }}</span>
           <span v-if="dateLabel" class="jmz-card-date">{{ dateLabel }}</span>
-          <span style="margin-left:auto;display:flex"><CardFavBtn :comic="comic" :favorited="!!comic.is_favorite" /></span>
+          <slot name="footer-extra" />
+          <span v-if="showStar" class="jmz-card-star" role="button" tabindex="0" @click.stop="toggleStar" @keyup.enter.stop="toggleStar"><n-icon v-if="starStore.isStarred(comic.id)" :component="Star" size="16" color="#facc15" /><n-icon v-else :component="StarOutline" size="16" /></span>
+          <span class="jmz-card-fav"><CardFavBtn :comic="comic" :favorited="favorited !== undefined ? favorited : !!comic.is_favorite" /></span>
         </slot>
       </div>
       <slot name="actions" />
@@ -57,22 +75,67 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import type { Comic } from '@/types'
 import CardDownloadBtn from './CardDownloadBtn.vue'
 import CardReadBtn from './CardReadBtn.vue'
 import CardFavBtn from './CardFavBtn.vue'
+import CardMetaBtn from './CardMetaBtn.vue'
+import CardBanBtn from './CardBanBtn.vue'
+import { EyeOutline, HeartOutline, Star, StarOutline } from '@vicons/ionicons5'
+import { useStarStore } from '@/stores/star'
+import { useBanStore } from '@/stores/ban'
 
-const props = defineProps<{
+const starStore = useStarStore()
+const banStore = useBanStore()
+const router = useRouter()
+onMounted(() => {
+  starStore.checkStars([props.comic.id])
+  banStore.checkBans([props.comic.id])
+})
+
+const props = withDefaults(defineProps<{
   comic: Comic
   toneClass?: string
   fetching?: boolean
   coverReady?: boolean
   metaOpen?: (id: number) => void
   filterByAuthor?: (name: string, ev: Event) => void
+  filterByTag?: (tag: string, ev: Event) => void
   onCoverLoad?: () => void
   onCoverErr?: (ev: Event) => void
-}>()
+  onCoverImg?: (el: HTMLImageElement | null, n: number, coverUrl?: string) => void
+  fetchRemote?: boolean
+  favorited?: boolean
+  onBanToggle?: () => void
+  imgLoading?: 'lazy' | 'eager'
+  coverPriority?: 'high' | 'low'
+  showStar?: boolean
+  showStatus?: boolean
+}>(), {
+  coverReady: false,
+  fetchRemote: true,
+  imgLoading: 'lazy',
+  coverPriority: 'low',
+  showStar: true,
+  showStatus: true,
+})
+
+async function toggleStar() {
+  await starStore.toggleStar(props.comic.id)
+}
+
+function handleTag(tag: string, ev?: Event) {
+  ev?.stopPropagation?.()
+  const t = String(tag || '').trim()
+  if (!t) return
+  if (props.filterByTag) {
+    props.filterByTag(t, ev || new Event('click'))
+    return
+  }
+  router.push({ name: 'catalog', query: { tags: t, page: '1' } })
+}
 
 function fmtDate(ts: any): string {
   if (ts == null || ts === '') return ''
@@ -288,7 +351,33 @@ const dateLabel = computed(() => {
 }
 
 .jmz-card-date {
-  margin-left: auto;
   font-variant-numeric: tabular-nums;
+  color: var(--jmz-text-3);
 }
+.jmz-card-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--jmz-text-3);
+  min-height: 2.2em;
+}
+.jmz-date b {
+  color: var(--jmz-text-2);
+  font-weight: 700;
+}
+.jmz-date--muted { color: var(--jmz-text-3); }
+.jmz-card-star {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--jmz-text-3);
+}
+.jmz-card-star:hover { background: rgba(255, 255, 255, 0.05); color: var(--jmz-text-2); }
+.jmz-card-fav { display: inline-flex; flex: none; }
 </style>

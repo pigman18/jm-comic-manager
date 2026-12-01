@@ -37,7 +37,8 @@ module.exports = function registerFavoritesRoutes(app, ctx) {
             return rewriteComicMediaUrls(o);
         });
         await ctx.resolveLocalState(list);
-        res.json({ok: true, list, total: list.length, folders});
+        const total = Number(data?.total ?? data?.total_count ?? data?.count ?? 0) || list.length;
+        res.json({ok: true, list, total, folders});
     }));
 
     app.get(`${api}/favorites/folders`, wrapHandler(async (_req, res) => {

@@ -34,6 +34,7 @@ export const useJmLiveStore = defineStore('jm-live', {
     zipByKey: {} as Record<string, any>,
     syncLocalToDb: emptySyncSlot() as SyncSlot,
     syncDbToLocal: emptySyncSlot() as SyncSlot,
+    dataVersion: 0,
   }),
   getters: {
     queueCount() {
@@ -59,5 +60,6 @@ export const useJmLiveStore = defineStore('jm-live', {
       this[key] = { busy: true, complete, total }
     },
     clearZipByKey() { this.zipByKey = {} },
+    bumpDataVersion() { this.dataVersion++ },
   },
 })

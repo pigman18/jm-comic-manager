@@ -76,20 +76,23 @@
               <span class="jmz-header-title">{{ pageTitle }}</span>
               <template v-if="!isDetail && route.name === 'catalog'">
                 <div class="jmz-header-sync-group">
-                  <n-button size="tiny" quaternary @click="syncApi('rebuild-cache')" :loading="rebuildBusy" :disabled="rebuildBusy">
+                  <n-button size="tiny" quaternary @click="syncApi('rebuild-cache')" :loading="rebuildBusy" :disabled="rebuildBusy" title="重建本地元数据缓存">
                     <template #icon><n-icon :component="RefreshOutline" /></template>
-                    <span>重建缓存</span>
+                    <span class="jmz-header-btn-label">重建缓存</span>
                   </n-button>
-                  <n-button size="tiny" quaternary @click="syncApi('local2db')" :disabled="store.syncLocalToDb.busy" :loading="store.syncLocalToDb.busy">
+                  <n-button size="tiny" quaternary @click="syncApi('local2db')" :disabled="store.syncLocalToDb.busy" :loading="store.syncLocalToDb.busy" title="扫描 dataDir/info/*.json 写入数据库，不删除本地文件">
                     <template #icon><n-icon :component="CloudUploadOutline" /></template>
-                    <span>local→库</span>
+                    <span class="jmz-header-btn-label">扫描本地入库</span>
                   </n-button>
-                  <n-button size="tiny" quaternary @click="syncApi('db2local')" :disabled="store.syncDbToLocal.busy" :loading="store.syncDbToLocal.busy">
+                  <n-button size="tiny" quaternary @click="syncApi('db2local')" :disabled="store.syncDbToLocal.busy" :loading="store.syncDbToLocal.busy" title="把数据库元数据导出为 info/*.json，不删除数据库与漫画文件">
                     <template #icon><n-icon :component="CloudDownloadOutline" /></template>
-                    <span>库→local</span>
+                    <span class="jmz-header-btn-label">导出元数据</span>
                   </n-button>
-                  <span class="jmz-header-sync-progress" v-if="store.syncLocalToDb.complete > 0 || store.syncDbToLocal.complete > 0">
-                    {{ store.syncLocalToDb.complete }}/{{ store.syncLocalToDb.total || store.syncDbToLocal.complete }}/{{ store.syncDbToLocal.total }}
+                  <span class="jmz-header-sync-progress" v-if="store.syncLocalToDb.busy || store.syncLocalToDb.complete > 0">
+                    <b>扫描入库</b> {{ store.syncLocalToDb.complete }}/{{ store.syncLocalToDb.total || '—' }}
+                  </span>
+                  <span class="jmz-header-sync-progress" v-if="store.syncDbToLocal.busy || store.syncDbToLocal.complete > 0">
+                    <b>导出元数据</b> {{ store.syncDbToLocal.complete }}/{{ store.syncDbToLocal.total || '—' }}
                   </span>
                 </div>
               </template>
@@ -98,15 +101,15 @@
               <template v-if="!isDetail">
                 <div class="jmz-header-divider" />
                 <div class="jmz-header-actions">
-                  <n-button text size="small" class="jmz-header-btn" @click="showBatchDownload = true" v-if="comicsForRoute.length > 0">
+                  <n-button text size="small" class="jmz-header-btn" @click="showBatchDownload = true" v-if="downloadableComics.length > 0" title="批量下载当前页未收录作品">
                     <template #icon><n-icon :component="DownloadOutline" /></template>
-                    <span>下载全部</span>
+                    <span class="jmz-header-btn-label">下载全部 <em class="jmz-header-count">本页 {{ downloadableComics.length }}</em></span>
                   </n-button>
                   <n-popover trigger="hover" placement="bottom" :width="180" :disabled="!harmonyEnabled">
                     <template #trigger>
-                      <n-button text size="small" class="jmz-header-btn" @click="toggleHarmony">
+                      <n-button text size="small" class="jmz-header-btn" @click="toggleHarmony" :title="harmonyEnabled ? '和谐模式已开启' : '和谐模式已关闭'">
                         <template #icon><n-icon :component="harmonyEnabled ? EyeOutline : EyeOffOutline" :color="harmonyEnabled ? '#34d399' : undefined" /></template>
-                        <span :style="harmonyEnabled ? { color: '#34d399' } : {}">和谐模式</span>
+                        <span class="jmz-header-btn-label" :style="harmonyEnabled ? { color: '#34d399' } : {}">和谐模式</span>
                       </n-button>
                     </template>
                     <div class="jmz-harmony-mode">
@@ -122,26 +125,30 @@
                       <n-slider v-model:value="harmonyThreshold" :min="1" :max="100" :step="1" @update:value="onThresholdChange" />
                     </div>
                   </n-popover>
-                  <n-button text size="small" class="jmz-header-btn" @click="doSign" :loading="signLoading">
+                  <n-button text size="small" class="jmz-header-btn" @click="doSign" :loading="signLoading" title="每日签到">
                     <template #icon><n-icon :component="CalendarOutline" /></template>
-                    <span>每日签到</span>
+                    <span class="jmz-header-btn-label">每日签到</span>
                   </n-button>
-                  <n-button text size="small" class="jmz-header-btn" @click="openTasks">
+                  <n-button text size="small" class="jmz-header-btn" @click="openTasks" title="下载任务">
                     <template #icon><n-icon :component="ListOutline" /></template>
-                    <span>下载任务</span>
+                    <span class="jmz-header-btn-label">下载任务</span>
                     <span v-if="live.queueCount > 0" class="jmz-task-badge">{{ live.queueCount }}</span>
                   </n-button>
                 </div>
               </template>
               <template v-else>
                 <div class="jmz-header-actions">
-                  <n-button text size="small" class="jmz-header-btn" @click="openTasks">
+                  <n-button text size="small" class="jmz-header-btn" @click="openTasks" title="下载任务">
                     <template #icon><n-icon :component="ListOutline" /></template>
-                    <span>下载任务</span>
+                    <span class="jmz-header-btn-label">下载任务</span>
                     <span v-if="live.queueCount > 0" class="jmz-task-badge">{{ live.queueCount }}</span>
                   </n-button>
                 </div>
               </template>
+              <n-button text size="small" class="jmz-header-btn" @click="showSettings = true" title="设置">
+                <template #icon><n-icon :component="SettingsOutline" /></template>
+                <span class="jmz-header-btn-label">设置</span>
+              </n-button>
               <span class="jmz-app-version" :title="`版本 ${appVersion}`">v{{ appVersion }}</span>
             </div>
           </header>
@@ -155,8 +162,8 @@
         </div>
         <LoginDialog v-model:show="showLoginDialog" @login-success="onLoginSuccess" />
         <TaskManagerDialog v-model:show="showTasks" @open-settings="openSettingsFromTasks" />
-        <BatchDownloadDialog v-model:show="showBatchDownload" :comics="comicsForRoute" />
-        <SettingsDialog v-model:show="showSettings" @harmony-changed="onHarmonyChanged" />
+        <BatchDownloadDialog v-model:show="showBatchDownload" :comics="downloadableComics" />
+        <SettingsDialog v-model:show="showSettings" />
       </div>
       </n-dialog-provider>
     </n-message-provider>
@@ -166,7 +173,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, provide, onMounted, onUnmounted, nextTick } from 'vue'
 import { zhCN, dateZhCN, darkTheme, createDiscreteApi } from 'naive-ui'
-import { ArrowBack, CloudUploadOutline, CloudDownloadOutline, ListOutline, DownloadOutline, CalendarOutline, EyeOffOutline, EyeOutline, RefreshOutline, FolderOutline, StarOutline, TimeOutline, HomeOutline, SearchOutline, SparklesOutline, PricetagsOutline, MegaphoneOutline, CalendarNumberOutline, ChatbubbleEllipsesOutline } from '@vicons/ionicons5'
+import { ArrowBack, CloudUploadOutline, CloudDownloadOutline, ListOutline, DownloadOutline, CalendarOutline, EyeOffOutline, EyeOutline, RefreshOutline, FolderOutline, StarOutline, TimeOutline, HomeOutline, SearchOutline, SparklesOutline, PricetagsOutline, MegaphoneOutline, CalendarNumberOutline, ChatbubbleEllipsesOutline, SettingsOutline } from '@vicons/ionicons5'
 import { useRoute, useRouter } from 'vue-router'
 import { useJmLiveStore } from '@/stores/jmLive'
 import { useJmTasksStore } from '@/stores/jmTasks'
@@ -226,6 +233,7 @@ function openSettingsFromTasks() {
 provide('sendWs', (msg: string) => { try { ws?.send(msg) } catch {} })
 
 const comicsForRoute = computed(() => comicsOfRoute(route.name))
+const downloadableComics = computed(() => comicsForRoute.value.filter(c => !c.canRead))
 const showBatchDownload = ref(false)
 
 const harmonyEnabled = ref(localStorage.getItem('harmonyEnabled') === 'true')
@@ -410,9 +418,38 @@ function backToCatalog() {
   }
 }
 async function syncApi(dir: 'local2db' | 'db2local' | 'rebuild-cache') {
-  if (dir === 'rebuild-cache') rebuildBusy.value = true
-  try { await postJson(`/sync/${dir}`) } catch { /* ignore */ }
-  if (dir === 'rebuild-cache') rebuildBusy.value = false
+  if (dir === 'rebuild-cache') {
+    rebuildBusy.value = true
+  } else {
+    const isL2d = dir === 'local2db'
+    const action = await dialog.warning({
+      title: isL2d ? '扫描本地入库？' : '导出元数据到本地？',
+      content: isL2d
+        ? '将扫描 dataDir/info/*.json，把本地元数据写入数据库；不会删除任何本地文件。数据量大时可能需要一段时间。'
+        : '将把数据库中的元数据导出为 dataDir/info/*.json；不会删除数据库或漫画文件。',
+      positiveText: isL2d ? '开始扫描' : '开始导出',
+      negativeText: '取消',
+    })
+    if (action !== 'positive') return
+  }
+  try {
+    const j = await postJson(`/sync/${dir}`)
+    if (!j?.ok) throw new Error(j?.message || j?.msg || '操作失败')
+    const count = Number(j.count) || 0
+    if (dir === 'rebuild-cache') {
+      message.success('缓存重建完成')
+    } else if (dir === 'local2db') {
+      message.success(`扫描完成，已导入 ${count} 个本地记录`)
+      live.bumpDataVersion()
+    } else {
+      message.success(`导出完成，共 ${count} 条元数据`)
+      live.bumpDataVersion()
+    }
+  } catch (e: any) {
+    message.error(e?.message || String(e) || '同步失败')
+  } finally {
+    if (dir === 'rebuild-cache') rebuildBusy.value = false
+  }
 }
 
 const themeOverrides = {
@@ -527,7 +564,7 @@ const themeOverrides = {
   },
 }
 
-const { message } = createDiscreteApi(['message'], {
+const { message, dialog } = createDiscreteApi(['message', 'dialog'], {
   configProviderProps: { theme: darkTheme, themeOverrides },
 })
 
@@ -585,10 +622,6 @@ function onThresholdChange(val: number) {
   putJson('/settings', { bundleConfig: { harmonyThreshold: val } }).catch(() => {})
   reProcessHarmony()
   nextTick(applyHarmony)
-}
-
-function onHarmonyChanged(v: boolean) {
-  harmonyEnabled.value = v
 }
 
 function onUserLogout() {
@@ -872,6 +905,13 @@ onUnmounted(() => {
   color: var(--jmz-text) !important;
 }
 
+.jmz-header-count {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--jmz-text-3);
+  font-weight: 500;
+}
 .jmz-task-badge {
   display: inline-flex;
   align-items: center;
@@ -956,8 +996,8 @@ onUnmounted(() => {
 }
 .jmz-card-grid {
   display: grid;
-  /* 全局固定每行 5 个卡片，不随窗口宽度降列 */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* 自适应列宽，保证 800 宽窗口下卡片不被压扁 */
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: 14px;
 }
 .jmz-skel-grid {
@@ -987,7 +1027,7 @@ onUnmounted(() => {
   100% { background-position: -100% 0; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .jmz-sidebar {
     width: 52px;
   }
@@ -1007,6 +1047,24 @@ onUnmounted(() => {
   }
   .jmz-nav-icon {
     width: 16px;
+  }
+  .jmz-header-btn-label,
+  .jmz-header-sync-progress,
+  .jmz-app-version {
+    display: none;
+  }
+  .jmz-app-header {
+    gap: 6px;
+  }
+  .jmz-sidebar-foot {
+    padding: 10px 8px;
+  }
+  .jmz-sbar-info,
+  .jmz-sidebar .jmz-sbar-exp-labels {
+    display: none;
+  }
+  .jmz-sbar-top {
+    justify-content: center;
   }
 }
 </style>

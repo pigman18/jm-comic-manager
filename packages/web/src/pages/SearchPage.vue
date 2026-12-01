@@ -1,31 +1,32 @@
 ﻿<script setup lang="ts">
-import { ref, shallowRef, reactive, nextTick, onActivated, watch, inject, type Ref } from 'vue'
+import { ref, shallowRef, reactive, nextTick, onActivated, watch, computed } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { useMessage } from 'naive-ui'
 import { SearchOutline } from '@vicons/ionicons5'
 import { buildQuery, getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
-import CardDownloadBtn from '@/components/CardDownloadBtn.vue'
-import CardReadBtn from '@/components/CardReadBtn.vue'
-import CardFavBtn from '@/components/CardFavBtn.vue'
+import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
-import { RefreshOutline } from '@vicons/ionicons5'
+import RegionError from '@/components/RegionError.vue'
 
 const router = useRouter()
 const route = useRoute()
-const message = useMessage()
 
 const keyword = ref('')
 const sort = ref('mr')
 const loading = ref(false)
+const searchError = ref('')
 const fetching = ref<Record<number, boolean>>({})
 const list = shallowRef<Comic[]>([])
 const total = ref(0)
 
 const currentPageComics = pageComicsRef('search')
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
-onActivated(() => { currentPageComics.value = list.value })
+onActivated(() => {
+  currentPageComics.value = list.value
+  if (!hotTags.value.length && !loadingHotTags.value) loadHotTags()
+  if (!randomRecs.value.length && !loadingRecs.value && !keyword.value.trim()) loadRandomRecs()
+})
 const pages = ref(0)
 const currentPage = ref(1)
 
@@ -92,6 +93,23 @@ const sortOptions = [
   { label: '最多图片', value: 'mp' },
   { label: '最多爱心', value: 'tf' },
 ]
+const sortLabel = computed(() => sortOptions.find((x) => x.value === sort.value)?.label || '最新')
+const resultTotal = computed(() => total.value || list.value.length)
+
+function clearSearch() {
+  keyword.value = ''
+  list.value = []
+  total.value = 0
+  pages.value = 0
+  currentPage.value = 1
+  cachedList.value = []
+  cachedTotal.value = 0
+  cachedPages.value = 0
+  _syncingUrl = true
+  router.replace({ name: 'search' }).catch(() => {}).finally(() => { _syncingUrl = false })
+  if (!hotTags.value.length && !loadingHotTags.value) loadHotTags()
+  if (!randomRecs.value.length && !loadingRecs.value) loadRandomRecs()
+}
 
 async function doSearch(page?: number) {
   const kw = keyword.value.trim()
@@ -106,6 +124,7 @@ async function doSearch(page?: number) {
   // 新搜索时清缓存
   cachedList.value = []
   loading.value = true
+  searchError.value = ''
   try {
     const j = await getJson(`/search/comics${buildQuery({ keyword: kw, sort: sort.value, page: p })}`)
     if (!j.ok) throw new Error(j.msg || j.message || '搜索失败')
@@ -113,19 +132,35 @@ async function doSearch(page?: number) {
     total.value = j.total || 0
     pages.value = j.pages || 1
   } catch (e: any) {
-    message.error(e.message || '搜索失败')
+    searchError.value = e.message || '搜索失败'
   } finally {
     loading.value = false
   }
 }
 
-const hotTags = ref<string[]>([])
+function readSearchCache<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length ? parsed : fallback
+  } catch { return fallback }
+}
+function writeSearchCache(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)) } catch {}
+}
+
+const hotTags = ref<string[]>(readSearchCache('jmz-search-hot-tags', []))
 const loadingHotTags = ref(false)
-async function loadHotTags() {
+async function loadHotTags(fresh = false) {
+  if (loadingHotTags.value) return
   loadingHotTags.value = true
   try {
-    const j = await getJson(`/search/hot-tags`)
-    if (j.ok) hotTags.value = j.list || []
+    const j = await getJson(`/search/hot-tags${fresh ? '?fresh=1' : ''}`)
+    if (j.ok) {
+      hotTags.value = j.list || []
+      writeSearchCache('jmz-search-hot-tags', hotTags.value)
+    }
   } catch {} finally { loadingHotTags.value = false }
 }
 loadHotTags()
@@ -135,13 +170,17 @@ function onHotTagClick(tag: string) {
   doSearch(1)
 }
 
-const randomRecs = ref<any[]>([])
+const randomRecs = ref<any[]>(readSearchCache('jmz-search-recs', []))
 const loadingRecs = ref(false)
-async function loadRandomRecs() {
+async function loadRandomRecs(fresh = false) {
+  if (loadingRecs.value) return
   loadingRecs.value = true
   try {
-    const j = await getJson(`/search/random-recommend`)
-    if (j.ok) randomRecs.value = j.list || []
+    const j = await getJson(`/search/random-recommend${fresh ? '?fresh=1' : ''}`)
+    if (j.ok) {
+      randomRecs.value = j.list || []
+      writeSearchCache('jmz-search-recs', randomRecs.value.map((r: any) => ({ id: r.id, name: r.name, cover: r.cover, author: r.author })))
+    }
   } catch {} finally { loadingRecs.value = false }
 }
 loadRandomRecs()
@@ -186,7 +225,7 @@ function onCoverErr(e: Event, id: number) {
         <n-input
           v-model:value="keyword"
           clearable
-          placeholder="输入关键词搜索"
+          placeholder="输入标题、作者或标签"
           :disabled="loading"
           @keyup.enter="doSearch(1)"
         >
@@ -197,24 +236,32 @@ function onCoverErr(e: Event, id: number) {
           :options="sortOptions"
           class="jmz-search-sort"
           :disabled="loading"
+          @update:value="keyword.trim() && doSearch(1)"
         />
         <n-button type="primary" :loading="loading" :disabled="loading" @click="doSearch(1)">搜索</n-button>
       </div>
-      <div v-if="hotTags.length && !keyword.trim()" class="jmz-hot-tags">
-        <span class="jmz-hot-tags-label">热门搜索：</span>
-        <span v-for="t in hotTags" :key="t" class="jmz-chip jmz-chip--click xxx-text" :title="t" @click="onHotTagClick(t)">{{ t }}</span>
-        <n-button quaternary size="tiny" class="jmz-hot-tags-refresh" :loading="loadingHotTags" @click="loadHotTags">
-          <template #icon><n-icon :component="RefreshOutline" /></template>
-        </n-button>
+      <div v-if="hotTags.length || loadingHotTags" class="jmz-hot-tags">
+        <span class="jmz-hot-tags-label">热门</span>
+        <span v-if="!hotTags.length && loadingHotTags" class="jmz-search-inline-loading"><n-spin size="small" /></span>
+        <template v-else>
+          <span
+            v-for="t in hotTags"
+            :key="t"
+            class="jmz-chip jmz-chip--click xxx-text"
+            :class="{ 'is-active': keyword.trim() === t }"
+            :title="t"
+            @click="onHotTagClick(t)"
+          >{{ t }}</span>
+          <button type="button" class="jmz-inline-action" :disabled="loadingHotTags" @click="loadHotTags(true)">换一批</button>
+        </template>
       </div>
-      <div v-if="randomRecs.length && !keyword.trim()" class="jmz-search-suggest">
+      <div v-if="(randomRecs.length || loadingRecs) && !keyword.trim()" class="jmz-search-suggest">
         <div class="jmz-search-suggest-head">
           <span class="jmz-hot-tags-label">随机推荐</span>
-          <n-button quaternary size="tiny" :loading="loadingRecs" @click="loadRandomRecs">
-            <template #icon><n-icon :component="RefreshOutline" /></template>
-          </n-button>
+          <button v-if="randomRecs.length" type="button" class="jmz-inline-action" :disabled="loadingRecs" @click="loadRandomRecs(true)">换一批</button>
         </div>
-        <div class="jmz-search-suggest-scroll">
+        <div v-if="!randomRecs.length && loadingRecs" class="jmz-search-suggest-loading"><n-spin size="small" /></div>
+        <div v-else class="jmz-search-suggest-scroll">
           <div v-for="r in randomRecs" :key="r.id" class="jmz-search-suggest-card" role="button" tabindex="0" @click="onRecClick(r.id)" @keyup.enter="onRecClick(r.id)">
             <div class="jmz-search-suggest-cover-wrap">
               <div v-if="!recCoverReady(r.id)" class="jmz-cover-spinner"><n-spin size="small" /></div>
@@ -224,12 +271,24 @@ function onCoverErr(e: Event, id: number) {
           </div>
         </div>
       </div>
-      <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
-      <div v-if="loading" class="jmz-cat-bar-indicator">加载中...</div>
     </section>
 
+    <div v-if="!searchError && list.length" class="jmz-result-bar">
+      <div class="jmz-result-sum">
+        <b>共 {{ resultTotal }} 条</b>
+      </div>
+    </div>
+
     <div class="jmz-search-main" ref="mainScrollRef">
-      <n-empty v-if="!loading && !list.length && keyword.trim()" description="未找到相关漫画" />
+      <RegionError v-if="searchError" :message="searchError" :loading="loading" @retry="doSearch(currentPage)" />
+      <n-empty v-else-if="!loading && !list.length && keyword.trim()" description="没有找到相关漫画">
+        <template #extra>
+          <div class="jmz-search-empty-tip">
+            <p>试试减少限定词、换个关键词，或切换排序。</p>
+            <n-button size="small" secondary @click="clearSearch">清空条件</n-button>
+          </div>
+        </template>
+      </n-empty>
       <n-empty v-else-if="!loading && !list.length" description="输入关键词开始搜索" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
@@ -239,67 +298,24 @@ function onCoverErr(e: Event, id: number) {
           </div>
         </div>
         <div v-else class="jmz-card-grid">
-        <article
-          v-for="(c, i) in list"
-          :key="c.id"
-          :class="['jmz-card', cardToneClass(i), fetching[c.id] ? 'jmz-card--fetching' : '']"
-          role="button"
-          tabindex="0"
-          @click="metaOpen(c.id)"
-          @keyup.enter="metaOpen(c.id)"
-        >
-          <div class="jmz-card-cover-wrap">
-            <div v-show="!coverReady(c.id, c.cover) && !fetching[c.id]" class="jmz-cover-spinner" aria-hidden="true">
-              <n-spin size="small" />
-            </div>
-            <div v-if="fetching[c.id]" class="jmz-card-fetching-mask">
-              <n-spin size="small" />
-            </div>
-            <div v-if="c.inStore" class="jmz-card-ribbon">已收录</div>
-            <div v-else class="jmz-card-ribbon jmz-card-ribbon--new">未收录</div>
-            <span v-if="c.canRead" class="jmz-card-ribbon jmz-card-ribbon--read">可读</span>
-            <img
-              class="jmz-card-cover xxx-img"
-              :class="{ 'jmz-card-cover--show': coverReady(c.id, c.cover) }"
-              :src="c.cover || ''"
-              :alt="c.name"
-              loading="lazy"
-              width="240"
-              height="320"
-              @load="onCoverLoad(c.id)"
-              @error="onCoverErr($event, c.id)"
-            />
-            <CardDownloadBtn :comic="c" />
-            <CardReadBtn :comic="c" />
-          </div>
-          <div class="jmz-card-body">
-            <div class="jmz-card-num">JM{{ c.id }}</div>
-                <h2 class="jmz-card-title xxx-text" role="link" tabindex="0" @click.stop="metaOpen(c.id)" @keyup.enter.stop="metaOpen(c.id)">{{ c.name }}</h2>
-            <div v-if="c.author?.length" class="jmz-card-author"><template v-for="(a, ai) in c.author" :key="a"><span class="jmz-author-link xxx-text" role="link" tabindex="0" @click.stop="filterByAuthor(a, $event)" @keyup.enter.stop="filterByAuthor(a, $event)">{{ a }}</span><span v-if="ai < c.author.length - 1" class="jmz-author-sep"> / </span></template></div>
-            <div v-else class="jmz-card-author jmz-card-author--muted">作者未知</div>
-            <div class="jmz-card-tags" aria-label="标签">
-              <span
-                v-for="t in (c.tags || []).slice(0, 5)"
-                :key="t"
-                class="jmz-chip xxx-text"
-              >{{ t }}</span>
-              <span v-if="(c.tags || []).length > 5" class="jmz-chip jmz-chip--more">+{{ (c.tags || []).length - 5 }}</span>
-              <span v-if="!c.tags || !c.tags.length" class="jmz-chip jmz-chip--ghost">无标签</span>
-            </div>
-            <div class="jmz-card-foot">
-              <span v-if="c.displayKindLabel" class="jmz-card-kind xxx-text">{{ c.displayKindLabel }}</span>
-              <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-              <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-              <span v-if="c.updateDate" class="jmz-card-date">{{ c.updateDate }}</span>
-              <span style="margin-left:auto;display:flex"><CardFavBtn :comic="c" :favorited="!!c.is_favorite" /></span>
-            </div>
-          </div>
-        </article>
-      </div>
+          <ComicCard
+            v-for="(c, i) in list"
+            :key="c.id"
+            :comic="c"
+            :tone-class="cardToneClass(i)"
+            :fetching="!!fetching[c.id]"
+            :cover-ready="!!coverReady(c.id, c.cover)"
+            :meta-open="metaOpen"
+            :filter-by-author="filterByAuthor"
+            :on-cover-load="() => onCoverLoad(c.id)"
+            :on-cover-err="(ev: Event) => onCoverErr(ev, c.id)"
+          >
+          </ComicCard>
+        </div>
       </div>
     </div>
 
-    <div v-if="(pages > 1 || total > 0) && list.length > 0" class="jmz-pager-footer">
+    <div v-if="!searchError && (pages > 1 || total > 0) && list.length > 0" class="jmz-pager-footer">
       <div class="jmz-pager-pagination">
         <n-pagination
           v-model:page="currentPage"
@@ -309,7 +325,6 @@ function onCoverErr(e: Event, id: number) {
           @update:page="doSearch"
         />
       </div>
-      <div v-if="total > 0" class="jmz-pager-info">共 {{ total }} 条</div>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -386,6 +401,102 @@ function onCoverErr(e: Event, id: number) {
   color: #7d9bff;
   font-weight: 600;
 }
+.jmz-search-headline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px 10px;
+}
+.jmz-search-headline > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.jmz-search-headline h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-search-headline span {
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-hot-tags .jmz-chip.is-active {
+  border-color: rgba(79, 124, 255, 0.7);
+  background: rgba(79, 124, 255, 0.16);
+  color: #aebfff;
+}
+.jmz-clear-cond {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--jmz-text-3);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.jmz-clear-cond:hover { color: #9fb4ff; }
+.jmz-inline-action {
+  border: 0;
+  background: transparent;
+  color: #8fa7ff;
+  font-family: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.jmz-inline-action:hover:not(:disabled) { color: #b9c7ff; }
+.jmz-inline-action:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.jmz-result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 36px;
+  margin: 0 0 10px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--jmz-border);
+}
+.jmz-result-sum {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-result-sum b {
+  font-size: 13px;
+  color: var(--jmz-text);
+}
+.jmz-result-cond {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-result-cond span {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jmz-result-cond button {
+  border: 0;
+  background: transparent;
+  color: #8fa7ff;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.jmz-search-empty-tip { text-align: center; }
+.jmz-search-empty-tip p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--jmz-text-3);
+}
 
 .jmz-search-row {
   display: flex;
@@ -410,7 +521,7 @@ function onCoverErr(e: Event, id: number) {
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 
@@ -575,12 +686,23 @@ function onCoverErr(e: Event, id: number) {
 .jmz-hot-tags .jmz-chip {
   font-size: 12px;
 }
-.jmz-hot-tags-refresh {
-  flex-shrink: 0;
+.jmz-search-inline-loading {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 4px;
 }
 
 .jmz-search-suggest {
   margin-top: 10px;
+}
+.jmz-search-suggest-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 74px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
 }
 .jmz-search-suggest-head {
   display: flex;

@@ -9,7 +9,7 @@
             <n-input v-model:value="commentText" type="textarea"
               placeholder="发表闲聊评论"
               :disabled="postingComment"
-              :autosize="{ minRows: 2, maxRows: 4 }" />
+              :autosize="{ minRows: 3, maxRows: 5 }" />
             <n-popover trigger="click" placement="bottom-end">
               <template #trigger>
                 <n-button quaternary size="tiny" class="jmt-cmt-emoji-btn">
@@ -41,7 +41,13 @@
             @click="onModeClick(m.value)"
           >{{ m.label }}</button>
         </div>
-        <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
+        <div class="jmz-forum-filter-chips jmz-quick-filters">
+          <span class="jmz-quick-filter-label">本页快速筛选</span>
+          <button type="button" class="jmz-quick-filter" :class="{ 'is-active': !onlySpoiler && !onlyLinked }" @click="clearFilters">全部 <b>{{ list.length }}</b></button>
+          <button type="button" class="jmz-quick-filter" :class="{ 'is-active': onlySpoiler }" @click="onlySpoiler = !onlySpoiler">只看含剧透 <b>{{ spoilerCount }}</b></button>
+          <button type="button" class="jmz-quick-filter" :class="{ 'is-active': onlyLinked }" @click="onlyLinked = !onlyLinked">只看带编码 <b>{{ linkedCount }}</b></button>
+          <button v-if="hasFilter" type="button" class="jmz-forum-filter-clear" @click="clearFilters">清除筛选</button>
+        </div>
       </section>
     </div>
 
@@ -49,7 +55,7 @@
       <div v-if="loading" class="jmz-forum-spin">
         <n-spin size="large" />
       </div>
-      <template v-else-if="visibleList.length">
+      <template v-else-if="visibleList.length && !loadError">
         <div v-for="c in visibleList" :key="c.CID" class="jmz-forum-card">
           <img :src="avatarUrl(c.photo)" alt="" class="jmz-forum-avatar" />
           <div class="jmz-forum-body">
@@ -97,34 +103,18 @@
           </div>
         </div>
       </template>
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="loadData" />
       <n-empty v-else :description="hasFilter ? '没有符合筛选的评论' : '暂无内容'" />
     </div>
-
-        <div v-if="pages > 0 && list.length > 0" class="jmz-forum-pager">
-          <n-pagination
-            v-model:page="currentPage"
-            :page-count="pages"
-            :show-size-picker="false"
-            :disabled="loading"
-            @update:page="doPage"
-            size="small"
-          />
-        </div>
       </div>
 
       <aside class="jmz-forum-rail">
         <section class="jmz-panel jmz-forum-rail-panel">
-          <div class="jmz-rail-title">快捷筛选 <span v-if="hasFilter">已启用</span></div>
-          <div class="jmz-rail-check">
-            <n-checkbox v-model:checked="onlySpoiler" size="small">只看含剧透</n-checkbox>
-            <span class="jmz-rail-count">{{ spoilerCount }}</span>
-          </div>
-          <div class="jmz-rail-check">
-            <n-checkbox v-model:checked="onlyLinked" size="small">只看带漫画编码</n-checkbox>
-            <span class="jmz-rail-count">{{ linkedCount }}</span>
-          </div>
-          <div class="jmz-rail-tip">只对当前页 {{ list.length }} 条生效</div>
-          <n-button size="tiny" quaternary :disabled="!hasFilter" @click="clearFilters">清除筛选</n-button>
+          <div class="jmz-rail-title">本页概览</div>
+          <div class="jmz-rail-stat"><span>全站评论</span><b>{{ total.toLocaleString('zh-CN') }}</b></div>
+          <div class="jmz-rail-stat"><span>本页显示</span><b>{{ visibleList.length }} / {{ list.length }}</b></div>
+          <div class="jmz-rail-stat"><span>含剧透</span><b>{{ spoilerCount }}</b></div>
+          <div class="jmz-rail-stat"><span>带 JM 编码</span><b>{{ linkedCount }}</b></div>
         </section>
 
         <section class="jmz-panel jmz-forum-rail-panel">
@@ -138,15 +128,17 @@
           </div>
           <div v-else class="jmz-rail-empty">本页暂无发言</div>
         </section>
-
-        <section class="jmz-panel jmz-forum-rail-panel">
-          <div class="jmz-rail-title">本页概览</div>
-          <div class="jmz-rail-stat"><span>全站评论</span><b>{{ total.toLocaleString('zh-CN') }}</b></div>
-          <div class="jmz-rail-stat"><span>本页显示</span><b>{{ visibleList.length }} / {{ list.length }}</b></div>
-          <div class="jmz-rail-stat"><span>含剧透</span><b>{{ spoilerCount }}</b></div>
-          <div class="jmz-rail-stat"><span>带 JM 编码</span><b>{{ linkedCount }}</b></div>
-        </section>
       </aside>
+    </div>
+    <div v-if="pages > 0 && list.length > 0" class="jmz-forum-pager">
+      <n-pagination
+        v-model:page="currentPage"
+        :page-count="pages"
+        :show-size-picker="false"
+        :disabled="loading"
+        @update:page="doPage"
+        size="small"
+      />
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
@@ -160,6 +152,7 @@ import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
+import RegionError from '@/components/RegionError.vue'
 import { HappyOutline } from '@vicons/ionicons5'
 
 interface ModeOption { label: string; value: string }
@@ -177,6 +170,7 @@ const modeOptions: ModeOption[] = [
 ]
 
 const loading = ref(false)
+const loadError = ref('')
 const list = ref<any[]>([])
 const activeMode = ref('all')
 const currentPage = ref(1)
@@ -334,6 +328,7 @@ function syncUrl() {
 
 async function loadData() {
   loading.value = true
+  loadError.value = ''
   list.value = []
   try {
     const url = activeMode.value === 'mine'
@@ -343,9 +338,11 @@ async function loadData() {
     if (j.ok) {
       list.value = j.list || []
       total.value = j.total || 0
+    } else {
+      loadError.value = j.msg || j.message || '获取评论失败'
     }
-  } catch {
-    // ignore
+  } catch (e: any) {
+    loadError.value = String(e?.message || e)
   } finally {
     loading.value = false
   }
@@ -544,6 +541,24 @@ function avatarUrl(photo: string) {
   flex-shrink: 0;
   margin: 12px;
 }
+.jmz-forum-pagehead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 10px;
+}
+.jmz-forum-pagehead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-forum-pagehead p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
+}
 
 .jmz-serial-main {
   flex: 1;
@@ -554,12 +569,40 @@ function avatarUrl(photo: string) {
 
 .jmz-forum-bar {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.jmz-forum-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--jmz-border);
+}
+.jmz-forum-filter-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--jmz-text-3);
+}
+.jmz-forum-filter-clear {
+  border: 0;
+  background: transparent;
+  color: #8fa7ff;
+  font-size: 10.5px;
+  cursor: pointer;
 }
 
 .jmz-forum-pager {
   display: flex;
   justify-content: center;
-  margin-top: 8px;
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding: 8px 0 10px;
+  margin-right: 0;
 }
 
 .jmz-forum-modes {
@@ -688,12 +731,17 @@ function avatarUrl(photo: string) {
 }
 
 .jmt-cmt-form {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   flex-shrink: 0;
 }
 .jmt-cmt-form-actions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   gap: 6px;
@@ -724,6 +772,10 @@ function avatarUrl(photo: string) {
 }
 .jmt-cmt-input-wrap {
   position: relative;
+}
+.jmt-cmt-input-wrap :deep(.n-input__textarea-el) {
+  padding-right: 86px;
+  padding-bottom: 24px;
 }
 .jmt-cmt-emoji-btn {
   position: absolute;

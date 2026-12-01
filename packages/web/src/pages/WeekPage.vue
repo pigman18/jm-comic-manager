@@ -1,17 +1,18 @@
 ﻿<script setup lang="ts">
-import { ref, shallowRef, reactive, nextTick, watch, onActivated, inject, type Ref } from 'vue'
+import { ref, shallowRef, reactive, computed, nextTick, watch, onActivated } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
-import { useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import type { Comic } from '@/types'
 import { pageComicsRef } from '@/utils/pageComics'
 import ComicCard from '@/components/ComicCard.vue'
 import MetaPageDialog from '@/components/MetaPageDialog.vue'
+import RegionError from '@/components/RegionError.vue'
 
 interface WeekCategory {
   id: string
   title: string
   time: string
+  issue?: number
 }
 interface WeekType {
   id: string
@@ -20,9 +21,9 @@ interface WeekType {
 
 const router = useRouter()
 const route = useRoute()
-const message = useMessage()
 
 const loading = ref(false)
+const loadError = ref('')
 const fetching = ref<Record<number, boolean>>({})
 const categories = shallowRef<WeekCategory[]>([])
 const types = shallowRef<WeekType[]>([])
@@ -30,6 +31,16 @@ const activeCategory = ref('')
 const activeType = ref('')
 const list = shallowRef<Comic[]>([])
 const total = ref(0)
+const categoryLabel = computed(() => {
+  const c = categories.value.find((x) => x.id === activeCategory.value)
+  if (!c) return '当前期'
+  return c.title || (c.issue ? `第 ${c.issue} 期` : '当前期')
+})
+const typeLabel = computed(() => types.value.find((x) => x.id === activeType.value)?.title || '全部类型')
+const categoryOptions = computed(() => categories.value.map((c) => ({
+  label: `${c.title || (c.issue ? `第 ${c.issue} 期` : '')} ${c.time || ''}`.trim(),
+  value: c.id,
+})))
 
 const currentPageComics = pageComicsRef('week')
 watch(list, (v) => { currentPageComics.value = v }, { immediate: true })
@@ -103,6 +114,7 @@ onActivated(() => {
 
 async function loadWeekInfo() {
   loading.value = true
+  loadError.value = ''
   try {
     const j = await getJson('/week/info')
     if (!j.ok) throw new Error(j.msg || j.message || '获取周信息失败')
@@ -118,7 +130,7 @@ async function loadWeekInfo() {
       await loadComics()
     }
   } catch (e: any) {
-    message.error(e.message || '获取周信息失败')
+    loadError.value = e.message || '获取周信息失败'
   } finally {
     loading.value = false
   }
@@ -127,6 +139,7 @@ async function loadWeekInfo() {
 async function loadComics() {
   if (!activeCategory.value) return
   loading.value = true
+  loadError.value = ''
   list.value = []
   coverLoaded.value = {}
   try {
@@ -137,10 +150,15 @@ async function loadComics() {
     list.value = j.list || []
     total.value = j.total || 0
   } catch (e: any) {
-    message.error(e.message || '获取每周必看失败')
+    loadError.value = e.message || '获取每周必看失败'
   } finally {
     loading.value = false
   }
+}
+
+function retryLoad() {
+  if (!categories.value.length) loadWeekInfo()
+  else loadComics()
 }
 
 function syncUrl() {
@@ -176,7 +194,7 @@ function onTypeClick(id: string) {
       <div class="jmz-week-categories">
         <n-select
           v-model:value="activeCategory"
-          :options="categories.map(c => ({ label: c.time, value: c.id }))"
+          :options="categoryOptions"
           :disabled="loading"
           :loading="loading"
           @update:value="onCategoryChange"
@@ -189,19 +207,20 @@ function onTypeClick(id: string) {
           class="jmz-week-type-btn xxx-text"
           :class="{ 'jmz-week-type-btn--active': t.id === activeType }"
           :disabled="loading"
+          :title="t.title || '其他'"
           @click="onTypeClick(t.id)"
         >
-          {{ t.title }}
+          {{ t.title || '其他' }}
         </button>
       </div>
       <div v-if="loading" class="jmz-week-bar-track"><div class="jmz-week-bar-fill" /></div>
       </div>
-      <div v-if="loading" class="jmz-week-bar-indicator">加载中...</div>
     </section>
     </div>
 
     <div class="jmz-week-main" ref="mainScrollRef">
-      <n-empty v-if="!loading && !list.length" description="该期暂无内容" />
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="retryLoad" />
+      <n-empty v-else-if="!loading && !list.length" :description="`${categoryLabel}${activeType ? ' · ' + typeLabel : ''}暂无内容`" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
           <div v-for="i in 10" :key="'sk' + i" :class="['jmz-card', 'jmz-skel-card', cardToneClass(i - 1)]">
@@ -222,18 +241,11 @@ function onTypeClick(id: string) {
           :on-cover-load="() => onCoverLoad(c.id)"
           :on-cover-err="(ev) => onCoverErr(ev, c.id)"
         >
-          <template #footer>
-            <span v-if="c.total_views" class="jmz-card-pages">{{ c.total_views }}次</span>
-            <span v-if="c.likes" class="jmz-card-pages">{{ c.likes }}❤</span>
-          </template>
         </ComicCard>
       </div>
       </div>
     </div>
 
-    <div v-if="total > 0" class="jmz-week-footer">
-      <div class="jmz-week-info">共 {{ total }} 条</div>
-    </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" />
 </template>
@@ -250,6 +262,24 @@ function onTypeClick(id: string) {
   flex-shrink: 0;
   margin: 12px;
   position: relative;
+}
+.jmz-week-pagehead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 10px;
+}
+.jmz-week-pagehead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--jmz-text);
+}
+.jmz-week-pagehead p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--jmz-text-3);
 }
 .jmz-week-bar-track-wrap {
   position: relative;
@@ -366,7 +396,7 @@ function onTypeClick(id: string) {
 
 .jmz-card-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 14px;
 }
 

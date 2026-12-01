@@ -6,11 +6,7 @@
   >
     <div class="jmz-dialog tm-shell" :style="cssVars">
       <header class="jmz-dialog__head">
-        <button type="button" class="tm-ib tm-ib--gear" title="打开设置" @click="emit('open-settings')">
-          <n-icon :component="SettingsOutline" size="17" />
-        </button>
         <span class="jmz-dialog__title">下载任务</span>
-        <span class="jmz-dialog__count">{{ tasksStore.tasks.length }} 个任务</span>
         <span class="jmz-dialog__spacer" />
         <div class="tm-group">
           <button type="button" class="tm-ib tm-ib--add" title="添加下载" @click="openAdd">
@@ -71,7 +67,6 @@
             <template #prefix><n-icon :component="SearchOutline" /></template>
           </n-input>
           <span class="jmz-dialog__spacer" />
-          <span class="tm-hint">共 {{ tasksStore.tasks.length }} 个任务</span>
         </div>
 
         <div class="tm-tablewrap">
@@ -121,7 +116,7 @@ import {
   useThemeVars,
 } from 'naive-ui'
 import {
-  AddCircle, CaretForwardCircle, CloseOutline, PauseCircle, SearchOutline, SettingsOutline, TrashBin,
+  AddCircle, CaretForwardCircle, CloseOutline, PauseCircle, SearchOutline, TrashBin,
 } from '@vicons/ionicons5'
 import type { StatusDef, TaskItem } from '@/types'
 import { postJson } from '@/api'
@@ -333,8 +328,6 @@ watch(model, (show) => {
 .tm-ib--start { color: var(--jmz-ok); }
 .tm-ib--pause { color: var(--jmz-warn); }
 .tm-ib--del { color: var(--jmz-err); }
-.tm-ib--gear { color: var(--jmz-text-3); margin-right: 2px; }
-.tm-ib--gear:hover:not(:disabled) { color: var(--jmz-text); }
 
 /* 表头上方的搜索行（外壳统一后，搜索从标题栏移到内容区） */
 .tm-toolbar {

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { useJmLiveStore } from './jmLive'
+import { pageComicsBuckets } from '@/utils/pageComics'
 import type { TaskItem } from '@/types'
 
 export const useJmTasksStore = defineStore('jm-tasks', {
@@ -79,6 +80,7 @@ export const useJmTasksStore = defineStore('jm-tasks', {
               this.syncZipByKey(this.tasks[idx], live)
             }
           }
+          if (msg.number != null) this.markComicDownloaded(Number(msg.number))
           break
         }
         case 'error': {
@@ -147,6 +149,40 @@ export const useJmTasksStore = defineStore('jm-tasks', {
       if (download) {
         entry.download = download
         live.zipByKey = { ...live.zipByKey, [sk]: entry }
+      }
+    },
+    /** 下载完成：更新所有页面桶里对应卡片，以及详情页 zip 状态 */
+    markComicDownloaded(number: number) {
+      const n = Number(number)
+      if (!Number.isFinite(n)) return
+      const live = useJmLiveStore()
+      for (const key of Object.keys(pageComicsBuckets)) {
+        const list = pageComicsBuckets[key]
+        if (!Array.isArray(list)) continue
+        for (const comic of list) {
+          if (!comic) continue
+          if (Number(comic.id) === n) {
+            comic.inStore = true
+            comic.canRead = true
+            continue
+          }
+          if (Array.isArray(comic.series) && comic.series.some((ep: any) => Number(ep.id) === n)) {
+            comic.inStore = true
+            for (const ep of comic.series) {
+              if (Number(ep?.id) === n) ep.done = true
+            }
+          }
+        }
+      }
+      const sk = String(n)
+      const prev = live.zipByKey[sk] || {}
+      live.zipByKey = {
+        ...live.zipByKey,
+        [sk]: {
+          ...prev,
+          exists: true,
+          download: { ...(prev.download || {}), status: 'done', complete: prev.download?.total || 0, total: prev.download?.total || 0 },
+        },
       }
     },
   },

@@ -5,7 +5,7 @@
     style="width: 680px; max-width: 92vw"
     @update:show="emit('update:show', $event)"
   >
-    <div class="jmz-dialog" style="height: auto; max-height: min(700px, 88vh)">
+    <div class="jmz-dialog" style="height: min(500px, 88vh); max-height: min(700px, 88vh)">
       <div class="jmz-dialog__head">
         <span class="jmz-dialog__title">设置</span>
         <span class="jmz-dialog__spacer" />
@@ -20,6 +20,10 @@
         </div>
 
         <template v-else>
+          <div v-if="restartDirty.length" class="jmz-restart-banner">
+            <div class="jmz-restart-banner-title">以下修改需要重启应用才会生效</div>
+            <div class="jmz-restart-banner-fields">{{ restartDirty.map((f) => f.label).join(' / ') }}</div>
+          </div>
           <ConfigForm
             ref="formRef"
             :fields="fields"
@@ -38,16 +42,6 @@
             </template>
           </ConfigForm>
 
-          <div class="jmz-settings-extra">
-            <div class="jmz-settings-row">
-              <div>
-                <div class="jmz-settings-label">和谐模式</div>
-                <div class="jmz-settings-hint">遮挡封面上的敏感文字，仅影响本地显示</div>
-              </div>
-              <n-switch v-model:value="localHarmony" />
-            </div>
-          </div>
-
           <n-alert v-if="errorMsg" type="error" :show-icon="true" closable @close="errorMsg = ''">
             {{ errorMsg }}
           </n-alert>
@@ -57,38 +51,52 @@
       <div class="jmz-dialog__foot">
         <span class="jmz-dialog__spacer" />
         <n-button @click="close">取消</n-button>
-        <n-button type="primary" :loading="saving" :disabled="loading" @click="handleSave">保存</n-button>
+        <n-button type="primary" :loading="saving" :disabled="loading" @click="handleSave">
+          {{ restartDirty.length ? '保存并重启' : '保存' }}
+        </n-button>
       </div>
     </div>
   </n-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NIcon } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
-import { getJson, postJson, putJson } from '@/api'
+import { getJson, postJson } from '@/api'
 import ConfigForm, { type ConfigField } from '@/components/ConfigForm.vue'
+import { useMessage } from 'naive-ui'
 
 const props = defineProps<{ show: boolean }>()
 const emit = defineEmits<{
   'update:show': [v: boolean]
-  'harmony-changed': [v: boolean]
 }>()
 
 const formRef = ref<any>(null)
 const fields = ref<ConfigField[]>([])
 const values = ref<Record<string, any>>({})
+const originValues = ref<Record<string, any>>({})
 const loading = ref(false)
 const saving = ref(false)
 const errorMsg = ref('')
-const localHarmony = ref(false)
+const message = useMessage()
 const aiTesting = ref(false)
 const aiTestOk = ref<boolean | null>(null)
 const aiTestMsg = ref('')
 const aiTestMs = ref(0)
 const aiTestReply = ref('')
-let latest: Record<string, any> = {}
+const latest = ref<Record<string, any>>({})
+
+function sameValue(a: any, b: any) {
+  return JSON.stringify(a ?? '') === JSON.stringify(b ?? '')
+}
+
+const restartDirty = computed<ConfigField[]>(() => {
+  return fields.value.filter((f) => {
+    if (!f.requiresRestart || f.type === 'password') return false
+    return !sameValue(latest.value[f.key], originValues.value[f.key])
+  })
+})
 
 function close() {
   if (saving.value) return
@@ -96,7 +104,7 @@ function close() {
 }
 
 function onModel(v: Record<string, any>) {
-  latest = v
+  latest.value = v
 }
 
 async function loadConfig() {
@@ -105,19 +113,14 @@ async function loadConfig() {
   aiTestOk.value = null
   aiTestMsg.value = ''
   try {
-    const [cfg, settings] = await Promise.all([
-      getJson('/config'),
-      getJson('/settings'),
-    ])
+    const cfg = await getJson('/config')
     if (cfg.ok) {
       fields.value = cfg.fields || []
       values.value = cfg.values || {}
-      latest = { ...values.value }
+      originValues.value = { ...values.value }
+      latest.value = { ...values.value }
     } else {
       errorMsg.value = cfg.message || '读取配置失败'
-    }
-    if (settings.ok && settings.bundleConfig) {
-      localHarmony.value = !!settings.bundleConfig.harmony
     }
   } catch (e: any) {
     errorMsg.value = String(e?.message || e)
@@ -136,10 +139,10 @@ async function testAi() {
   aiTestReply.value = ''
   try {
     const j = await postJson('/ai/test', {
-      protocol: latest.aiProtocol,
-      baseUrl: latest.aiBaseUrl,
-      apiKey: latest.aiApiKey,
-      model: latest.aiModel,
+      protocol: latest.value.aiProtocol,
+      baseUrl: latest.value.aiBaseUrl,
+      apiKey: latest.value.aiApiKey,
+      model: latest.value.aiModel,
     })
     aiTestOk.value = !!j.ok
     aiTestMs.value = Number(j.durationMs) || 0
@@ -153,16 +156,30 @@ async function testAi() {
   }
 }
 
-async function handleSave() {  saving.value = true
+async function handleSave() {
+  saving.value = true
   errorMsg.value = ''
+  const needRestart = restartDirty.value.length > 0
+  const restartLabels = restartDirty.value.map((f) => f.label)
   try {
-    const j = await postJson('/config', { values: latest })
+    const j = await postJson('/config', { values: latest.value })
     if (!j.ok) {
       errorMsg.value = j.message || '保存失败'
       return
     }
-    await putJson('/settings', { bundleConfig: { harmony: localHarmony.value } })
-    emit('harmony-changed', localHarmony.value)
+    if (needRestart) {
+      originValues.value = { ...latest.value }
+      message.success(`已保存；${restartLabels.join(' / ')} 需要重启生效`)
+      const api = (window as any).ewvjs?.api
+      if (typeof api?.restartApp === 'function') {
+        emit('update:show', false)
+        setTimeout(() => api.restartApp(), 300)
+      } else {
+        errorMsg.value = '配置已保存，请手动重启应用使端口 / 数据目录等改动生效。'
+        emit('update:show', false)
+      }
+      return
+    }
     emit('update:show', false)
   } catch (e: any) {
     errorMsg.value = String(e?.message || e)
@@ -179,26 +196,22 @@ async function handleSave() {  saving.value = true
   justify-content: center;
   min-height: 180px;
 }
-.jmz-settings-extra {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--jmz-border);
+.jmz-restart-banner {
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #6a5120;
+  border-radius: 7px;
+  background: rgba(245, 185, 66, 0.08);
 }
-.jmz-settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.jmz-restart-banner-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: #f5c96b;
 }
-.jmz-settings-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #c4c4d6;
-}
-.jmz-settings-hint {
-  margin-top: 4px;
+.jmz-restart-banner-fields {
+  margin-top: 3px;
   font-size: 11px;
-  color: var(--jmz-text-3);
+  color: #c9a65f;
 }
 .jmz-ai-test {
   grid-column: 1 / -1;

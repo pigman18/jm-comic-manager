@@ -8,8 +8,9 @@ import { storeToRefs } from 'pinia';
 import { useMessage } from 'naive-ui';
 import { SearchOutline, ArrowUpOutline, ArrowDownOutline } from '@vicons/ionicons5';
 
-import CatalogCard from '@/components/CatalogCard.vue';
+import ComicCard from '@/components/ComicCard.vue';
 import MetaPageDialog from '@/components/MetaPageDialog.vue';
+import RegionError from '@/components/RegionError.vue';
 import { buildQuery, getJson, postJson } from '@/api';
 
 import { useJmLiveStore } from '@/stores/jmLive';
@@ -40,11 +41,15 @@ const actorsLoading = ref(false);
 let actorsDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const loading = ref(false);
+const loadError = ref('');
 const list = shallowRef<Comic[]>([]);
 const total = ref(0);
 const coverLoaded = reactive<Record<number, boolean>>({});
 
 const currentPageComics = pageComicsRef('catalog');
+watch(() => live.dataVersion, () => {
+  if (!loading.value) loadComics();
+});
 
 const scrollTop = ref(0);
 const mainScrollRef = ref<HTMLElement | null>(null);
@@ -160,6 +165,7 @@ const requestParams = computed(() => ({
 /* ===== 加载 ===== */
 async function loadList(): Promise<void> {
   loading.value = true;
+  loadError.value = '';
   for (const k of Object.keys(coverLoaded)) {
     coverLoaded[Number(k)] = false;
   }
@@ -176,7 +182,7 @@ async function loadList(): Promise<void> {
       starStore.checkStars(list.value.map((c) => c.id));
     }
   } catch (e: any) {
-    message.error(String(e?.message || e));
+    loadError.value = String(e?.message || e);
   } finally {
     loading.value = false;
   }
@@ -485,16 +491,6 @@ function fmtTime(ts?: string): string {
   return d.toLocaleString();
 }
 
-function filterByTag(t: string, ev?: Event): void {
-  ev?.stopPropagation();
-  t = t.trim();
-  if (!t) return;
-  const s = new Set(filters.tags);
-  s.add(t);
-  filters.tags = [...s];
-  resetPage();
-}
-
 function filterByAuthor(name: string, ev?: Event): void {
   ev?.stopPropagation();
   const a = name?.trim();
@@ -511,14 +507,6 @@ function filterByWork(w: string, ev?: Event): void {
   s.add(w);
   filters.works = [...s];
   resetPage();
-}
-
-function tagsLine(c: Comic): string[] {
-  return (c.tags || []).slice(0, 5);
-}
-
-function tagsMore(c: Comic): number {
-  return Math.max(0, (c.tags || []).length - 5);
 }
 
 const syncL2dLabel = computed(() =>
@@ -685,18 +673,16 @@ const sortOptions = [
           </n-button>
         </div>
       </div>
-      <div v-if="loading" class="jmz-cat-bar-track"><div class="jmz-cat-bar-fill" /></div>
     </section>
 
-    <div class="jmz-filter-summary">
+    <div v-if="!loadError" class="jmz-filter-summary">
       <span>共 <b>{{ total }}</b> 条</span>
-      <span>· 已用 <b>{{ activeChips.length }}</b> 个条件</span>
-      <span>· 排序：{{ sortLabel }} {{ filters.order === 'asc' ? '↑' : '↓' }}</span>
       <n-button text size="tiny" class="jmz-summary-clear" @click="resetFilters">清空全部条件</n-button>
     </div>
 
     <div class="jmz-catalog-main" ref="mainScrollRef">
-      <n-empty v-if="!loading && !list.length" description="暂无数据" />
+      <RegionError v-if="loadError" :message="loadError" :loading="loading" @retry="loadList" />
+      <n-empty v-else-if="!loading && !list.length" description="暂无数据" />
       <div v-else class="jmz-card-grid-wrap">
         <div v-if="loading" class="jmz-card-grid jmz-skel-grid" aria-hidden="true">
           <div
@@ -709,7 +695,7 @@ const sortOptions = [
           </div>
         </div>
         <div v-else class="jmz-card-grid">
-          <CatalogCard
+          <ComicCard
               v-for="(c, i) in list"
               :key="c.id"
               :comic="c"
@@ -725,28 +711,15 @@ const sortOptions = [
               :on-cover-err="(ev) => onCoverErr(ev, c.id)"
               :on-ban-toggle="onBanToggle"
           >
-            <template #tags>
-              <span
-                  v-for="t in tagsLine(c)"
-                  :key="t"
-                  class="jmz-chip jmz-chip--click xxx-text"
-                  role="link"
-                  tabindex="0"
-                  @click.stop="filterByTag(t, $event)"
-                  @keyup.enter.stop="filterByTag(t, $event)"
-              >{{ t }}</span>
-              <span v-if="tagsMore(c)" class="jmz-chip jmz-chip--more">+{{ tagsMore(c) }}</span>
-              <span v-if="!tagsLine(c).length && !tagsMore(c)" class="jmz-chip jmz-chip--ghost">无标签</span>
-            </template>
             <template #dates>
               <span v-if="c.addtime" class="jmz-date"><b>添加</b> {{ fmtTime(c.addtime) }}</span>
               <span v-if="!c.addtime" class="jmz-date jmz-date--muted">日期未收录</span>
             </template>
-          </CatalogCard>
+          </ComicCard>
         </div>
       </div>
     </div>
-    <div v-if="total > 0" class="jmz-pager-footer">
+    <div v-if="!loadError && total > 0" class="jmz-pager-footer">
       <div class="jmz-pager-pagination">
         <n-pagination
             v-model:page="filters.page"
@@ -760,7 +733,6 @@ const sortOptions = [
             @update:page-size="onPageChange"
         />
       </div>
-      <div v-if="total > 0" class="jmz-pager-info">共 {{ total }} 条</div>
     </div>
   </div>
   <MetaPageDialog v-model:show="metaDialogShow" :num="metaDialogNum" :fetch-remote="false" />
@@ -1056,7 +1028,7 @@ const sortOptions = [
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 }
 @media (max-width: 1000px) {
   .jmz-filter-scope { width: 150px; }

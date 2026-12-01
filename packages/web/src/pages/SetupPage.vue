@@ -24,9 +24,12 @@
         </n-alert>
 
         <div class="jmz-setup-foot">
-          <n-button type="primary" size="large" :loading="saving" :disabled="saving" @click="handleSave">
-            保存并进入
-          </n-button>
+          <div class="jmz-setup-foot-inner">
+            <p class="jmz-setup-restart-tip">修改数据目录、端口、监听地址或代理后，保存会重启应用</p>
+            <n-button type="primary" size="large" :loading="saving" :disabled="saving" @click="handleSave">
+              保存并进入
+            </n-button>
+          </div>
         </div>
       </template>
     </div>
@@ -36,10 +39,13 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDialog, useMessage } from 'naive-ui'
 import { getJson, postJson } from '@/api'
 import ConfigForm, { type ConfigField } from '@/components/ConfigForm.vue'
 
 const router = useRouter()
+const dialog = useDialog()
+const message = useMessage()
 const formRef = ref<any>(null)
 const fields = ref<ConfigField[]>([])
 const values = ref<Record<string, any>>({})
@@ -90,11 +96,25 @@ async function handleSave() {
     const restartKeys = ['dataDir', 'port', 'host', 'proxy', 'debug']
     const needRestart = (j.saved || []).some((k: string) => restartKeys.includes(k))
     if (needRestart) {
+      const action = await dialog.warning({
+        title: '保存后需要重启应用',
+        content: '你修改了数据目录、端口、监听地址或代理。点击“保存并重启”会立即重启应用；选择“暂不重启”则配置已保存，下次启动生效。',
+        positiveText: '保存并重启',
+        negativeText: '暂不重启',
+      })
+      if (action !== 'positive') {
+        message.info('配置已保存，重启应用后生效')
+        router.replace({ name: 'catalog' })
+        return
+      }
       const api = (window as any).ewvjs?.api
       if (api?.restartApp) {
         await api.restartApp()
         return
       }
+      errorMsg.value = '配置已保存，但当前环境不支持自动重启，请手动重启应用'
+      router.replace({ name: 'catalog' })
+      return
     }
     router.replace({ name: 'catalog' })
   } catch (e: any) {
@@ -153,6 +173,19 @@ onMounted(load)
   margin-top: 22px;
   display: flex;
   justify-content: center;
+}
+.jmz-setup-foot-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.jmz-setup-restart-tip {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--jmz-text-3);
+  text-align: center;
 }
 .jmz-setup-foot .n-button {
   min-width: 180px;
