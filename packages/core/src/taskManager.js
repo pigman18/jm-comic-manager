@@ -288,7 +288,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
      * 下载引擎在 withMeta 时已经拉过一次元数据，这里优先复用，避免重复请求。
      * 入库失败不回滚已完成的 ZIP，只在任务上标记错误，便于用户在任务详情里看到。
      */
-    async function persistDownloadedComic(task, result, prefetchedMeta) {
+    async function persistDownloadedComic(task, result, prefetchedMeta, completedAtMs = Date.now()) {
         if (!task.withMeta) return;
         try {
             const meta = prefetchedMeta || result?.meta || await crawler.comic.getMeta(task.number);
@@ -296,6 +296,7 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
                 throw new Error('下载完成但未获取到元数据，无法写入本地库');
             }
             await store.comicMeta.saveOrUpdate(store.jsonRowToDb(meta));
+            await store.comicMeta.setDownloadedAt(Number(meta.id), Math.floor(completedAtMs / 1000));
             const row = await store.comicMeta.get(Number(meta.id));
             if (!row) {
                 throw new Error('元数据写入后未能从本地库读回');
@@ -327,10 +328,11 @@ function createTaskManager(manifest, ctx, store, crawler, message, config) {
         while (true) {
             try {
                 const result = await crawler.comic.downloadArchive(task.number, task.withMeta, signal);
-                await persistDownloadedComic(task, result, prefetchedMeta);
+                const completedAt = Date.now();
+                await persistDownloadedComic(task, result, prefetchedMeta, completedAt);
                 task.status = 'completed';
                 task.progress = 1;
-                task.completedDate = Date.now();
+                task.completedDate = completedAt;
                 task.retryCount = 0;
                 if (result) {
                     task.downloadedSize = Number(result.complete) || task.totalSize || 0;

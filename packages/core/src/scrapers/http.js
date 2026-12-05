@@ -279,6 +279,7 @@ module.exports = {
     htmlToText,
     normalizeWhitespace,
     resolveProxy,
+    detectLocalProxy,
     setRuntimeProxy,
     sleep,
 };

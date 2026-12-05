@@ -26,9 +26,12 @@ const review = require('./sources/doujinshi-review');
 const bkrb = require('./sources/bkrb');
 const toranoana = require('./sources/toranoana');
 const kmanga = require('./sources/k-manga');
+const mangabaka = require('./sources/mangabaka');
+const mangadex = require('./sources/mangadex');
+const fanza = require('./sources/fanza-doujin');
 
 const SOURCES = new Map();
-for (const source of [hitomi, tuma, konyaanto, review, toranoana, kmanga, wew.raw0105, wew.comic2026, hitomiManga, kakaku, bkrb]) {
+for (const source of [hitomi, tuma, konyaanto, review, toranoana, kmanga, mangabaka, mangadex, fanza, wew.raw0105, wew.comic2026, hitomiManga, kakaku, bkrb]) {
     SOURCES.set(source.id, source);
 }
 

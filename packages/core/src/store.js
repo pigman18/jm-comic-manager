@@ -165,6 +165,24 @@ function createStore(manifest, ctx, message, config, crawler) {
         await stmt.run(row);
     }
 
+    /**
+     * 下载完成后，把本地入库时间和本地记录更新时间统一改成下载完成时间。
+     * 站内本子更新时间 addtime 保持原值；普通元数据更新仍沿用 saveOrUpdate 的默认时间。
+     */
+    async function setDownloadedAt(id, timestamp) {
+        const comicId = Number(id);
+        const at = Math.floor(Number(timestamp));
+        if (!Number.isFinite(comicId) || comicId < 1 || !Number.isFinite(at) || at < 1) {
+            throw new Error('设置下载完成时间参数无效');
+        }
+        const conn = await connect();
+        await conn.prepare(`
+            UPDATE comic_meta
+            SET create_time = ?, update_time = ?
+            WHERE id = ?
+        `).run([at, at, comicId]);
+    }
+
     // ============ comicMeta sub-module ============
 
     async function has(id) {
@@ -356,6 +374,7 @@ function createStore(manifest, ctx, message, config, crawler) {
         syncAllActors,
         saveOrUpdate,
         saveOrUpdateBatch,
+        setDownloadedAt,
     };
 
     // ============ comicRead sub-module ============
