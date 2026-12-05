@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>方案C · 保留顶部标签 + 视觉美化</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #07080a; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    width: 1440px; height: 900px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 420px at 18% 0%, rgba(79,124,255,.10), transparent 70%),
+      radial-gradient(700px 380px at 88% 8%, rgba(48,196,141,.06), transparent 70%),
+      #0a0b0e;
+  }
+  .page-head { height: 56px; display: flex; align-items: center; gap: 26px; padding: 0 26px;
+    border-bottom: 1px solid #191c23; color: #9aa0ae; font-size: 13px; }
+  .logo { font-weight: 800; letter-spacing: .5px; color: #e9ebf0; font-size: 15px; }
+  .nav { display: flex; gap: 20px; }
+  .nav .on { color: #e9ebf0; }
+  .spacer { flex: 1; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #23262e; background: #12141a; }
+
+  .dialog { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+    width: 900px; height: 600px; display: flex; flex-direction: column;
+    background: #12141a; border: 1px solid #262932; border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.02); overflow: hidden; }
+  .d-head { height: 52px; flex: none; display: flex; align-items: center; padding: 0 20px;
+    border-bottom: 1px solid #1d2028; }
+  .d-title { font-size: 14px; font-weight: 650; letter-spacing: .3px; }
+  .d-close { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; border: 1px solid #23262e;
+    background: #161922; display: grid; place-items: center; color: #8a90a0; font-size: 13px; }
+
+  /* 保留的顶部下划线标签（仍是 7 个，窄窗口会截断——方案C 的已知短板） */
+  .tabs { flex: none; display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid #1d2028;
+    overflow: hidden; }
+  .t { height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 13.5px; color: #8d93a2;
+    box-shadow: inset 0 -2px 0 transparent; white-space: nowrap; }
+  .t.on { color: #e9ebf0; font-weight: 600; box-shadow: inset 0 -2px 0 #4f7cff; }
+
+  .body { flex: 1; min-height: 0; padding: 16px 22px; overflow: auto; }
+
+  /* 分组卡片（这是方案C 唯一的结构性美化：平铺两列 → 分块卡片） */
+  .card { border: 1px solid #1f232c; border-radius: 12px; background: #0f1116; padding: 14px 16px; }
+  .card + .card { margin-top: 12px; }
+  .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-title { font-size: 12.5px; font-weight: 650; color: #cfd6e4; letter-spacing: .3px; }
+  .card-hint { font-size: 11.5px; color: #565c69; margin-left: auto; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.wide { grid-column: 1 / -1; }
+  .field label { font-size: 12.5px; color: #9aa0ae; }
+  .row { display: flex; gap: 8px; }
+  .input { flex: 1; height: 34px; border: 1px solid #2a2e38; border-radius: 8px; background: #0c0e13;
+    color: #cfd6e4; font-size: 13px; display: flex; align-items: center; padding: 0 11px; }
+  .input.muted { color: #565c69; }
+  .mini { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #2a2e38; background: #1a1e27;
+    color: #cfd6e4; font-size: 12.5px; display: flex; align-items: center; flex: none; }
+
+  .d-foot { height: 56px; flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 0 20px; border-top: 1px solid #1d2028; background: #161922; }
+  .d-foot .spacer { flex: 1; }
+  .btn { height: 34px; padding: 0 18px; border-radius: 8px; border: 1px solid #2a2e38; background: #1a1e27;
+    color: #cfd6e4; font-size: 12.5px; display: flex; align-items: center; }
+  .btn.primary { background: #2f5bd6; border-color: #3f6be0; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="page-head">
+    <span class="logo">JM</span>
+    <span class="nav"><span>本地</span><span>主站</span><span>智能</span></span>
+    <span class="spacer"></span>
+    <span class="nav"><span class="on">自动化 运行中</span></span>
+    <span class="icon-btn"></span>
+  </div>
+
+  <div class="dialog">
+    <div class="d-head">
+      <span class="d-title">设置</span>
+      <span class="d-close">✕</span>
+    </div>
+
+    <div class="tabs">
+      <span class="t on">基本设置</span>
+      <span class="t">网络设置</span>
+      <span class="t">高级设置</span>
+      <span class="t">下载设置</span>
+      <span class="t">AI 助手</span>
+      <span class="t">自动化任务</span>
+    </div>
+
+    <div class="body">
+      <div class="card">
+        <div class="card-head"><span class="card-title">账号</span><span class="card-hint">用于登录主站</span></div>
+        <div class="grid2">
+          <div class="field"><label>用户名</label><div class="input">pigman17</div></div>
+          <div class="field"><label>密码</label><div class="input muted">••••••••</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">存储</span><span class="card-hint">本地库与缓存位置</span></div>
+        <div class="grid2">
+          <div class="field wide">
+            <label>数据目录</label>
+            <div class="row"><div class="input">F:\jm</div><span class="mini">浏览</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">服务</span></div>
+        <div class="grid2">
+          <div class="field"><label>端口</label><div class="input">47310</div></div>
+          <div class="field"><label>漫画阅读器</label><div class="row"><div class="input muted">未设置</div><span class="mini">浏览</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-foot">
+      <span class="spacer"></span>
+      <span class="btn">取消</span>
+      <span class="btn primary">保存</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

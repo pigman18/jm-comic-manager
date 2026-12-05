@@ -114,6 +114,157 @@ const MIGRATIONS = [
             await db.exec('CREATE INDEX IF NOT EXISTS idx_history_time ON comic_history(read_time DESC)');
         },
     },
+    {
+        version: 5,
+        name: '新增作品简介表 comic_description（多来源）',
+        async up(db) {
+            // 一本漫画可以有多条简介：主站原文、各刮削源抓到的日文简介各存一条。
+            // 主键 (comic_id, source) 保证同一来源重复抓取只覆盖不膨胀；
+            // 纯新增表，不触碰 comic_meta 任何行数据。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_description (
+                    comic_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    source_name TEXT,
+                    code TEXT,
+                    url TEXT,
+                    content TEXT NOT NULL,
+                    lang TEXT,
+                    quality TEXT,
+                    fetched_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
+                    PRIMARY KEY (comic_id, source)
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_desc_comic ON comic_description(comic_id)');
+        },
+    },
+    {
+        version: 6,
+        name: '新增单本刮削记录表 comic_scrape_log',
+        async up(db) {
+            // 每次「立即刮削」按源落一行，记录状态/原因/原始地址，
+            // 空态面板据此展示「最近刮削记录」；不触碰 comic_meta / comic_description。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_scrape_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    comic_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    message TEXT,
+                    code TEXT,
+                    url TEXT,
+                    detail TEXT,
+                    started_at INTEGER NOT NULL,
+                    finished_at INTEGER NOT NULL
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_scrape_log_comic ON comic_scrape_log(comic_id, finished_at DESC)');
+        },
+    },
+    {
+        version: 7,
+        name: '作品简介表增加「是否已检索」标记',
+        async up(db) {
+            // 每个 (comic_id, source) 一行，即使没抓到也写一行 content=''，
+            // 用 checked_at / checked_status 记录「这个源对这本找没找过、结果如何」。
+            await addColumnIfMissing(db, 'comic_description', 'checked_at', 'INTEGER NOT NULL DEFAULT 0');
+            await addColumnIfMissing(db, 'comic_description', 'checked_status', 'TEXT');
+            await addColumnIfMissing(db, 'comic_description', 'checked_message', 'TEXT');
+        },
+    },
+    {
+        version: 8,
+        name: '新增自动化任务状态表与运行记录表',
+        async up(db) {
+            // 自动化任务只新增两张表，不 UPDATE / 重建 comic_meta。
+            // 状态表缓存「当前启用源是否全部 200/404」和失败冷却，取下一本时直接反连接跳过。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_automation_state (
+                    comic_id INTEGER PRIMARY KEY,
+                    source_key TEXT NOT NULL,
+                    is_complete INTEGER NOT NULL DEFAULT 0,
+                    source_total INTEGER NOT NULL DEFAULT 0,
+                    found_count INTEGER NOT NULL DEFAULT 0,
+                    empty_count INTEGER NOT NULL DEFAULT 0,
+                    error_count INTEGER NOT NULL DEFAULT 0,
+                    last_attempt_at INTEGER,
+                    last_complete_at INTEGER,
+                    cooldown_until INTEGER,
+                    updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_auto_state_key ON comic_automation_state(source_key, is_complete)');
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_auto_state_cooldown ON comic_automation_state(cooldown_until)');
+            // 每次自动化处理一本写一行，供最近完成 / 全部历史 / 平均耗时使用。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_automation_run (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    comic_id INTEGER NOT NULL,
+                    source_key TEXT NOT NULL,
+                    started_at INTEGER NOT NULL,
+                    finished_at INTEGER NOT NULL,
+                    outcome TEXT NOT NULL,
+                    source_total INTEGER NOT NULL DEFAULT 0,
+                    found_count INTEGER NOT NULL DEFAULT 0,
+                    empty_count INTEGER NOT NULL DEFAULT 0,
+                    error_count INTEGER NOT NULL DEFAULT 0,
+                    detail TEXT
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_auto_run_finished ON comic_automation_run(finished_at DESC)');
+        },
+    },
+    {
+        version: 9,
+        name: '新增作品入库：块配置表与运行记录表',
+        async up(db) {
+            // 入库任务由若干「块」组成，每块一种抓取方式（search/latest/serial/week/category）。
+            // 只新增两张表，不 UPDATE / 重建 comic_meta；入库写入走 INSERT OR IGNORE（新书才插）。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_ingest_block (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    type TEXT NOT NULL,
+                    params TEXT NOT NULL DEFAULT '{}',
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    page_limit INTEGER NOT NULL DEFAULT 2,
+                    enrich INTEGER NOT NULL DEFAULT 0,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    -- 游标：页码断点（search/category）与时间水位线（latest）
+                    cursor_page INTEGER NOT NULL DEFAULT 1,
+                    watermark_at INTEGER NOT NULL DEFAULT 0,
+                    -- 固定集合重扫用：本块上次扫完的日期
+                    last_sweep_at INTEGER NOT NULL DEFAULT 0,
+                    -- 累计统计
+                    total_found INTEGER NOT NULL DEFAULT 0,
+                    total_inserted INTEGER NOT NULL DEFAULT 0,
+                    last_run_at INTEGER NOT NULL DEFAULT 0,
+                    last_error TEXT,
+                    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_ingest_block_order ON comic_ingest_block(sort_order, id)');
+            // 每块每批写一行运行记录，供批次面板与历史查询。
+            await db.exec(`
+                CREATE TABLE IF NOT EXISTS comic_ingest_run (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    block_id INTEGER NOT NULL,
+                    block_type TEXT NOT NULL,
+                    started_at INTEGER NOT NULL,
+                    finished_at INTEGER NOT NULL,
+                    pages INTEGER NOT NULL DEFAULT 0,
+                    scanned INTEGER NOT NULL DEFAULT 0,
+                    inserted INTEGER NOT NULL DEFAULT 0,
+                    skipped INTEGER NOT NULL DEFAULT 0,
+                    failed INTEGER NOT NULL DEFAULT 0,
+                    outcome TEXT NOT NULL DEFAULT 'partial',
+                    message TEXT,
+                    cursor_after TEXT
+                );
+            `);
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_ingest_run_block ON comic_ingest_run(block_id, finished_at DESC)');
+            await db.exec('CREATE INDEX IF NOT EXISTS idx_ingest_run_finished ON comic_ingest_run(finished_at DESC)');
+        },
+    },
 ];
 
 /** 读取某列是否存在 */

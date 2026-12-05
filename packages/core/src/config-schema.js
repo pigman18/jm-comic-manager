@@ -297,6 +297,14 @@ const FIELDS = [
         hint: '本地没有时再联网，受网络与登录状态影响',
     },
     {
+        key: 'aiToolScrape',
+        label: '第三方简介匹配',
+        type: 'boolean',
+        group: 'ai',
+        default: true,
+        hint: '允许 AI 对指定作品运行刮削源、把匹配到的简介写入库里（真实联网，每本数十秒）',
+    },
+    {
         key: 'aiPrompt',
         label: '提示词',
         type: 'text',
@@ -307,6 +315,56 @@ const FIELDS = [
     },
 
     // ── 内部字段（不参与 UI）────────────────────────────────────
+    {
+        // 刮削源配置：{ [sourceId]: {enabled, token, proxy} }
+        // 由「刮削源」面板单独渲染（支持未来接入需要 token 的特殊站点），不进通用表单
+        key: 'scraperSources',
+        label: '刮削源配置',
+        type: 'object',
+        group: 'internal',
+        default: {},
+        hidden: true,
+    },
+    {
+        // 刮削简介共享目录：导出/导入 JSONL 时使用；留空 = <dataDir>/scrape-share
+        // 由「刮削源」面板里的共享简介块单独读写
+        key: 'scrapeShareDir',
+        label: '刮削共享目录',
+        type: 'dir',
+        group: 'internal',
+        default: '',
+        hidden: true,
+    },
+    {
+        // 自动化任务配置：目前只有「作品简介刮削」，由自动化任务面板单独读写
+        key: 'automationTask',
+        label: '自动化任务配置',
+        type: 'object',
+        group: 'internal',
+        default: () => ({
+            enabled: false,
+            sortBy: 'create_time',
+            direction: 'asc',
+            batchSize: 1,
+            cooldownMinutes: 30,
+            intervalSeconds: 20,
+            idleCheckSeconds: 300,
+        }),
+        hidden: true,
+    },
+    {
+        // 作品入库任务配置：块存在数据库表里，这里只存开关与节奏
+        key: 'ingestTask',
+        label: '作品入库任务配置',
+        type: 'object',
+        group: 'internal',
+        default: () => ({
+            enabled: false,
+            intervalSeconds: 20,
+            idleCheckSeconds: 300,
+        }),
+        hidden: true,
+    },
     { key: 'token', label: '登录 Token', type: 'string', group: 'internal', default: '', hidden: true },
     { key: 'cookie', label: '登录 Cookie', type: 'string', group: 'internal', default: '', hidden: true },
     { key: 'memberInfo', label: '会员信息', type: 'object', group: 'internal', default: null, hidden: true },

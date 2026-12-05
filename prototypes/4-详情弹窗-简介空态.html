@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #07080a; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+  .app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; }
+  .logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .app-title { font-size: 13px; font-weight: 650; }
+  .app-tools { display: flex; gap: 16px; margin-left: 34px; font-size: 12px; color: #6a707d; }
+  .app-right { margin-left: auto; display: flex; gap: 12px; font-size: 12px; color: #6a707d; }
+  .body-bg { display: flex; height: 846px; }
+  .side { width: 214px; border-right: 1px solid #191c23; background: #0c0e13; padding: 14px 12px; font-size: 12px; color: #8d93a2; }
+  .side .grp { color: #565c69; font-size: 11px; margin: 10px 0 8px 6px; }
+  .side .it { padding: 8px 10px; border-radius: 7px; margin-bottom: 2px; }
+  .side .it.on { background: rgba(79,124,255,.10); color: #d5e0ff; }
+  .content { flex: 1; padding: 16px 18px; }
+  .toolbar { height: 34px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .inp { flex: 1; height: 32px; border-radius: 8px; border: 1px solid #23262e; background: #0d1017; }
+  .btn-s { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #23262e; background: #14171e; color: #9aa0ae; font-size: 12px; }
+  .btn-s.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+  .card { border: 1px solid #1d2129; background: #101218; border-radius: 8px; overflow: hidden; }
+  .thumb { height: 150px; background: linear-gradient(150deg, #232c40, #2c2130 60%, #141a26); }
+  .card .ln { height: 8px; margin: 8px 8px 0; background: #1a1f28; border-radius: 4px; }
+  .card .ln.s { width: 55%; }
+  .mask { position: absolute; inset: 0; background: rgba(3,4,6,.66); }
+
+  .dlg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 960px; height: 720px; border-radius: 12px; background: #0e1015; overflow: hidden;
+    box-shadow: 0 28px 80px rgba(0,0,0,.65), inset 0 0 0 1px #2a2e38; display: flex; flex-direction: column; }
+  .dlg-head { height: 52px; flex: none; display: flex; align-items: center; gap: 9px; padding: 0 48px 0 18px; }
+  .badge { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(145deg, #4f7cff, #3559cc);
+    color: #dce6ff; font-size: 10.5px; font-weight: 650; display: grid; place-items: center; }
+  .num { font-size: 10.5px; color: #6a707d; }
+  .dtitle { font-size: 13.5px; font-weight: 650; }
+  .close { position: absolute; right: 12px; top: 12px; width: 28px; height: 28px; border-radius: 7px;
+    display: grid; place-items: center; color: #8a90a0; border: 1px solid #23262e; background: #14171e; font-size: 13px; }
+
+  .dlg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 318px minmax(0, 1fr); }
+  .left { background: #111319; border-right: 1px solid #23262e; padding: 17px; display: flex; flex-direction: column; overflow: hidden; }
+  .eyebrow { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #8d93a2; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #7d9bff; }
+  .state { margin-left: auto; font-size: 10px; color: #5fd7a6; border: 1px solid rgba(48,196,141,.3);
+    background: rgba(48,196,141,.08); border-radius: 5px; padding: 2px 6px; }
+  .hero { display: flex; gap: 12px; margin-top: 12px; }
+  .cover { width: 84px; height: 112px; border-radius: 6px; flex: none; border: 1px solid #2c3140;
+    background: linear-gradient(150deg, #2b2f43 0%, #3d2d38 45%, #1a222f 100%); }
+  .hname { font-size: 13px; font-weight: 650; line-height: 1.5; }
+  .fields { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
+  .f { display: flex; gap: 4px; font-size: 11.5px; line-height: 1.6; }
+  .f .k { color: #7b8292; flex: none; }
+  .f .v { color: #b6bcc9; }
+  .f .v.mono { font-family: Consolas, monospace; font-size: 11px; }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .c { font-size: 10px; color: #9aa0ae; border: 1px solid #2a2f3a; background: #151820; border-radius: 5px; padding: 1px 6px; }
+  .c.warn { color: #f0c069; border-color: rgba(245,185,66,.28); background: rgba(245,185,66,.08); }
+  .desc { margin-top: 12px; }
+  .desc .k { font-size: 11.5px; color: #7b8292; }
+  .desc .txt { margin-top: 5px; font-size: 11px; line-height: 1.85; color: #6a707d; }
+  .stats { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { border: 1px solid #232730; border-radius: 8px; background: #151820; padding: 7px 10px; }
+  .stat b { font-size: 15px; font-weight: 700; }
+  .stat span { display: block; font-size: 10px; color: #6a707d; margin-top: 2px; }
+
+  .right { display: flex; flex-direction: column; min-width: 0; }
+  .rhead { height: 56px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 15px; border-bottom: 1px solid #23262e; }
+  .seg { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9px; border: 1px solid #23262e; background: #0a0c11; }
+  .seg button { height: 30px; padding: 0 12px; border: 0; background: transparent; color: #8d93a2; font-size: 12px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; }
+  .seg button em { font-style: normal; font-size: 10px; color: #6a707d; }
+  .seg button.on { background: #1b2130; color: #e9ebf0; font-weight: 600; box-shadow: inset 0 0 0 1px #33405f; }
+
+  .pane { flex: 1; min-height: 0; padding: 12px 18px 14px; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { display: flex; align-items: center; gap: 8px; }
+  .muted { font-size: 11px; color: #6a707d; }
+  .btn { height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid #2f3542; background: #161a22; color: #a8b0c2; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .btn.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; font-weight: 600; }
+
+  .run { margin-top: 10px; padding: 8px 11px; border-radius: 8px; border: 1px solid #2b3550;
+    background: rgba(79,124,255,.07); display: flex; align-items: center; gap: 10px; font-size: 11px; color: #a9bdf0; }
+  .bar { width: 120px; height: 4px; border-radius: 3px; background: #232a3a; overflow: hidden; }
+  .bar i { display: block; width: 36%; height: 4px; background: #4f7cff; }
+  .run .dim { color: #6a707d; margin-left: auto; }
+
+  .empty { margin-top: 10px; border: 1px dashed #262b35; border-radius: 10px; background: #101319;
+    padding: 17px 16px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .ico { width: 30px; height: 30px; border-radius: 9px; border: 1px solid #2b303c; background: #161a22;
+    display: grid; place-items: center; color: #59617a; font-size: 14px; }
+  .empty .t { font-size: 12.5px; color: #b6bcc9; font-weight: 600; }
+  .empty .s { font-size: 11px; color: #6a707d; line-height: 1.7; text-align: center; max-width: 460px; }
+  .empty .acts { display: flex; gap: 8px; margin-top: 2px; }
+
+  .rec-title { margin-top: 12px; display: flex; align-items: center; font-size: 11px; color: #6a707d; }
+  .rec-title .r { margin-left: auto; color: #565c69; font-size: 10px; }
+  .recs { margin-top: 6px; border: 1px solid #1e222b; border-radius: 8px; overflow: hidden; }
+  .rec { display: flex; align-items: center; gap: 9px; padding: 7px 11px; font-size: 10.5px; color: #9aa0ae; border-bottom: 1px solid #191d25; }
+  .rec:last-child { border-bottom: 0; }
+  .rec .nm { width: 118px; color: #b6bcc9; }
+  .rec .st { width: 70px; }
+  .rec .msg { flex: 1; color: #6a707d; }
+  .rec .tm { width: 70px; text-align: right; color: #565c69; font-family: Consolas, monospace; }
+  .ok { color: #5fd7a6; } .err { color: #f06060; } .warn { color: #f0c069; } .mute { color: #565c69; }
+
+  .foot { height: 42px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 15px; border-top: 1px solid #1d2028; font-size: 11px; color: #6a707d; }
+  .foot .sp { flex: 1; }
+  .tag { position: absolute; left: 18px; bottom: 12px; font-size: 11px; color: #4b5161; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-tools"><span>本地管理</span><span>重建缓存</span><span>导出元数据</span></div>
+    <div class="app-right"><span>下载全部</span><span>和谐模式</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="side">
+      <div class="grp">本地</div><div class="it on">本地管理</div><div class="it">收藏列表</div><div class="it">阅读历史</div>
+      <div class="grp">主站</div><div class="it">首页</div><div class="it">漫画搜索</div><div class="it">分类排行</div>
+    </div>
+    <div class="content">
+      <div class="toolbar"><div class="inp"></div><button class="btn-s">标题</button><button class="btn-s">作者</button><button class="btn-s">编码</button><button class="btn-s pri">搜索</button></div>
+      <div class="grid">
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="mask"></div>
+
+  <div class="dlg">
+    <div class="dlg-head">
+      <div class="badge">评</div>
+      <div class="num">JM88A31C</div>
+      <div class="dtitle">(C97) [海猫堂 (みなせ)] 冬の路地裏</div>
+      <div class="close">✕</div>
+    </div>
+
+    <div class="dlg-body">
+      <div class="left">
+        <div class="eyebrow"><span class="dot"></span>作品详情<span class="state">在库</span></div>
+        <div class="hero"><div class="cover"></div><div class="hname">(C97) [海猫堂 (みなせ)]<br>冬の路地裏</div></div>
+        <div class="fields">
+          <div class="f"><span class="k">禁漫车：</span><span class="v mono">JM88A31C</span></div>
+          <div class="f"><span class="k">作品：</span><span class="v"><span class="c">C97</span></span></div>
+          <div class="f"><span class="k">分类标签：</span><span class="v chips"><span class="c">同人</span><span class="c">冬</span><span class="c warn">简介缺失</span></span></div>
+          <div class="f"><span class="k">作者：</span><span class="v chips"><span class="c">みなせ</span><span class="c">海猫堂</span></span></div>
+        </div>
+        <div class="desc">
+          <div class="k">叙述：</div>
+          <div class="txt">主站无简介，暂无其他来源。</div>
+        </div>
+        <div class="fields" style="margin-top:12px">
+          <div class="f"><span class="k">更新时间：</span><span class="v">2024-12-30</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>1,906</b><span>浏览</span></div>
+          <div class="stat"><b>2,314</b><span>喜欢</span></div>
+          <div class="stat"><b>18</b><span>评论</span></div>
+          <div class="stat"><b>1</b><span>章节</span></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="rhead">
+          <div class="seg">
+            <button>章节列表 <em>1</em></button>
+            <button class="on">简介 <em>0</em></button>
+            <button>评论区 <em>18</em></button>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="topbar">
+            <span class="muted">5 个源 · 已启用 3 个，都没匹配到这本</span>
+            <span style="margin-left:auto"></span>
+            <button class="btn pri">立即刮削</button>
+            <button class="btn">手动补录</button>
+          </div>
+
+          <div class="run">
+            <span>正在抓取 hitomi-dojin…</span>
+            <span class="bar"><i></i></span>
+            <span class="dim">12 / 30 作品</span>
+          </div>
+
+          <div class="empty">
+            <div class="ico">⌕</div>
+            <div class="t">这本还没有刮到简介</div>
+            <div class="s">JM 主站该本没有简介；已启用的 3 个源都没有匹配到品番或日文标题。<br>可以放宽源的抓取范围后重试，或手动粘贴一条。</div>
+            <div class="acts">
+              <button class="btn">重试全部源</button>
+              <button class="btn">打开搜索页找这本</button>
+            </div>
+          </div>
+
+          <div class="rec-title">最近刮削记录<span class="r">点一行可查看原始响应</span></div>
+          <div class="recs">
+            <div class="rec"><span class="nm">hitomi-dojin</span><span class="st ok">✓ 成功</span><span class="msg">无该品番页面</span><span class="tm">23:10:04</span></div>
+            <div class="rec"><span class="nm">わくてか速報</span><span class="st err">✕ 超时</span><span class="msg">ECONNRESET（未走代理）</span><span class="tm">23:10:31</span></div>
+            <div class="rec"><span class="nm">ツマグイ</span><span class="st warn">— 无匹配</span><span class="msg">站点没有该品番页面</span><span class="tm">23:10:38</span></div>
+            <div class="rec"><span class="nm">raw0105</span><span class="st mute">· 仅映射</span><span class="msg">未启用</span><span class="tm">—</span></div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>共 1 话 · 已下载 1 · 已进 0</span>
+          <span class="sp"></span><span>清除</span><span>下载全部</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tag">原型 4 / 4 · 同一弹窗：简介为空时的状态与逐源记录</div>
+</div>
+</body>
+</html>

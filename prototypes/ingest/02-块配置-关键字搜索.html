@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>块配置 · 关键字搜索</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #07080a; }
+body { color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+.canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+
+.app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; position: relative; z-index: 10; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.app-title { font-size: 13px; font-weight: 650; }
+.app-tools { display: flex; gap: 16px; margin-left: 34px; font-size: 12px; color: #6a707d; }
+.app-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #6a707d; }
+
+.body-bg { display: flex; height: 846px; }
+.content { flex: 1; min-width: 0; padding: 16px 18px; }
+.page-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.page-desc { font-size: 12px; color: #6a707d; margin-bottom: 16px; }
+.toolbar-bg { height: 34px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.search { flex: 1; height: 34px; border-radius: 8px; border: 1px solid #23262e; background: #0d1017; color: #5f6675; font-size: 12.5px; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+.btn-s { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #23262e; background: #14171e; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; }
+.btn-s.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.card { border: 1px solid #1d2129; background: #101218; border-radius: 8px; overflow: hidden; }
+.cover { height: 150px; padding: 10px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; }
+.cover::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 24%, rgba(255,255,255,.16), transparent 34%), linear-gradient(155deg, rgba(0,0,0,.05), rgba(0,0,0,.54)); z-index: -1; }
+.cover .jp { color: rgba(255,255,255,.9); font-size: 9px; line-height: 1.45; font-weight: 650; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.card-meta { padding: 7px 8px 8px; }
+.card-id { font-size: 9.5px; color: #9fb2d6; letter-spacing: .3px; }
+.card-name { margin-top: 3px; font-size: 10.5px; color: #a6adbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 14px; font-size: 11px; color: #6a707d; }
+.pager span { min-width: 24px; height: 24px; border: 1px solid #23262e; background: #10131a; display: grid; place-items: center; border-radius: 6px; }
+.pager span.on { border-color: #3c528f; color: #b9c9ff; background: rgba(79,124,255,.10); }
+.c1 { background: linear-gradient(150deg, #42516f 0%, #78526c 48%, #1c2432 100%); }
+.c2 { background: linear-gradient(155deg, #304c58 0%, #8e6b58 48%, #201c25 100%); }
+.c3 { background: linear-gradient(145deg, #544661 0%, #8b4c54 48%, #171a22 100%); }
+.c4 { background: linear-gradient(150deg, #3d5b58 0%, #6c688b 55%, #161b25 100%); }
+.c5 { background: linear-gradient(150deg, #684c42 0%, #a06d64 44%, #181b24 100%); }
+
+.mask { position: absolute; inset: 0; background: rgba(3,4,6,.66); backdrop-filter: blur(1px); z-index: 2; }
+.settings { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 880px; height: 640px; border-radius: 12px; background: #0e1015; border: 1px solid #2a2e38; box-shadow: 0 28px 80px rgba(0,0,0,.66); display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+.set-head { height: 52px; flex: none; display: flex; align-items: center; padding: 0 18px; }
+.set-title { font-size: 15px; font-weight: 650; }
+.set-close { margin-left: auto; width: 26px; height: 26px; border-radius: 6px; color: #8a90a0; display: grid; place-items: center; font-size: 13px; }
+.set-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); }
+.set-foot { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-top: 1px solid #1d2028; background: #0c0e13; font-size: 11px; color: #565c69; }
+.set-foot .sp { flex: 1; }
+.btn { height: 28px; padding: 0 13px; border-radius: 7px; border: 1px solid #2c313d; background: #14171e; color: #aab1c1; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.btn.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.btn.ghost-blue { background: rgba(79,124,255,.10); border-color: #3c528f; color: #c9d7ff; }
+.switch { width: 34px; height: 18px; border-radius: 10px; background: #232834; position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #7b8292; transition: 0s; }
+.switch.on { background: rgba(48,196,141,.26); box-shadow: inset 0 0 0 1px rgba(48,196,141,.35); }
+.switch.on::after { left: 18px; background: #5fd7a6; }
+
+.side { background: #0c0e13; border-right: 1px solid #232730; padding: 14px 12px; display: flex; flex-direction: column; min-height: 0; }
+.side-cap { display: flex; align-items: center; font-size: 11.5px; color: #7b8292; padding: 2px 4px 9px; }
+.type-row { display: flex; align-items: center; gap: 8px; padding: 9px 8px; border-radius: 7px; }
+.type-row.on { background: rgba(79,124,255,.08); border-color: rgba(79,124,255,.20); border: 1px solid; }
+.type-row .dot { width: 6px; height: 6px; border-radius: 50%; background: #4f7cff; margin-top: 5px; flex: none; }
+.type-row .tname { font-size: 13px; color: #dfe4ee; font-weight: 600; }
+.type-row .tsub { margin-top: 3px; font-size: 10.5px; color: #7c8494; }
+
+.form-zone { min-width: 0; padding: 16px 18px 12px; overflow-y: auto; }
+.form-sec { margin-bottom: 16px; }
+.label { font-size: 11.5px; color: #8d93a2; margin-bottom: 6px; }
+.input { height: 34px; width: 100%; border: 1px solid #23262e; background: #0d1017; color: #cfd6e4; font-size: 13px; border-radius: 7px; padding: 0 11px; }
+.input.mono { font-family: Consolas, monospace; }
+.radio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.radio { height: 58px; padding: 8px 10px; border: 1px solid #232730; border-radius: 8px; background: #12151c; text-align: left; }
+.radio .rt { font-size: 12px; font-weight: 600; color: #b6bcc9; display: block; }
+.radio .rs { margin-top: 3px; font-size: 10px; color: #5f6675; display: block; line-height: 1.4; }
+.radio.on { border-color: #3c528f; background: rgba(79,124,255,.08); }
+.radio.on .rt { color: #d5e0ff; }
+.radio .mark { width: 8px; height: 8px; border: 1px solid #4a5160; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.radio.on .mark { border-color: #7d9bff; background: #7d9bff; box-shadow: 0 0 0 2px rgba(79,124,255,.16); }
+.live-stat { margin-top: 14px; border: 1px solid #252b36; border-radius: 8px; background: #12151c; padding: 10px 12px; }
+.live-line { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; color: #8d93a2; }
+.live-line b { color: #aebfff; font-size: 13px; font-weight: 700; }
+.live-line .hl { color: #5fd7a6; }
+.adv { margin-top: 16px; border-top: 1px dashed #232730; padding-top: 12px; }
+.adv-cap { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #7b8292; margin-bottom: 10px; }
+.adv-cap .caret { color: #8fa9f2; }
+.adv-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; color: #6a707d; }
+.adv-row .k { width: 92px; flex: none; }
+.num { height: 30px; width: 80px; border: 1px solid #23262e; background: #0d1017; color: #cfd6e4; font-size: 12px; border-radius: 6px; padding: 0 8px; font-family: Consolas, monospace; }
+.pick { height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid #23262e; background: #0f1218; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; gap: 7px; }
+.adv-desc { flex: 1; font-size: 11px; color: #5f6675; line-height: 1.6; }
+.adv-desc .hl { color: #f5c96b; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-tools"><span>首页</span><span>分类</span><span>最新</span><span>排行</span><span>连载</span><span>搜索</span></div>
+    <div class="app-right"><span class="auto-pill" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #33426d;background:rgba(79,124,255,.10);color:#c9d7ff;font-size:12px;font-weight:600;">入库 4 块 · 编辑中</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="content">
+      <div class="page-title">作品入库</div>
+      <div class="page-desc">点击块名称进入编辑，各块交替换出配置表单。</div>
+      <div class="toolbar-bg">
+        <div class="search"><span class="ico">⌕</span>搜索作品…</div>
+        <button class="btn-s">批量下载</button><button class="btn-s pri">立即运行入库</button>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="cover c1"><span class="jp">アークナイツ / モルス</span></div><div class="card-meta"><div class="card-id">JM1495241</div><div class="card-name">周末 明日方舟：…</div></div></div>
+        <div class="card"><div class="cover c2"><span class="jp">セーラー プールサイド</span></div><div class="card-meta"><div class="card-id">JM1494410</div><div class="card-name">泳衣 水着大作战…</div></div></div>
+        <div class="card"><div class="cover c3"><span class="jp">スイムウェア 水着祭り</span></div><div class="card-meta"><div class="card-id">JM1494042</div><div class="card-name">夏日泳衣写真集…</div></div></div>
+        <div class="card"><div class="cover c4"><span class="jp">ドクターとロドス</span></div><div class="card-meta"><div class="card-id">JM1495238</div><div class="card-name">博士与罗德岛…</div></div></div>
+        <div class="card"><div class="cover c5"><span class="jp">水着 サマーバカンス</span></div><div class="card-meta"><div class="card-id">JM1493075</div><div class="card-name">暑假泳装同人…</div></div></div>
+      </div>
+      <div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span>›</span></div>
+    </div>
+
+    <div class="mask"></div>
+    <div class="settings">
+      <div class="set-head"><span class="set-title">编辑块 · 关键字搜索</span><div class="set-close">✕</div></div>
+      <div class="set-body">
+        <div class="side">
+          <div class="side-cap">入库任务 <b>4 块</b></div>
+          <div class="type-row on"><span class="dot"></span><div><div class="tname">关键字「明日方舟」</div><div class="tsub">正在编辑</div></div></div>
+          <div class="type-row"><span class="dot" style="background:#2a2f3a;box-shadow:none;"></span><div><div class="tname" style="color:#8d93a2;">关键字「泳衣」</div><div class="tsub">2026-12-03 12:31</div></div></div>
+          <div class="type-row"><span class="dot" style="background:#2a2f3a;box-shadow:none;"></span><div><div class="tname" style="color:#8d93a2;">最新发布</div><div class="tsub">2026-12-03 12:35</div></div></div>
+          <div class="type-row"><span class="dot" style="background:#2a2f3a;box-shadow:none;"></span><div><div class="tname" style="color:#8d93a2;">每日连载 · 周一</div><div class="tsub">2026-12-03 12:36</div></div></div>
+          <div class="side-note" style="margin-top:auto;padding:10px 5px 3px;border-top:1px solid #1b1f28;font-size:10.5px;line-height:1.65;color:#565c69;">块类型决定抓取方式与游标：<br>搜索=页码断点 · 最新=时间水位<br>连载=固定集合重扫 · 分类=页码。</div>
+        </div>
+        <div class="form-zone">
+          <div class="form-sec">
+            <div class="label">搜索关键词</div>
+            <input class="input" value="明日方舟" />
+          </div>
+          <div class="form-sec">
+            <div class="label">排序方式 <span style="color:#565c69;">（决定抓下来的先后，也决定游标是否稳定）</span></div>
+            <div class="radio-grid">
+              <button class="radio on"><span class="mark"></span><span class="rt">最新</span><span class="rs">mr 站内最新发布</span></button>
+              <button class="radio"><span class="mark"></span><span class="rt">最多爱心</span><span class="rs">tf 赞数优先</span></button>
+              <button class="radio"><span class="mark"></span><span class="rt">最多图片</span><span class="rs">mp 页数优先</span></button>
+              <button class="radio"><span class="mark"></span><span class="rt">总排行</span><span class="rs">tr 综合热度</span></button>
+              <button class="radio"><span class="mark"></span><span class="rt">最多观看</span><span class="rs">mv 播放数优先</span></button>
+            </div>
+            <div class="live-stat">
+              <div class="live-line">该关键词实测 <b>total 1,693 本</b> · 每页 80 条 · <span class="hl">共约 22 页</span></div>
+              <div class="live-line" style="margin-top:5px;color:#5f6675;">※ md(最多评论) 与 tr(总排行) 在此接口返回相同结果，已隐藏 md 避免重复。</div>
+            </div>
+          </div>
+
+          <div class="adv">
+            <div class="adv-cap"><span class="caret">⌄</span> 高级（默认不展开）</div>
+            <div class="adv-row">
+              <span class="k">每轮翻页上限</span><input class="num" value="2" /><span class="adv-desc">每轮最多抓 <span class="hl">2 页 / 160 本</span>，跑完歇一下再从断点续翻，避免一口气把几百页打挂。</span>
+            </div>
+            <div class="adv-row">
+              <span class="k">块运行间隔</span><span class="pick">20 秒 <span style="color:#7b8292;">▾</span></span><span class="adv-desc">不同块之间与取一批之间等待，礼貌限制请求频率。</span>
+            </div>
+            <div class="adv-row">
+              <span class="k">补齐元数据</span><span class="switch"></span><span class="adv-desc">块只写薄快照（id/名/封面/时间）；打开后交给「元数据补全」任务调 /album 补全系列/标签/评分数。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="set-foot"><span>保存后从断点页 3 / 22 继续抓</span><span class="sp"></span><button class="btn">删除块</button><button class="btn">取消</button><button class="btn pri">保存</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

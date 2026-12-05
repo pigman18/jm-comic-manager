@@ -87,7 +87,7 @@ const filters = reactive({
   available: false,
   banned: false,
   starred: false,
-  sort: 'update_time',
+  sort: 'create_time',
   order: 'desc',
   page: 1,
   pageSize: 10,
@@ -106,7 +106,10 @@ function readFiltersFromRoute(): void {
   filters.available = q.available === 'true';
   filters.banned = q.banned === 'true';
   filters.starred = q.starred === 'true';
-  filters.sort = String(q.sort || 'update_time');
+  const rawSort = String(q.sort || 'create_time');
+  filters.sort = ['id', 'name', 'total_views', 'likes', 'addtime', 'create_time'].includes(rawSort)
+    ? rawSort
+    : 'create_time';
   filters.order = String(q.order || 'desc');
   filters.page = Math.max(1, Number(q.page) || 1);
   filters.pageSize = Number(q.pageSize) || 10;
@@ -136,7 +139,7 @@ function filtersToQuery(): Record<string, string> {
   if (filters.available) q.available = 'true';
   if (filters.banned) q.banned = 'true';
   if (filters.starred) q.starred = 'true';
-  if (filters.sort !== 'update_time') q.sort = filters.sort;
+  if (filters.sort !== 'create_time') q.sort = filters.sort;
   if (filters.order !== 'desc') q.order = filters.order;
   if (filters.page > 1) q.page = String(filters.page);
   if (filters.pageSize !== 10) q.pageSize = String(filters.pageSize);
@@ -586,8 +589,8 @@ const sortOptions = [
   { label: '标题', value: 'name' },
   { label: '浏览', value: 'total_views' },
   { label: '点赞', value: 'likes' },
-  { label: '元数据更新时间', value: 'update_time' },
-  { label: '元数据录入时间', value: 'create_time' },
+  { label: '本子更新时间', value: 'addtime' },
+  { label: '本地入库时间', value: 'create_time' },
 ];
 </script>
 

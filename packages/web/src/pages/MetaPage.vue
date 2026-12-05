@@ -86,7 +86,7 @@
                 <div class="jmt-dlg-field jmt-dlg-field--desc">
                   <span class="jmt-dlg-label">叙述：</span>
                   <div class="jmt-dlg-desc-wrap">
-                    <div class="jmt-dlg-desc xxx-text">{{ comic.description || '—' }}</div>
+                    <div class="jmt-dlg-desc xxx-text">{{ comic.description || '主站无简介，暂无其他来源。' }}</div>
                   </div>
                 </div>
                 <div class="jmt-dlg-field">
@@ -137,6 +137,7 @@
                 </div>
                 <div class="jmt-meta-chips"><span style="font-size:14px;color:#c4c4d6;margin-right:2px">作者：</span><span v-for="a in visibleAuthor" :key="a" class="jmz-chip jmz-chip--click xxx-text" role="link" tabindex="0" @click="onAuthorClick(a, $event)" @keyup.enter="onAuthorClick(a, $event)">{{ a }}</span><span v-if="comic.author?.length > SHOW_LIMIT" class="jmz-chip jmz-chip--click xxx-text" role="button" tabindex="0" @click="expandAuthor = !expandAuthor" @keyup.enter="expandAuthor = !expandAuthor">{{ expandAuthor ? '收起' : `+${comic.author.length - SHOW_LIMIT}` }}</span></div>
                 <p v-if="comic.description" class="jmt-meta-desc xxx-text">叙述：{{ comic.description }}</p>
+                <p v-else class="jmt-meta-desc xxx-text">叙述：主站无简介，暂无其他来源。</p>
                 <div v-if="comic" class="jmt-meta-stats">
                   <span class="jmz-stat-item xxx-text">更新时间：{{ fmtTime(comic.addtime) }}</span>
                   <span v-if="comic.total_views" class="jmz-stat-item xxx-text" style="margin-left:8px">
@@ -172,6 +173,9 @@
                 <button type="button" :class="{ on: activeTab === 'eps' }" role="tab" :aria-selected="activeTab === 'eps'" @click="activeTab = 'eps'">
                   章节列表 <em>{{ zipRows.length }}</em>
                 </button>
+                <button type="button" :class="{ on: activeTab === 'desc' }" role="tab" :aria-selected="activeTab === 'desc'" @click="activeTab = 'desc'">
+                  简介 <em>{{ descCount }}</em>
+                </button>
                 <button type="button" :class="{ on: activeTab === 'comments' }" role="tab" :aria-selected="activeTab === 'comments'" @click="activeTab = 'comments'">
                   评论区 <em>{{ commentTotal || comic?.comment_total || 0 }}</em>
                 </button>
@@ -182,9 +186,11 @@
                 <button type="button" :class="{ on: commentSort === 'likes' }" @click="shiftCommentSort('likes')">最多赞</button>
               </div>
               <span v-if="activeTab === 'eps'" class="jmt-dialog-hint">已下载 {{ readyTotal }} 话</span>
+              <span v-else-if="activeTab === 'desc'" class="jmt-dialog-hint">{{ descCount ? `${descCount} 个来源` : '未匹配到来源' }}</span>
             </div>
             <div v-else class="jmt-meta-tabs">
               <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'eps' }]" @click="activeTab = 'eps'">章节列表</span>
+              <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'desc' }]" @click="activeTab = 'desc'">简介<span v-if="descCount" style="margin-left:4px;opacity:.6">({{ descCount }})</span></span>
               <span :class="['jmt-meta-tab', { 'jmt-meta-tab--active': activeTab === 'comments' }]" @click="activeTab = 'comments'">漫画评论<span v-if="comic?.comment_total" style="margin-left:4px;opacity:.6">({{ comic?.comment_total }})</span></span>
             </div>
             <section v-if="activeTab === 'eps'" class="jmt-meta-zip">
@@ -272,6 +278,20 @@
               </div>
               <n-empty v-else description="无 ZIP 项" style="padding:20px 0" />
             </section>
+            <section v-else-if="activeTab === 'desc'" class="jmt-meta-desc">
+              <ComicDescriptions
+                :descriptions="descriptions"
+                :sources="scrapeSources"
+                :checks="scrapeChecks"
+                :logs="scrapeLogs"
+                :progress="scrapeProgress"
+                :running="scrapeRunning"
+                :busy="scraping"
+                @scrape="runScrape"
+                @manual="openManual"
+                @settings="openSettings('scrapers')"
+              />
+            </section>
             <section v-else class="jmt-meta-comments">
               <div class="jmt-cmt-form">
                 <div v-if="dialog" class="jmt-cmt-who">
@@ -303,8 +323,8 @@
                 <n-pagination :page="commentPage" :page-count="Math.max(commentPages, 1)" :page-size="1" size="small" :disabled="commentsLoading" @update:page="goCommentPage" />
                 <div style="flex:1" />
               </div>
-              <div ref="cmtListRef" class="jmt-cmt-list">
-                <n-spin :show="commentsLoading">
+              <div class="jmt-cmt-list">
+                <div ref="cmtListRef" class="jmt-cmt-scroll">
                   <div style="min-height:80px">
                   <RegionError v-if="commentsError" :message="commentsError" :loading="commentsLoading" @retry="loadComments(commentPage)" />
                   <template v-else-if="comments.length">
@@ -381,7 +401,10 @@
                 </template>
                 <n-empty v-if="!commentsLoading && !comments.length && !commentsError" description="暂无评论" />
                   </div>
-                </n-spin>
+                </div>
+                <div v-if="commentsLoading" class="jmt-cmt-loading">
+                  <n-spin size="medium" />
+                </div>
               </div>
               <footer v-if="dialog" class="jmt-cmt-foot">
                 <span class="jmt-cmt-foot-count">共 {{ commentTotal }} 条</span>
@@ -403,6 +426,31 @@
       </div>
       </n-spin>
     </div>
+
+    <n-modal
+      v-model:show="manualOpen"
+      preset="card"
+      title="手动补录简介"
+      style="width: 560px; max-width: 94vw"
+      :mask-closable="!savingManual"
+    >
+      <div class="jmt-manual">
+        <n-input
+          v-model:value="manualContent"
+          type="textarea"
+          placeholder="粘贴简介正文…"
+          :autosize="{ minRows: 6, maxRows: 12 }"
+        />
+        <n-input v-model:value="manualUrl" size="small" placeholder="原始页面地址（可选，http/https）" />
+        <div class="jmt-manual-hint">会以「手动补录」作为来源写入这本作品；重复补录覆盖上一条，不占用其他来源的 tab。</div>
+      </div>
+      <template #footer>
+        <div class="jmt-manual-foot">
+          <n-button size="small" :disabled="savingManual" @click="manualOpen = false">取消</n-button>
+          <n-button size="small" type="primary" :loading="savingManual" :disabled="savingManual || !manualContent.trim()" @click="saveManual">保存</n-button>
+        </div>
+      </template>
+    </n-modal>
   </div>
 </template>
 
@@ -415,10 +463,11 @@ import coinIcon from '@/assets/icons/JCOIN-01.png'
 import { getJson, postJson } from '@/api'
 import { useZipReader } from '@/composables/useZipReader'
 import RegionError from '@/components/RegionError.vue'
+import ComicDescriptions from '@/components/ComicDescriptions.vue'
 import { useJmLiveStore } from '@/stores/jmLive'
 import { useReadStore } from '@/stores/reads'
 import { useUserStore } from '@/stores/user'
-import type { Comic, ZipStatus } from '@/types'
+import type { Comic, ComicDescription, ComicScrapeLog, ZipStatus } from '@/types'
 
 const props = withDefaults(defineProps<{
   num?: string
@@ -666,6 +715,37 @@ function isRead(zipKey: string) {
 
 const loading = ref(true)
 const comic = ref<Comic | null>(null)
+/** 简介按来源汇总（JM 主站 + 刮削源），弹窗右侧「简介」tab 使用 */
+const descriptions = ref<ComicDescription[]>([])
+const descCount = computed(() => (descriptions.value || []).filter((d) => String(d?.content || '').trim()).length)
+/** 刮削源统计与单本运行记录（简介空态面板用） */
+const scrapeSources = ref<{
+  total: number
+  enabled: number
+  checked: number
+  list: { id: string; label: string; enabled: boolean }[]
+}>({ total: 0, enabled: 0, checked: 0, list: [] })
+const scrapeChecks = ref<ComicDescription[]>([])
+const scrapeLogs = ref<ComicScrapeLog[]>([])
+const scraping = ref(false)
+/** 当前这本的逐源刮削进度（全局 WS 推送，别的本的进度不混进来） */
+const scrapeProgress = computed(() => {
+  const p = live.scrapeProgress
+  if (!p || Number(p.comicId) !== albumNum.value) return null
+  return p
+})
+/** 这本当前正在并行刮削的源 id 列表（用于逐源显示加载态） */
+const scrapeRunning = computed(() => live.scrapeRunning[albumNum.value] || [])
+watch(scrapeProgress, (p) => {
+  if (!p) return
+  // 服务端每次都带上本轮已完成的全部记录，直接覆盖，不逐条追加
+  if (Array.isArray(p.logs)) scrapeLogs.value = p.logs as ComicScrapeLog[]
+}, { flush: 'sync' })
+const manualOpen = ref(false)
+const manualContent = ref('')
+const manualUrl = ref('')
+const savingManual = ref(false)
+const openSettings = inject<(tab?: string) => void>('jmzOpenSettings', () => {})
 const previewImages = computed(() => (comic.value?.images || []).slice(1))
 const visibleAuthor = computed(() => expandAuthor.value ? (comic.value?.author || []) : (comic.value?.author || []).slice(0, SHOW_LIMIT))
 const visibleTags = computed(() => expandTags.value ? (comic.value?.tags || []) : (comic.value?.tags || []).slice(0, SHOW_LIMIT))
@@ -686,6 +766,88 @@ function delPending(k: string) {
   const n = new Set(pend.value); n.delete(String(k)); pend.value = n
 }
 
+async function loadScrapeStatus(n: number) {
+  try {
+    const j = await getJson(`/comics/${n}/scrape-status`)
+    if (!j?.ok) return
+    scrapeLogs.value = Array.isArray(j.logs) ? j.logs : []
+    scrapeChecks.value = Array.isArray(j.checks) ? j.checks : []
+    if (j.sources) {
+      scrapeSources.value = {
+        total: Number(j.sources.total) || 0,
+        enabled: Number(j.sources.enabled) || 0,
+        checked: Number(j.sources.checked) || 0,
+        list: Array.isArray(j.sources.list) ? j.sources.list : [],
+      }
+    }
+  } catch {
+    // 记录读不到不影响详情；空态仍会显示“未尝试”
+  }
+}
+
+/** 底层自动按「标题 / 作者」在各源站内搜索，不需要用户填品番或地址 */
+async function runScrape() {
+  const n = albumNum.value
+  if (!Number.isFinite(n) || n < 1 || scraping.value) return
+  scraping.value = true
+  // 新一轮开始先清掉上一轮记录和进度，避免旧行和新行混在一起
+  scrapeLogs.value = []
+  live.clearScrapeProgress()
+  try {
+    const j = await postJson(`/comics/${n}/scrape-desc`, {})
+    if (!j?.ok) throw new Error(j?.message || '刮削失败')
+    descriptions.value = Array.isArray(j.descriptions) ? j.descriptions : descriptions.value
+    scrapeLogs.value = Array.isArray(j.logs) ? j.logs : []
+    scrapeChecks.value = Array.isArray(j.checks) ? j.checks : []
+    if (j.sources) {
+      scrapeSources.value = {
+        total: Number(j.sources.total) || 0,
+        enabled: Number(j.sources.enabled) || 0,
+        checked: Number(j.sources.checked) || 0,
+        list: Array.isArray(j.sources.list) ? j.sources.list : [],
+      }
+    }
+    const hit = descriptions.value.some((d) => String(d?.source || '') !== 'jm' && String(d?.content || '').trim())
+    if (hit) {
+      message.success('已刮到简介')
+    } else {
+      message.warning('这次没有匹配到简介，看下方逐源记录')
+    }
+  } catch (e: any) {
+    message.error(String(e?.message || e))
+    void loadScrapeStatus(n)
+  } finally {
+    scraping.value = false
+  }
+}
+
+function openManual() {
+  manualContent.value = ''
+  manualUrl.value = ''
+  manualOpen.value = true
+}
+
+async function saveManual() {
+  const n = albumNum.value
+  const content = manualContent.value.trim()
+  if (!Number.isFinite(n) || n < 1 || !content || savingManual.value) return
+  savingManual.value = true
+  try {
+    const j = await postJson(`/comics/${n}/descriptions`, {
+      content,
+      url: manualUrl.value.trim(),
+    })
+    if (!j?.ok) throw new Error(j?.message || '保存失败')
+    descriptions.value = Array.isArray(j.descriptions) ? j.descriptions : descriptions.value
+    manualOpen.value = false
+    message.success('已补录简介')
+  } catch (e: any) {
+    message.error(String(e?.message || e))
+  } finally {
+    savingManual.value = false
+  }
+}
+
 async function loadDetail(silent = false) {
   const n = albumNum.value
   if (!Number.isFinite(n) || n < 1) return
@@ -695,12 +857,14 @@ async function loadDetail(silent = false) {
       const j = await postJson(`/comics/${n}/fetch-meta`)
       if (!j.ok) throw new Error(j.msg || j.message || '加载失败')
       comic.value = j.comic
+      descriptions.value = Array.isArray(j.descriptions) ? j.descriptions : []
       if (j.comic) emit('title-changed', `${j.comic.name || ''}`)
       zipStatus.value = j.zipStatus || {}
     } else {
       const j = await getJson(`/comics/${n}`)
       if (!j.ok || !j.comic) throw new Error(j.msg || j.message || '加载失败')
       comic.value = j.comic
+      descriptions.value = Array.isArray(j.descriptions) ? j.descriptions : []
       if (j.comic) emit('title-changed', `${j.comic.name || ''}`)
       zipStatus.value = j.zipStatus || {}
     }
@@ -710,6 +874,7 @@ async function loadDetail(silent = false) {
     }
     readStore.checkReads(ids)
     if (comic.value?.comment_total) commentTotal.value = Number(comic.value.comment_total) || commentTotal.value
+    void loadScrapeStatus(n)
     if (props.dialog && !comments.value.length && !commentsLoading.value) void loadComments(1)
     const base = zipStatus.value
     const ws = live.zipByKey
@@ -2254,6 +2419,16 @@ function fmtBytes(n: number) {
   border-bottom-color: #4f7cff;
 }
 
+/* --- 简介（多来源 tab） --- */
+.jmt-meta-desc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 15px 14px;
+  overflow: hidden;
+}
+
 /* --- comments --- */
 .jmt-meta-comments {
   flex: 1;
@@ -2276,7 +2451,7 @@ function fmtBytes(n: number) {
 .jmt-cmt-list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2285,11 +2460,19 @@ function fmtBytes(n: number) {
   background: var(--jmz-panel);
   padding: 8px;
 }
+.jmt-cmt-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 .jmt-cmt-loading {
-  padding: 30px 0;
-  text-align: center;
-  color: var(--jmz-text-3);
-  font-size: 13px;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 17, 0.45);
 }
 .jmt-cmt-card {
   display: flex;
@@ -2481,5 +2664,22 @@ function fmtBytes(n: number) {
 }
 .jmt-cmt-emoji-item:hover {
   background: var(--jmz-border);
+}
+
+/* --- 手动补录简介 --- */
+.jmt-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.jmt-manual-hint {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--jmz-text-3);
+}
+.jmt-manual-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

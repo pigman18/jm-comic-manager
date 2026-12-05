@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>JM 刮削器 UI 原型</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0b0e; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { width: 1200px; margin: 0 auto; padding: 34px 0 60px; }
+  .head { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid #1d2028; padding-bottom: 16px; }
+  .title { font-size: 22px; font-weight: 750; letter-spacing: .5px; }
+  .sub { font-size: 12px; color: #6a707d; margin-bottom: 3px; }
+  .note { margin-top: 12px; font-size: 12px; color: #6a707d; line-height: 1.8; }
+  .note b { color: #9aa0ae; font-weight: 600; }
+
+  .item { margin-top: 30px; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .no { font-size: 11px; color: #8fa9f2; background: rgba(79,124,255,.12);
+    border: 1px solid #33426d; border-radius: 6px; padding: 3px 7px; letter-spacing: .5px; }
+  .name { font-size: 16px; font-weight: 700; }
+  .desc { font-size: 12px; color: #8d93a2; }
+  .open { margin-left: auto; font-size: 12px; color: #b9c9ff; text-decoration: none;
+    border: 1px solid #33426d; background: rgba(79,124,255,.10); border-radius: 7px; padding: 6px 12px; }
+  .frame { width: 900px; height: 563px; overflow: hidden; border: 1px solid #23262e; border-radius: 12px;
+    background: #07080a; position: relative; box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+  .frame iframe { border: 0; transform-origin: 0 0; }
+  .frame iframe.a1440 { width: 1440px; height: 900px; transform: scale(.625); }
+  .frame iframe.a1600 { width: 1600px; height: 900px; transform: scale(.5625); }
+
+  .toc { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .toc a { font-size: 11px; color: #9aa0ae; border: 1px solid #262a34; background: #14171e;
+    border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="title">JM 刮削器 UI 原型</div>
+    <div class="sub">按真实页面结构做的静态稿</div>
+  </div>
+  <div class="note">
+    3、4 号已按真实结构重做：<b>详情是 MetaPageDialog（960×720 弹窗，左栏 318px + 右侧分段 tab）</b>，不再是独立单页。<br>
+    5–8 号是「最近刮削记录」的 4 个入口/样式方案，均画了刮削中的逐源加载态；状态只保留绿色 200、红色 404。<br>
+    所有稿子都不接后端，直接改 HTML 里的文案就能看效果。
+  </div>
+
+  <div class="toc">
+    <a href="#p1">① 刮削源 · 分组列表</a>
+    <a href="#p2">② 刮削源 · 单源配置</a>
+    <a href="#p3">③ 详情弹窗 · 简介 tab</a>
+    <a href="#p4">④ 详情弹窗 · 简介空态</a>
+    <a href="#p5">⑤ 记录 · 底栏抽屉</a>
+    <a href="#p6">⑥ 记录 · 来源状态卡</a>
+    <a href="#p7">⑦ 记录 · 右侧抽屉</a>
+    <a href="#p8">⑧ 记录 · 时间线</a>
+  </div>
+
+  <div class="item" id="p1">
+    <div class="bar">
+      <span class="no">01</span>
+      <span class="name">设置 · 刮削源：分组 tab + 平铺列表</span>
+      <span class="desc">全部 / 可刮简介 / 仅映射 / 需配置</span>
+      <a class="open" href="1-刮削源-分组列表.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1440" src="1-刮削源-分组列表.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p2">
+    <div class="bar">
+      <span class="no">02</span>
+      <span class="name">设置 · 刮削源：左列表 + 右按需配置</span>
+      <span class="desc">源只声明自己的字段，没有 Token 就不出现输入框</span>
+      <a class="open" href="2-刮削源-单源配置.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1440" src="2-刮削源-单源配置.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p3">
+    <div class="bar">
+      <span class="no">03</span>
+      <span class="name">详情弹窗：右栏「简介」分段 tab</span>
+      <span class="desc">章节列表 / 简介 / 评论区，内层按来源切换</span>
+      <a class="open" href="3-详情弹窗-简介tab.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="3-详情弹窗-简介tab.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p4">
+    <div class="bar">
+      <span class="no">04</span>
+      <span class="name">详情弹窗：简介为空时的状态</span>
+      <span class="desc">抓取进度、逐源结果、重试与手动补录</span>
+      <a class="open" href="4-详情弹窗-简介空态.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="4-详情弹窗-简介空态.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p5">
+    <div class="bar">
+      <span class="no">05</span>
+      <span class="name">记录 · 方案 A：底栏记录抽屉</span>
+      <span class="desc">工具栏「刮削记录 3」入口，底部实时抽屉按 tab 顺序排列</span>
+      <a class="open" href="5-刮削记录-方案A-底栏抽屉.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="5-刮削记录-方案A-底栏抽屉.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p6">
+    <div class="bar">
+      <span class="no">06</span>
+      <span class="name">记录 · 方案 B：来源状态卡</span>
+      <span class="desc">三个来源卡片直接显示 200 / 404 / 刮削中，不另开记录表</span>
+      <a class="open" href="6-刮削记录-方案B-来源状态卡.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="6-刮削记录-方案B-来源状态卡.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p7">
+    <div class="bar">
+      <span class="no">07</span>
+      <span class="name">记录 · 方案 C：右侧记录抽屉</span>
+      <span class="desc">标题栏「记录 3」入口，抽屉内显示实时进度与逐源明细</span>
+      <a class="open" href="7-刮削记录-方案C-右侧抽屉.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="7-刮削记录-方案C-右侧抽屉.html" scrolling="no"></iframe></div>
+  </div>
+
+  <div class="item" id="p8">
+    <div class="bar">
+      <span class="no">08</span>
+      <span class="name">记录 · 方案 D：时间线折叠卡</span>
+      <span class="desc">内容下方「最近刮削」表头即入口，展开为纵向时间线</span>
+      <a class="open" href="8-刮削记录-方案D-时间线.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe class="a1600" src="8-刮削记录-方案D-时间线.html" scrolling="no"></iframe></div>
+  </div>
+</div>
+</body>
+</html>

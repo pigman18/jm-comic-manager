@@ -29,6 +29,7 @@
     "to-ico": "^1.1.5"
   },
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "opencc-js": "^1.4.2"
   }
 }

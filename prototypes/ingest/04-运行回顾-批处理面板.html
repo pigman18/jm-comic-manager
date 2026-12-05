@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>运行回顾 · 批处理面板</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #07080a; }
+body { color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+.canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+.app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; position: relative; z-index: 10; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.app-title { font-size: 13px; font-weight: 650; }
+.app-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #6a707d; }
+.auto-pill { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; border: 1px solid #33426d; background: rgba(79,124,255,.10); color: #c9d7ff; font-size: 12px; font-weight: 600; }
+.auto-pill b { min-width: 15px; height: 16px; padding: 0 4px; border-radius: 4px; background: rgba(79,124,255,.28); color: #dce6ff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: #7d9bff; box-shadow: 0 0 0 3px rgba(79,124,255,.12); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+.body-bg { display: flex; height: 846px; }
+.content { flex: 1; min-width: 0; padding: 18px 20px; }
+
+.page-cap { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.page-cap-num { font-size: 11px; color: #8fa9f2; border: 1px solid #33426d; background: rgba(79,124,255,.12); border-radius: 6px; padding: 3px 7px; }
+.page-title { font-size: 17px; font-weight: 700; margin-left: 6px; }
+.page-desc { font-size: 12px; color: #6a707d; margin-left: 4px; padding-top: 3px; }
+
+.panel { border: 1px solid #232730; border-radius: 11px; background: #0e1015; overflow: hidden; }
+.panel-head { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #1d2028; }
+.panel-title { font-size: 13px; font-weight: 650; }
+.panel-sub { font-size: 10.5px; color: #565c69; padding-top: 2px; }
+.panel-sp { flex: 1; }
+.pill { height: 20px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 5px; font-size: 10.5px; }
+.pill.run { color: #5fd7a6; border: 1px solid rgba(48,196,141,.28); background: rgba(48,196,141,.08); }
+.pill.run .d { width: 5px; height: 5px; border-radius: 50%; background: #30c48d; }
+.pill.done { color: #9aa0ae; border: 1px solid #2a2f3a; background: #14171e; }
+.pill .count { color: #aebfff; }
+
+.batch-list { padding: 10px 14px 12px; }
+.batch-row { border: 1px solid #1f242e; border-radius: 9px; background: #0c0f15; margin-bottom: 8px; overflow: hidden; }
+.batch-meta { display: flex; align-items: center; gap: 9px; padding: 8px 11px; }
+.batch-ico { width: 22px; height: 22px; border-radius: 5px; background: #1d2737; color: #aebfff; font-size: 11px; display: grid; place-items: center; flex: none; }
+.batch-name { font-size: 12.5px; font-weight: 600; color: #cfd6e4; }
+.batch-route { font-family: Consolas, monospace; font-size: 10px; color: #5f6675; margin-left: 2px; }
+.batch-cursor { font-size: 10px; color: #7d9bff; font-family: Consolas, monospace; }
+.batch-sp { flex: 1; }
+.batch-new { font-size: 11px; }
+.batch-new b { font-size: 13px; font-weight: 700; }
+.batch-new .up { color: #5fd7a6; }
+.batch-new .dupe { color: #8d93a2; font-size: 10.5px; }
+.batch-bar { height: 4px; background: #1d222c; }
+.batch-bar i { display: block; height: 4px; background: linear-gradient(90deg, #3f6df0, #7d9bff); }
+.batch-bar i.green { background: linear-gradient(90deg, #2a9969, #5fd7a6); }
+.batch-foot { display: flex; align-items: center; gap: 10px; padding: 7px 11px 8px; border-top: 1px solid #171b23; font-size: 10px; color: #5f6675; }
+.batch-foot .summary { color: #8d93a2; }
+.batch-foot .eta { margin-left: auto; font-family: Consolas, monospace; }
+.batch-foot .mini-dots i { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+.batch-foot .mini-dots i.ok { background: #30c48d; }
+.batch-foot .mini-dots i.no { background: #5f6675; }
+
+.queue-tip { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 13px; border: 1px dashed #252b36; border-radius: 8px; font-size: 11px; color: #6f7686; line-height: 1.6; }
+.queue-tip b { color: #b6bcc9; font-weight: 600; }
+.queue-tip .hl { color: #f5c96b; }
+
+.summary-card { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 12px; }
+.sum-item { border: 1px solid #232730; border-radius: 9px; background: #0e1015; padding: 10px 12px; }
+.sum-item b { display: block; font-size: 17px; font-weight: 700; }
+.sum-item b.green { color: #5fd7a6; }
+.sum-item b.blue { color: #aebfff; }
+.sum-item b.amber { color: #f5c96b; }
+.sum-item span { display: block; margin-top: 2px; font-size: 11px; color: #6a707d; }
+.btn { height: 28px; padding: 0 13px; border-radius: 7px; border: 1px solid #2c313d; background: #14171e; color: #aab1c1; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-right"><span class="auto-pill"><span class="pulse"></span>入库 4 块 · 第 2 批</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="content">
+      <div class="page-cap"><span class="page-cap-num">04</span><span class="page-title">作品入库 · 批量运行</span><span class="page-desc">每个块按各自抓取方式推进，以「批次」为单位写库</span></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">当前批次</span><span class="panel-sub">第 2 批 · 2026-12-04 12:44</span><span class="panel-sp"></span>
+          <span class="pill run"><span class="d"></span>抓取中</span>
+          <button class="btn">暂停</button><button class="btn">中止本批</button>
+        </div>
+        <div class="batch-list">
+          <div class="batch-row">
+            <div class="batch-meta">
+              <span class="batch-ico">搜</span>
+              <span class="batch-name">关键字「明日方舟」</span><span class="batch-route">/search o=mr</span>
+              <span class="batch-cursor">断点 页 3 / 22</span>
+              <span class="batch-sp"></span>
+              <span class="batch-new"><b class="up">+132</b> 本入库 <span class="dupe">(跳过 28 已有)</span></span>
+            </div>
+            <div class="batch-bar"><i style="width:63%"></i></div>
+            <div class="batch-foot"><span class="summary">抓 2 页 · 全新 132 · 跳过已有 28</span><span class="mini-dots"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i class="no"></i></span><span class="eta">ETA 30 秒 · 已抓 63%</span></div>
+          </div>
+          <div class="batch-row">
+            <div class="batch-meta">
+              <span class="batch-ico">新</span>
+              <span class="batch-name">最新发布</span><span class="batch-route">/latest</span>
+              <span class="batch-cursor">水位 1495511</span>
+              <span class="batch-sp"></span>
+              <span class="batch-new"><b class="up">+8</b> 本入库 <span class="dupe">(跳过 72 已有)</span></span>
+            </div>
+            <div class="batch-bar"><i style="width:12%"></i></div>
+            <div class="batch-foot"><span class="summary">前 5 页 · 本篇 8 全新 · 72 已在库</span><span class="mini-dots"><i class="ok"></i></span><span class="eta">刚起步</span></div>
+          </div>
+          <div class="batch-row">
+            <div class="batch-meta">
+              <span class="batch-ico">连</span>
+              <span class="batch-name">每日连载 · 周一</span><span class="batch-route">/serialization date=1</span>
+              <span class="batch-cursor">全部 43 本已扫</span>
+              <span class="batch-sp"></span>
+              <span class="batch-new"><b class="up">+0</b> 本入库 <span class="dupe">(跳过 43 已有)</span></span>
+            </div>
+            <div class="batch-bar"><i class="green" style="width:100%"></i></div>
+            <div class="batch-foot"><span class="summary">固定集合完成 · 本轮无新书</span><span class="eta">1 秒前</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="sum-item"><b class="green">+140</b><span>新增入库</span></div>
+        <div class="sum-item"><b class="blue">3 / 4</b><span>块已完成</span></div>
+        <div class="sum-item"><b class="amber">1,089</b><span>库内已入库</span></div>
+        <div class="sum-item"><b>978,431</b><span>全库总量</span></div>
+      </div>
+
+      <div class="queue-tip">
+        <span>🔔</span><span>去重口径：<b>新书 INSERT DO NOTHING</b>，老书一行不动。<b>薄快照</b>只写 id/名/封面/时间，不覆盖已有完整元数据；需要系列/标签/评分数交给「元数据补全」任务调 /album 补。<br>块按顺序串行，每轮抓满「页数上限」后歇一下，失败从断点续翻，不从头重扫。</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

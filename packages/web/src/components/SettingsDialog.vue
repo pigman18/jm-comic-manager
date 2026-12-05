@@ -2,10 +2,10 @@
   <n-modal
     :show="show"
     :mask-closable="!saving"
-    style="width: 680px; max-width: 92vw"
+    :auto-focus="false"
     @update:show="emit('update:show', $event)"
   >
-    <div class="jmz-dialog" style="height: min(500px, 88vh); max-height: min(700px, 88vh)">
+    <div class="jmz-dialog" style="width: 1040px; max-width: 94vw; height: min(640px, 90vh); max-height: min(860px, 92vh)">
       <div class="jmz-dialog__head">
         <span class="jmz-dialog__title">设置</span>
         <span class="jmz-dialog__spacer" />
@@ -14,7 +14,7 @@
         </button>
       </div>
 
-      <div class="jmz-dialog__body jmz-dialog__body--scroll">
+      <div class="jmz-dialog__body jmz-dialog__body--settings">
         <div v-if="loading" class="jmz-settings-loading">
           <n-spin size="medium" />
         </div>
@@ -40,6 +40,14 @@
               </div>
               <div class="jmz-ai-test-hint">会发一条「你好」的最小请求验证地址与密钥，不消耗检索工具。</div>
             </template>
+
+            <template #automation>
+              <AutomationTaskPanel ref="automationRef" />
+            </template>
+
+            <template #ingest>
+              <IngestTaskPanel ref="ingestRef" />
+            </template>
           </ConfigForm>
 
           <n-alert v-if="errorMsg" type="error" :show-icon="true" closable @close="errorMsg = ''">
@@ -60,19 +68,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { NIcon } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import { getJson, postJson } from '@/api'
 import ConfigForm, { type ConfigField } from '@/components/ConfigForm.vue'
+import AutomationTaskPanel from '@/components/automation/AutomationTaskPanel.vue'
+import IngestTaskPanel from '@/components/ingest/IngestTaskPanel.vue'
 import { useMessage } from 'naive-ui'
 
-const props = defineProps<{ show: boolean }>()
+const props = defineProps<{ show: boolean; tab?: string }>()
 const emit = defineEmits<{
   'update:show': [v: boolean]
 }>()
 
 const formRef = ref<any>(null)
+const automationRef = ref<any>(null)
+const ingestRef = ref<any>(null)
 const fields = ref<ConfigField[]>([])
 const values = ref<Record<string, any>>({})
 const originValues = ref<Record<string, any>>({})
@@ -129,7 +141,12 @@ async function loadConfig() {
   }
 }
 
-watch(() => props.show, (v) => { if (v) loadConfig() })
+watch(() => props.show, async (v) => {
+  if (!v) return
+  await loadConfig()
+  await nextTick()
+  formRef.value?.setGroup?.(props.tab || 'basic')
+})
 
 /** 用当前表单里的值测连接，不要求先保存 */
 async function testAi() {
@@ -162,6 +179,14 @@ async function handleSave() {
   const needRestart = restartDirty.value.length > 0
   const restartLabels = restartDirty.value.map((f) => f.label)
   try {
+    // 刮削源视图已并入 AutomatonTaskPanel，且面板常驻挂载：
+    // 若用户停在「刮削源」，把当前编辑的源配置一并落盘
+    const automationOk = await (automationRef.value?.saveActive?.() ?? true)
+    if (!automationOk) return
+    const scraperOk = await (automationRef.value?.saveScrapers?.() ?? true)
+    if (!scraperOk) return
+    const ingestOk = await (ingestRef.value?.saveActive?.() ?? true)
+    if (!ingestOk) return
     const j = await postJson('/config', { values: latest.value })
     if (!j.ok) {
       errorMsg.value = j.message || '保存失败'
@@ -196,6 +221,12 @@ async function handleSave() {
   justify-content: center;
   min-height: 180px;
 }
+/* 设置窗内容由左侧导航撑满，取消 body 的内边距与纵向滚动（内容区自己滚） */
+.jmz-dialog__body--settings {
+  padding: 0;
+  overflow: hidden;
+}
+.jmz-dialog__body--settings .jmz-cfg--nav { height: 100%; }
 .jmz-restart-banner {
   padding: 9px 12px;
   margin-bottom: 10px;
@@ -204,13 +235,13 @@ async function handleSave() {
   background: rgba(245, 185, 66, 0.08);
 }
 .jmz-restart-banner-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   color: #f5c96b;
 }
 .jmz-restart-banner-fields {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #c9a65f;
 }
 .jmz-ai-test {
@@ -222,11 +253,11 @@ async function handleSave() {
   padding-top: 4px;
 }
 .jmz-ai-test-ok {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--jmz-ok);
 }
 .jmz-ai-test-err {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--jmz-err);
   max-width: 100%;
   overflow: hidden;
@@ -234,12 +265,12 @@ async function handleSave() {
   white-space: nowrap;
 }
 .jmz-ai-test-reply {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--jmz-text-3);
 }
 .jmz-ai-test-hint {
   grid-column: 1 / -1;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--jmz-text-3);
   margin-top: -6px;
   padding-bottom: 2px;

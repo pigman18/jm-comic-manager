@@ -45,6 +45,14 @@ export async function putJson(path: string, body: any = {}) {
   }))
 }
 
+export async function patchJson(path: string, body: any = {}) {
+  return parseJson(await fetch(`${API}${path}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }))
+}
+
 export async function delJson(path: string) {
   return parseJson(await fetch(`${API}${path}`, { method: 'DELETE' }))
 }

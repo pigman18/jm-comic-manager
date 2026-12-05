@@ -31,6 +31,9 @@ body,
 #app {
   margin: 0;
   min-height: 100vh;
+  /* 桌面端定高外壳，页面各自内部滚动；禁止窗口级滚动条。
+     避免 n-modal 用遮罩关闭时把 html overflow 还原成 visible，导致背景页被撑出滚动条 */
+  overflow: hidden;
 }
 
 
@@ -145,6 +148,44 @@ body {
   text-align: center;
   font-size: 13px;
   color: var(--jmz-text-3);
+}
+
+/* ── 全局弹窗毛玻璃 ──
+   Naive UI 的 n-modal 会 teleport 到 body：遮罩 .n-modal-mask，容器 .n-modal。
+   统一做：遮罩加深 + 磨砂模糊；弹窗面板半透明 + 背景模糊，透过可见一层光晕。 */
+:root {
+  --jmz-blur-sat: 1.15;
+}
+.n-modal-mask {
+  background: rgba(5, 6, 9, 0.55) !important;
+  backdrop-filter: blur(10px) saturate(var(--jmz-blur-sat)) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(var(--jmz-blur-sat)) !important;
+}
+.n-modal {
+  backdrop-filter: blur(22px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+}
+/* 面板自身：半透明底 + 内发光，让模糊透出的光散在边缘 */
+.n-modal .jmz-dialog,
+.n-modal .jmt-meta-dialog,
+.n-modal .jmz-auto-runs-dialog {
+  background: rgba(18, 20, 26, 0.68);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+/* preset="card" 的弹窗（批量下载 / 登录 / MetaPage 的 n-card） */
+.n-modal .n-card {
+  background: rgba(18, 20, 26, 0.72);
+  backdrop-filter: blur(14px) saturate(1.18);
+  -webkit-backdrop-filter: blur(14px) saturate(1.18);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--jmz-border-hi);
+  border-radius: var(--jmz-radius-lg);
 }
 
 /* ── 弹窗外壳：设置窗与下载任务窗共用同一套头 / 身 / 脚 ── */

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #07080a; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas { width: 1440px; height: 900px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 420px at 18% 0%, rgba(79,124,255,.10), transparent 70%),
+      radial-gradient(700px 380px at 88% 8%, rgba(48,196,141,.06), transparent 70%),
+      #0a0b0e;
+  }
+  .page-head { height: 56px; display: flex; align-items: center; gap: 26px; padding: 0 26px;
+    border-bottom: 1px solid #191c23; color: #9aa0ae; font-size: 13px; }
+  .logo { font-weight: 800; letter-spacing: .5px; color: #e9ebf0; font-size: 15px; }
+  .nav { display: flex; gap: 20px; }
+  .nav .on { color: #e9ebf0; }
+  .spacer { flex: 1; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #23262e; background: #12141a; }
+
+  .dialog { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%);
+    width: 900px; height: 566px; display: flex; flex-direction: column;
+    background: #12141a; border: 1px solid #262932; border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.02); overflow: hidden; }
+  .d-head { height: 52px; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid #1d2028; }
+  .d-title { font-size: 14px; font-weight: 650; letter-spacing: .3px; }
+  .d-close { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; border: 1px solid #23262e;
+    background: #161922; display: grid; place-items: center; color: #8a90a0; font-size: 13px; }
+
+  .tabs { display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid #1d2028; }
+  .tab { padding: 7px 12px 9px; font-size: 13px; color: #8d93a2; border-radius: 8px 8px 0 0; }
+  .tab.on { color: #e9ebf0; background: linear-gradient(180deg, rgba(79,124,255,.14), rgba(79,124,255,.04));
+    box-shadow: inset 0 -2px 0 #4f7cff; font-weight: 650; }
+
+  .body { flex: 1; padding: 14px 18px; overflow: hidden; display: flex; flex-direction: column; }
+
+  .scr-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .scr-title { font-size: 13px; font-weight: 650; }
+  .scr-hint { font-size: 11px; color: #6a707d; margin-left: auto; }
+
+  .sub-tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; }
+  .pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #262a34; background: #14171e;
+    color: #9aa0ae; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .pill.on { border-color: #3a4a78; background: rgba(79,124,255,.13); color: #c7d5ff; }
+  .pill .n { font-size: 11px; color: #6a707d; }
+  .pill.on .n { color: #8fa9f2; }
+
+  .thead { display: grid; grid-template-columns: 10px 214px 78px 1fr 104px 34px; gap: 12px;
+    padding: 0 14px 8px; font-size: 10px; color: #4d525f; letter-spacing: .4px; }
+  .thead span:nth-child(3) { padding-left: 2px; }
+  .thead span:nth-child(5), .thead span:nth-child(6) { text-align: right; }
+  .thead span:nth-child(5), .thead span:nth-child(6) { text-align: right; }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+
+  .row { display: grid; grid-template-columns: 10px 214px 78px 1fr 104px 34px; align-items: center; gap: 12px;
+    padding: 11px 14px; background: #151820; border: 1px solid #232730; border-radius: 10px; }
+  .row.off { opacity: .66; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #30c48d; box-shadow: 0 0 8px rgba(48,196,141,.7); }
+  .dot.off { background: #4a4f5c; box-shadow: none; }
+
+  .name-wrap { min-width: 0; }
+  .name { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .host { margin-top: 3px; font-size: 11px; color: #6a707d; font-family: Consolas, monospace; }
+
+  .cap { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; font-size: 10px;
+    border-radius: 5px; border: 1px solid transparent; font-weight: 500; letter-spacing: .2px; white-space: nowrap; }
+  .cap-full { color: #5fd7a6; background: rgba(48,196,141,.10); border-color: rgba(48,196,141,.28); }
+  .cap-blurb { color: #f0c069; background: rgba(245,185,66,.10); border-color: rgba(245,185,66,.26); }
+  .cap-map { color: #8d93a2; background: rgba(140,150,170,.10); border-color: rgba(140,150,170,.22); }
+
+  .col-sync { font-size: 11px; color: #8d93a2; min-width: 0; }
+  .col-sync b { font-weight: 600; color: #b6bcc9; }
+  .col-sync .fail { color: #f06060; }
+
+  .act { display: flex; justify-content: flex-end; }
+  .auth-btn { height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid #2f3542; background: #161a22;
+    color: #a8b0c2; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; }
+  .auth-btn .key { font-size: 10px; color: #7d9bff; }
+  .no-auth { font-size: 10px; color: #4d525f; }
+
+  .sw { width: 34px; height: 18px; border-radius: 999px; background: #2b303c; position: relative; justify-self: end; }
+  .sw.on { background: rgba(79,124,255,.85); }
+  .sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .sw.on i { left: 18px; }
+
+  .d-foot { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-top: 1px solid #1d2028; background: #101218; }
+  .d-foot .sp { flex: 1; }
+  .btn { height: 30px; padding: 0 14px; border-radius: 8px; font-size: 12px; border: 1px solid #2a2f3a; background: #171a22; color: #c5cad6; }
+  .btn.primary { background: #4f7cff; border-color: #4f7cff; color: #fff; font-weight: 600; }
+  .foot-note { font-size: 11px; color: #565c69; }
+
+  .tag-note { position: absolute; left: 26px; bottom: 24px; font-size: 11px; color: #4b5161; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="page-head">
+    <div class="logo">JM</div>
+    <div class="nav"><span class="on">首页</span><span>目录</span><span>下载</span><span>设置</span></div>
+    <div class="spacer"></div>
+    <div class="icon-btn"></div>
+  </div>
+
+  <div class="dialog">
+    <div class="d-head">
+      <div class="d-title">设置</div>
+      <div class="d-close">✕</div>
+    </div>
+    <div class="tabs">
+      <div class="tab">基础</div><div class="tab">网络</div><div class="tab">高级</div>
+      <div class="tab">下载</div><div class="tab">AI</div><div class="tab on">刮削源</div>
+    </div>
+
+    <div class="body">
+      <div class="scr-head">
+        <div class="scr-title">简介刮削</div>
+        <div class="scr-hint">启用的源按能力顺序回填；同一作品每源保留一条</div>
+      </div>
+
+      <div class="sub-tabs">
+        <span class="pill on">全部 <span class="n">5</span></span>
+        <span class="pill">可刮简介 <span class="n">2</span></span>
+        <span class="pill">仅映射 <span class="n">2</span></span>
+        <span class="pill">需配置 <span class="n">2</span></span>
+      </div>
+
+      <div class="thead">
+        <span></span><span>来源站点</span><span>能力</span><span>最近刮削</span><span>鉴权</span><span>启用</span>
+      </div>
+
+      <div class="list">
+        <div class="row">
+          <span class="dot"></span>
+          <div class="name-wrap">
+            <div class="name">hitomi-dojin</div>
+            <div class="host">hitomi-dojin.com</div>
+          </div>
+          <div><span class="cap cap-full">完整简介</span></div>
+          <div class="col-sync">上次成功 <b>8 分钟前</b> · 已回填 <b>1,204</b> 本</div>
+          <div class="act"><span class="no-auth">无参数</span></div>
+          <div class="sw on"><i></i></div>
+        </div>
+
+        <div class="row">
+          <span class="dot"></span>
+          <div class="name-wrap">
+            <div class="name">わくてか速報</div>
+            <div class="host">book.livedoor.jp</div>
+          </div>
+          <div><span class="cap cap-full">完整简介</span></div>
+          <div class="col-sync">上次成功 <b>1 小时前</b> · <span class="fail">12 次失败</span>（直连被重置）</div>
+          <div class="act"><button class="auth-btn"><span class="key">◈</span>代理</button></div>
+          <div class="sw on"><i></i></div>
+        </div>
+
+        <div class="row">
+          <span class="dot"></span>
+          <div class="name-wrap">
+            <div class="name">ツマグイ</div>
+            <div class="host">hitotumakansatu.net</div>
+          </div>
+          <div><span class="cap cap-blurb">摘要</span></div>
+          <div class="col-sync">上次成功 <b>3 小时前</b> · 已回填 <b>86</b> 本</div>
+          <div class="act"><span class="no-auth">无参数</span></div>
+          <div class="sw on"><i></i></div>
+        </div>
+
+        <div class="row off">
+          <span class="dot off"></span>
+          <div class="name-wrap">
+            <div class="name">raw0105</div>
+            <div class="host">raw0105.wew.jp</div>
+          </div>
+          <div><span class="cap cap-map">仅映射</span></div>
+          <div class="col-sync">未启用 · 用于「标题 → 品番」</div>
+          <div class="act"><button class="auth-btn"><span class="key">◈</span>Cookie</button></div>
+          <div class="sw"><i></i></div>
+        </div>
+
+        <div class="row off">
+          <span class="dot off"></span>
+          <div class="name-wrap">
+            <div class="name">comic2026</div>
+            <div class="host">comic2026.wew.jp</div>
+          </div>
+          <div><span class="cap cap-map">仅映射</span></div>
+          <div class="col-sync">未启用 · 用于「标题 → 品番」</div>
+          <div class="act"><button class="auth-btn"><span class="key">◈</span>Cookie</button></div>
+          <div class="sw"><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-foot">
+      <span class="foot-note">代理是全局设置，源内只放该站独有的鉴权</span>
+      <span class="sp"></span>
+      <button class="btn">取消</button>
+      <button class="btn primary">保存</button>
+    </div>
+  </div>
+
+  <div class="tag-note">原型 1 / 4 · 刮削源：分组 tab + 按需鉴权入口</div>
+</div>
+</body>
+</html>
+
+

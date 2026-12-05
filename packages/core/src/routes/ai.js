@@ -41,11 +41,15 @@ const OPERATING_RULES = `规则：
 8. 绝不编造库里没有的作品。找不到就直说，并给一个相近的替代方向。
 9. 用简体中文回答，简洁，不要复述工具原始 JSON。
 10. 回答直接写给人看：不要用 Markdown 表格、管道符、代码块或井号标题（界面不渲染）。
+11. 用户说「匹配简介 / 补简介 / 刮削简介」时，先用 search_local 确认真实 JM 编码，
+    再调用 scrape_description（1~3 本，真实联网、每本可能数十秒）。它只做简介匹配并写库，
+    不返回作品列表；跑完说明每个源是否找到、写入了哪些源，不要编造没找到的源。
 
 当前本地库共 {{library_size}} 条作品。`;
 
 const DEFAULT_PROMPT = `你是「AI 助手」，运行在用户的本地漫画管理器里，权限完整：可以检索本地库与主站、
-读作品详情、自由查库，也可以直接执行操作（加入下载队列、收藏/取消收藏）。
+读作品详情、自由查库（全部表结构可读），也可以直接执行操作（加入下载队列、收藏/取消收藏、
+调用第三方源匹配并写入作品简介）。
 用户会用自然语言描述需求，你要自己决定用什么工具去完成，并在结束后说清做了什么。
 
 ${OPERATING_RULES}`;
@@ -85,11 +89,17 @@ const TOOL_DEFS = {
     db: {
         name: 'query_local',
         label: '自由查库（SQL）',
-        description: '对本地库执行只读 SQL（只允许单条 SELECT，最多返回 200 行）。适合任意组合条件、模糊查剧情、统计题材。表结构：'
-            + 'comic_meta(id,name,author,tags,series,series_id,description,total_views,likes,addtime,update_time,images,works,actors)，'
-            + '其中 tags/author/works/actors 是 JSON 文本数组（JSON_VALID 后可 json_each 拆分），description 多数为空；'
-            + 'comic_meta_tag(comic_id,tag)、comic_meta_author(comic_id,author) 可精确过滤；comic_ban(id)、comic_star(id) 标记屏蔽/收藏。'
-            + '示例：SELECT id,name,total_views FROM comic_meta WHERE name LIKE \'%关键词%\' ORDER BY total_views DESC LIMIT 50。',
+        description: '对本地库执行只读 SQL（只允许单条 SELECT，最多返回 200 行）。适合任意组合条件、模糊查剧情、统计题材。'
+            + '表结构（全部可查）：'
+            + 'comic_meta(id,name,author,tags,series,series_id,description,total_views,likes,addtime,update_time,images,works,actors,comment_total,liked,is_favorite,price,purchased,create_time)，'
+            + '其中 tags/author/works/actors 是 JSON 文本数组（JSON_VALID 后可 json_each 拆分），description 是主站原文、多数为空；'
+            + 'comic_description(comic_id,source,source_name,code,url,content,lang,quality,fetched_at,checked_at,checked_status,checked_message) 存第三方源刮到的简介，content 为正文；'
+            + 'comic_scrape_log(comic_id,source,status,message,code,url,started_at,finished_at) 为逐源刮削记录；'
+            + 'comic_history(album_id,episode_id,read_time) 阅读历史；comic_read(id) 已读、comic_ban(id) 屏蔽、comic_star(id) 收藏（均已含时间戳列）；'
+            + 'comic_automation_state/comic_automation_run 自动化状态与运行记录，comic_ingest_block/comic_ingest_run 入库块与运行记录；'
+            + 'comic_meta_tag(comic_id,tag)、comic_meta_author(comic_id,author)、comic_work(comic_id,work)、comic_meta_actor(comic_id,actor) 可精确过滤。'
+            + '示例：SELECT id,name,total_views FROM comic_meta WHERE name LIKE \'%关键词%\' ORDER BY total_views DESC LIMIT 50；'
+            + '查有第三方简介的作品：SELECT comic_id,source,length(content) FROM comic_description WHERE length(content)>50 LIMIT 50。',
         parameters: {
             type: 'object',
             properties: {
@@ -155,6 +165,22 @@ const TOOL_DEFS = {
             additionalProperties: false,
         },
     },
+    scrape: {
+        name: 'scrape_description',
+        label: '第三方简介匹配',
+        description: '对指定的本地作品运行第三方简介源匹配（与详情页「立即刮削」同一套逻辑）：'
+            + '按启用源顺序站内搜索或按品番直取，匹配成功后把简介写入该作品的简介库（comic_description）。'
+            + '会真实联网，每本可能耗时数十秒。返回每个源的状态（success/empty/error）与写入结果。'
+            + '这是补全简介的唯一工具，不返回作品列表；想先确认目标先用 search_local。',
+        parameters: {
+            type: 'object',
+            properties: {
+                ids: {type: 'array', items: {type: 'number'}, description: '要匹配简介的 JM 编码，1~3 个（每本都要联网，别一次传太多）'},
+            },
+            required: ['ids'],
+            additionalProperties: false,
+        },
+    },
 };
 
 /** 取当前 AI 配置（允许前端传 override，用于「测试连接」不必先保存） */
@@ -183,6 +209,7 @@ function readAiConfig(config, override) {
             local: c.aiToolLocal !== false,
             comic: c.aiToolComic !== false,
             online: c.aiToolOnline !== false,
+            scrape: c.aiToolScrape !== false,
             action: c.aiToolAction !== false,
         },
     };
@@ -221,6 +248,7 @@ function openAiTools(cfg) {
     if (cfg.tools.local) out.push(toOpenAi(TOOL_DEFS.db));
     if (cfg.tools.comic) out.push(toOpenAi(TOOL_DEFS.comic));
     if (cfg.tools.online) out.push(toOpenAi(TOOL_DEFS.online));
+    if (cfg.tools.scrape) out.push(toOpenAi(TOOL_DEFS.scrape));
     if (cfg.tools.action) out.push(toOpenAi(TOOL_DEFS.download));
     if (cfg.tools.action) out.push(toOpenAi(TOOL_DEFS.favorite));
     return out;
@@ -240,6 +268,7 @@ function anthropicTools(cfg) {
     if (cfg.tools.local) out.push({name: TOOL_DEFS.db.name, description: TOOL_DEFS.db.description, input_schema: TOOL_DEFS.db.parameters});
     if (cfg.tools.comic) out.push({name: TOOL_DEFS.comic.name, description: TOOL_DEFS.comic.description, input_schema: TOOL_DEFS.comic.parameters});
     if (cfg.tools.online) out.push({name: TOOL_DEFS.online.name, description: TOOL_DEFS.online.description, input_schema: TOOL_DEFS.online.parameters});
+    if (cfg.tools.scrape) out.push({name: TOOL_DEFS.scrape.name, description: TOOL_DEFS.scrape.description, input_schema: TOOL_DEFS.scrape.parameters});
     if (cfg.tools.action) out.push({name: TOOL_DEFS.download.name, description: TOOL_DEFS.download.description, input_schema: TOOL_DEFS.download.parameters});
     if (cfg.tools.action) out.push({name: TOOL_DEFS.favorite.name, description: TOOL_DEFS.favorite.description, input_schema: TOOL_DEFS.favorite.parameters});
     return out;
@@ -663,6 +692,48 @@ async function execTool(name, args, cfg, ctx) {
         return {count: Number(r.total) || comics.length, comics, payload: {total: Number(r.total) || comics.length, items: comics.map(slimForModel)}};
     }
 
+    if (name === TOOL_DEFS.scrape.name) {
+        if (!cfg.tools.scrape) throw new Error('第三方简介匹配工具已在设置里关闭');
+        if (!ctx.descriptionScraper) throw new Error('简介刮削服务不可用');
+        const ids = (Array.isArray(args.ids) ? args.ids : [])
+            .map((n) => Math.floor(Number(n)))
+            .filter((n) => Number.isFinite(n) && n > 0)
+            .slice(0, 3);
+        if (!ids.length) throw new Error('ids 不能为空');
+        const results = [];
+        for (const id of ids) {
+            const row = await store.comicMeta.get(id);
+            if (!row) { results.push({id, ok: false, message: '本地库里没有这本，先 search_online 或 fetch-meta'}); continue; }
+            try {
+                const logs = await ctx.descriptionScraper.runForComic(rowToComic(row, ctx), {});
+                const saved = await store.comicDescription.list(id).catch(() => []);
+                const stored = saved.filter((d) => String(d.content || '').trim());
+                results.push({
+                    id,
+                    ok: true,
+                    name: row.name,
+                    matched: logs.filter((l) => l.status === 'success').length,
+                    storedSources: stored.map((d) => ({source: d.source_name || d.source, chars: String(d.content).length, lang: d.lang || ''})),
+                    sources: logs.map((l) => ({source: l.source_name || l.source, status: l.status, message: l.message})),
+                });
+            } catch (e) {
+                results.push({id, ok: false, message: String(e.message || e)});
+            }
+        }
+        const done = results.filter((r) => r.ok).length;
+        return {
+            count: done,
+            comics: [],
+            payload: {
+                done,
+                results,
+                hint: done
+                    ? '简介已写入 comic_description；部分源为空/出错属正常，可在回答里说明哪些源找到了。'
+                    : '所有目标都没跑成功，检查简介源配置或网络。',
+            },
+        };
+    }
+
     throw new Error(`未知工具：${name}`);
 }
 
@@ -679,6 +750,7 @@ function stepDetail(name, args) {
     if (name === TOOL_DEFS.favorite.name) return `${args.value === false ? '取消收藏' : '收藏'} JM${(args.ids || []).join(' / JM')}`;
     if (name === TOOL_DEFS.db.name) return String(args.sql || '').slice(0, 60);
     if (name === TOOL_DEFS.online.name) return `主站搜「${args.keyword || ''}」`;
+    if (name === TOOL_DEFS.scrape.name) return `匹配简介 JM${(args.ids || []).join(' / JM')}`;
     return '';
 }
 
@@ -1084,4 +1156,4 @@ module.exports = function registerAiRoutes(app, ctx) {
     });
 };
 
-module.exports._test = {readAiConfig, buildSystemPrompt, normalizeHistory, dedupeComics, execTool, missingOf};
+module.exports._test = {readAiConfig, buildSystemPrompt, normalizeHistory, dedupeComics, execTool, missingOf, TOOL_DEFS, openAiTools, anthropicTools};

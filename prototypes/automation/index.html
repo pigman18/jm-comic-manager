@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>自动化任务 · UI 原型</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0b0e; color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { width: 1200px; margin: 0 auto; padding: 34px 0 60px; }
+  .head { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid #1d2028; padding-bottom: 16px; }
+  .title { font-size: 22px; font-weight: 750; letter-spacing: .5px; }
+  .sub { font-size: 12px; color: #6a707d; margin-bottom: 3px; }
+  .note { margin-top: 12px; font-size: 12px; color: #6a707d; line-height: 1.8; }
+  .note b { color: #9aa0ae; font-weight: 600; }
+  .toc { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .toc a { font-size: 11px; color: #9aa0ae; border: 1px solid #262a34; background: #14171e; border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+  .item { margin-top: 30px; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .no { font-size: 11px; color: #8fa9f2; background: rgba(79,124,255,.12); border: 1px solid #33426d; border-radius: 6px; padding: 3px 7px; letter-spacing: .5px; }
+  .name { font-size: 16px; font-weight: 700; }
+  .desc { font-size: 12px; color: #8d93a2; }
+  .open { margin-left: auto; font-size: 12px; color: #b9c9ff; text-decoration: none; border: 1px solid #33426d; background: rgba(79,124,255,.10); border-radius: 7px; padding: 6px 12px; }
+  .frame { width: 900px; height: 506px; overflow: hidden; border: 1px solid #23262e; border-radius: 12px; background: #07080a; position: relative; box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+  .frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(.5625); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><div class="title">自动化任务 · UI 原型</div><div class="sub">独立原型组，不从属于之前的 01–08</div></div>
+  <div class="note">
+    这组只画「设置入口 → 规则 → 右上角入口/任务面板 → 队列空」这一条链路。<br>
+    统计数字、作品编号均为演示数据；交互未接后端，按钮为静态样式。
+  </div>
+  <div class="toc">
+    <a href="#p1">① 设置总览</a><a href="#p2">② 运行规则</a><a href="#p3">③ 右上角气泡</a><a href="#p4">④ 任务面板</a><a href="#p5">⑤ 队列已空</a>
+  </div>
+  <div class="item" id="p1"><div class="bar"><span class="no">01</span><span class="name">设置 · 自动化任务总览</span><span class="desc">左任务列表 + 右状态、规则、最近运行</span><a class="open" href="01-自动化任务-设置总览.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="01-自动化任务-设置总览.html" scrolling="no"></iframe></div></div>
+  <div class="item" id="p2"><div class="bar"><span class="no">02</span><span class="name">设置 · 运行规则</span><span class="desc">目标范围、排序依据、异常口径、下一条预览</span><a class="open" href="02-自动化任务-运行规则.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="02-自动化任务-运行规则.html" scrolling="no"></iframe></div></div>
+  <div class="item" id="p3"><div class="bar"><span class="no">03</span><span class="name">主界面 · 右上角任务气泡</span><span class="desc">一眼看到当前作品、逐源进度、今日完成</span><a class="open" href="03-主界面-右上角任务气泡.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="03-主界面-右上角任务气泡.html" scrolling="no"></iframe></div></div>
+  <div class="item" id="p4"><div class="bar"><span class="no">04</span><span class="name">主界面 · 任务面板</span><span class="desc">当前、接下来、最近完成，可暂停/进设置</span><a class="open" href="04-主界面-任务面板.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="04-主界面-任务面板.html" scrolling="no"></iframe></div></div>
+  <div class="item" id="p5"><div class="bar"><span class="no">05</span><span class="name">主界面 · 队列已空</span><span class="desc">全部刮完时显示空闲与完成口径，不出现假目标</span><a class="open" href="05-主界面-队列已空.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="05-主界面-队列已空.html" scrolling="no"></iframe></div></div>
+</div>
+</body>
+</html>

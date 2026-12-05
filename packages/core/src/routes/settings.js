@@ -6,11 +6,103 @@
  *   GET/POST /api/config    应用配置（schema 驱动，首启引导与设置页使用）
  *   POST /api/sync/*        本地↔数据库同步
  */
+const path = require('node:path');
+const fs = require('node:fs');
 const {FIELD_MAP, visibleFields, coerceValue} = require('../config-schema');
 const {testApiHost} = require('../api-probe');
+const scraperRegistry = require('../scrapers');
+const scrapeShare = require('../services/scrape-share');
 
 module.exports = function registerSettingsRoutes(app, ctx) {
     const {api, config, manifest, store, wrapHandler} = ctx;
+
+    // ── 刮削源列表（设置页「刮削源」tab）────────────────────────
+    // 返回每个源的元信息 + 用户配置（enabled / token / proxy）
+    const readScraperConfig = () => {
+        const raw = typeof config.get === 'function' ? config.get().scraperSources : config.scraperSources;
+        return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    };
+
+    app.get(`${api}/scrapers`, wrapHandler(async (_req, res) => {
+        const saved = readScraperConfig();
+        let stats = [];
+        try {
+            stats = await store.comicDescription.sourceStats();
+        } catch {
+            stats = [];
+        }
+        const successById = new Map(stats.map((s) => [s.source, s.success]));
+        const list = scraperRegistry.listSources().map((s) => {
+            const cur = saved[s.id] && typeof saved[s.id] === 'object' ? saved[s.id] : {};
+            const fields = Array.isArray(s.fields) ? s.fields : [];
+            const values = {};
+            for (const f of fields) values[f.key] = String(cur[f.key] || '');
+            return {
+                id: s.id,
+                label: s.label,
+                baseUrl: s.baseUrl,
+                capabilities: s.capabilities,
+                rateLimit: s.rateLimit,
+                description: s.description || '',
+                // 源声明的配置字段；空数组表示不需要任何鉴权 / 代理
+                fields,
+                enabled: cur.enabled !== false,
+                values,
+                // 累计成功抓到简介的本数（comic_description 中 status=found 且正文非空）
+                success: Number(successById.get(s.id)) || 0,
+            };
+        });
+        res.json({ok: true, list});
+    }));
+
+    app.post(`${api}/scrapers/config`, wrapHandler(async (req, res) => {
+        const id = String(req.body?.id || '').trim();
+        if (!scraperRegistry.sourceIds().includes(id)) {
+            return res.json({ok: false, message: `未知刮削源：${id}`});
+        }
+        const source = scraperRegistry.getSource(id);
+        const declared = new Set((Array.isArray(source.fields) ? source.fields : []).map((f) => f.key));
+        const saved = {...readScraperConfig()};
+        const cur = saved[id] && typeof saved[id] === 'object' ? saved[id] : {};
+        const next = {...cur};
+        if (typeof req.body?.enabled === 'boolean') next.enabled = req.body.enabled;
+        // 只接受该源声明过的字段，避免给不需要鉴权的源塞 token / proxy
+        const values = req.body?.values && typeof req.body.values === 'object' ? req.body.values : {};
+        for (const [key, value] of Object.entries(values)) {
+            if (!declared.has(key)) continue;
+            next[key] = String(value ?? '').trim();
+        }
+        saved[id] = next;
+        config.setValue('scraperSources', saved);
+        res.json({ok: true});
+    }));
+
+    // ── 刮削简介共享（导出 / 导入 JSONL，放进 git 复用）─────────────
+    app.get(`${api}/scrapers/share`, (_req, res) => {
+        const all = typeof config.get === 'function' ? config.get() : config;
+        const custom = typeof all.scrapeShareDir === 'string' ? all.scrapeShareDir.trim() : '';
+        const dir = scrapeShare.resolveSharedDir(config);
+        res.json({ok: true, dir, custom, defaultDir: path.join(path.resolve(String(all.dataDir || '.')), 'scrape-share'), exists: fs.existsSync(dir)});
+    });
+
+    app.post(`${api}/scrapers/share`, wrapHandler(async (req, res) => {
+        const dir = typeof req.body?.dir === 'string' ? req.body.dir.trim() : '';
+        if (dir && !path.isAbsolute(dir)) {
+            return res.json({ok: false, message: '共享目录必须是绝对路径'});
+        }
+        config.setValue('scrapeShareDir', dir);
+        res.json({ok: true, dir: scrapeShare.resolveSharedDir(config)});
+    }));
+
+    app.post(`${api}/scrapers/share/export`, wrapHandler(async (_req, res) => {
+        const result = await scrapeShare.exportShared({store, config});
+        res.json({ok: true, ...result});
+    }));
+
+    app.post(`${api}/scrapers/share/import`, wrapHandler(async (_req, res) => {
+        const result = await scrapeShare.importShared({store, config});
+        res.json({ok: true, ...result});
+    }));
 
     // ── 业务设置 ────────────────────────────────────────────────
     app.get(`${api}/settings`, (_req, res) => {

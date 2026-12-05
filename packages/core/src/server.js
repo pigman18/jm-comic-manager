@@ -10,6 +10,9 @@ const compression = require('compression');
 const {isNotEmptySync} = require('../util/file');
 const {replaceOriginHost, url2DataPath} = require('../util/http');
 const {wrapHandler, fmtDate, createToFileUrl, createRewriteComicMediaUrls, createLocalStateResolver} = require('./routes/context');
+const {createDescriptionScraper} = require('./services/description-scraper');
+const {createAutomationRunner} = require('./services/automation-runner');
+const {createIngestRunner} = require('./services/ingest-runner');
 
 /** 构建时由 webpack 替换为 dist/bundles/jm.bundle/web-embedded.json；缺失或非对象时走磁盘 web/dist */
 const webEmbedded = (() => {
@@ -118,6 +121,24 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
         }
     }
 
+    // 单本刮削服务与自动化 Runner：详情路由和自动化共用同一套源顺序 / 完成判定
+    const descriptionScraper = createDescriptionScraper({config, store, log: ctx?.log});
+    const automationRunner = createAutomationRunner({
+        config,
+        store,
+        descriptionScraper,
+        sendMessage,
+        rewriteComicMediaUrls,
+    });
+    // 作品入库 Runner：块驱动，逐页发现并新增薄快照，不覆盖已有元数据
+    const ingestRunner = createIngestRunner({
+        config,
+        store,
+        crawler,
+        sendMessage,
+        rewriteComicMediaUrls,
+    });
+
     /** 为详情接口组装各分册 ZIP 的存在性与下载进度 */
     async function buildZipStatusMap(comicJson) {
         const z = {};
@@ -155,6 +176,9 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
             rewriteComicMediaUrls,
             resolveLocalState,
             sendMessage,
+            descriptionScraper,
+            automationRunner,
+            ingestRunner,
             buildZipStatusMap,
             getWebEmbedded: () => webEmbedded,
             setStaticMounted: (v) => { staticMounted = v; },
@@ -185,6 +209,8 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
         registerFileProxy(app, context);
 
         require('./routes/ws')(app, context);
+        require('./routes/automation')(app, context);
+        require('./routes/ingest')(app, context);
         require('./routes/settings')(app, context);
         require('./routes/tags')(app, context);
         require('./routes/comics')(app, context);
@@ -214,10 +240,14 @@ function createServer(manifest, ctx, message, config, store, crawler, taskManage
             });
             _server.on('error', reject);
         });
+        automationRunner.start();
+        ingestRunner.start();
         return {port, homeUrl: homeUrl, host};
     }
 
     async function stop() {
+        automationRunner.stop();
+        ingestRunner.stop();
         if (_server) {
             _server.close();
             _server = null;

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #07080a; color: #e9ebf0;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+.canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+
+/* 背景：本地管理页 */
+.app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.app-title { font-size: 13px; font-weight: 650; }
+.app-tools { display: flex; gap: 16px; margin-left: 34px; font-size: 12px; color: #6a707d; }
+.app-right { margin-left: auto; display: flex; gap: 12px; font-size: 12px; color: #6a707d; }
+.body-bg { display: flex; height: 846px; }
+.side { width: 214px; border-right: 1px solid #191c23; background: #0c0e13; padding: 14px 12px; font-size: 12px; color: #8d93a2; }
+.side .grp { color: #565c69; font-size: 11px; margin: 10px 0 8px 6px; }
+.side .it { padding: 8px 10px; border-radius: 7px; margin-bottom: 2px; }
+.side .it.on { background: rgba(79,124,255,.10); color: #d5e0ff; }
+.content { flex: 1; padding: 16px 18px; }
+.toolbar-bg { height: 34px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.inp { flex: 1; height: 32px; border-radius: 8px; border: 1px solid #23262e; background: #0d1017; }
+.btn-s { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #23262e; background: #14171e; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; }
+.btn-s.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.card { border: 1px solid #1d2129; background: #101218; border-radius: 8px; overflow: hidden; }
+.thumb { height: 150px; background: linear-gradient(150deg, #232c40, #2c2130 60%, #141a26); }
+.card .ln { height: 8px; margin: 8px 8px 0; background: #1a1f28; border-radius: 4px; }
+.card .ln.s { width: 55%; }
+.mask { position: absolute; inset: 0; background: rgba(3,4,6,.66); backdrop-filter: blur(1px); }
+
+/* 弹窗 */
+.dlg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 960px; height: 720px; border-radius: 12px; background: #0e1015; overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0,0,0,.65), inset 0 0 0 1px #2a2e38; display: flex; flex-direction: column; }
+.dlg-head { height: 52px; flex: none; display: flex; align-items: center; gap: 9px; padding: 0 48px 0 18px; }
+.badge { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(145deg, #4f7cff, #3559cc);
+  color: #dce6ff; font-size: 10.5px; font-weight: 650; display: grid; place-items: center; }
+.num { font-size: 10.5px; color: #6a707d; letter-spacing: .4px; }
+.dtitle { font-size: 13.5px; font-weight: 650; color: #e9ebf0; }
+.close { position: absolute; right: 12px; top: 12px; width: 28px; height: 28px; border-radius: 7px;
+  display: grid; place-items: center; color: #8a90a0; border: 1px solid #23262e; background: #14171e; font-size: 13px; }
+
+.dlg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 318px minmax(0, 1fr); }
+.left { background: #111319; border-right: 1px solid #23262e; padding: 17px; display: flex; flex-direction: column; overflow: hidden; }
+.eyebrow { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #8d93a2; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: #7d9bff; }
+.state { margin-left: auto; font-size: 10px; color: #5fd7a6; border: 1px solid rgba(48,196,141,.3);
+  background: rgba(48,196,141,.08); border-radius: 5px; padding: 2px 6px; }
+.hero { display: flex; gap: 12px; margin-top: 12px; }
+.cover { width: 84px; height: 112px; border-radius: 6px; flex: none; border: 1px solid #2c3140;
+  background: linear-gradient(150deg, #2a3348 0%, #3b2b3c 55%, #17202e 100%); position: relative; }
+.cover::after { content: "C105"; position: absolute; top: 5px; left: 5px; font-size: 8px; color: #9fb2d6; }
+.hname { font-size: 13px; font-weight: 650; line-height: 1.5; color: #dfe4ee; }
+.hname .jp { color: #c9d1e2; }
+.fields { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.f { display: flex; gap: 4px; font-size: 11.5px; line-height: 1.6; }
+.f .k { color: #7b8292; flex: none; }
+.f .v { color: #b6bcc9; min-width: 0; }
+.f .v.mono { font-family: Consolas, monospace; font-size: 11px; }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.c { font-size: 10px; color: #9aa0ae; border: 1px solid #2a2f3a; background: #151820; border-radius: 5px; padding: 1px 6px; }
+.desc { margin-top: 12px; }
+.desc .k { font-size: 11.5px; color: #7b8292; }
+.desc .txt { margin-top: 5px; font-size: 11px; line-height: 1.85; color: #aeb5c4; max-height: 84px; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.stats { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { border: 1px solid #232730; border-radius: 8px; background: #151820; padding: 7px 10px; }
+.stat b { font-size: 15px; font-weight: 700; }
+.stat span { display: block; font-size: 10px; color: #6a707d; margin-top: 2px; }
+
+/* 右栏 */
+.right { display: flex; flex-direction: column; min-width: 0; background: #0e1015; position: relative; }
+.rhead { height: 56px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 15px; border-bottom: 1px solid #23262e; }
+.seg { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9px; border: 1px solid #23262e; background: #0a0c11; }
+.seg button { height: 30px; padding: 0 12px; border: 0; background: transparent; color: #8d93a2; font-size: 12px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; }
+.seg button em { font-style: normal; font-size: 10px; color: #6a707d; }
+.seg button.on { background: #1b2130; color: #e9ebf0; font-weight: 600; box-shadow: inset 0 0 0 1px #33405f; }
+.seg button.on em { color: #8fa9f2; }
+.rhint { margin-left: auto; font-size: 11px; color: #6a707d; }
+
+.desc-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 18px 14px; overflow: hidden; }
+.toolbar { display: flex; align-items: center; gap: 8px; min-height: 34px; flex: none; }
+.summary { font-size: 12.5px; color: #7c8494; }
+.toolbar .sp { flex: 1; }
+.btn-tiny { height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid #2f3542; background: #161a22;
+  color: #a8b0c2; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.btn-tiny.pri { background: rgba(79,124,255,.14); border-color: #3c528f; color: #c9d7ff; }
+.btn-tiny.busy { color: #a9b8e6; }
+.spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(125,155,255,.28); border-top-color: #7d9bff; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.subtabs { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #1e222b; padding-top: 4px; flex: none; flex-wrap: wrap; }
+.stab { padding-bottom: 8px; font-size: 13px; color: #8d93a2; display: inline-flex; align-items: center; gap: 6px; position: relative; }
+.stab.on { color: #e9ebf0; font-weight: 650; }
+.stab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #4f7cff; border-radius: 2px; }
+.stab.off { color: #555b68; }
+.q { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.q.ok { background: #30c48d; }
+.q.bad { background: #f06060; }
+.q.jm { background: #7d9bff; }
+.q.loading { background: transparent; border: 1.5px solid #7d9bff; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: .35; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.dmeta { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 12px; color: #7b8292; flex: none; }
+.chip-src { font-size: 11.5px; color: #9fb2d6; background: #171b24; border: 1px solid #2a3140; border-radius: 5px; padding: 2px 7px; }
+.sep { color: #3a3f4b; }
+.link { color: #7d9bff; text-decoration: none; }
+.dtext { margin: 12px 0 0; font-size: 14px; line-height: 1.9; color: #c8cedb; overflow: hidden; }
+.dtext .jp { color: #c3cada; }
+
+.badge-200, .badge-404 { font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 6px; letter-spacing: .3px; }
+.badge-200 { color: #5fd7a6; background: rgba(48,196,141,.12); border: 1px solid rgba(48,196,141,.35); }
+.badge-404 { color: #ff8d8d; background: rgba(240,96,96,.12); border: 1px solid rgba(240,96,96,.35); }
+.badge-run { font-size: 11px; font-weight: 650; border-radius: 5px; padding: 2px 7px; color: #a9b8e6; background: rgba(79,124,255,.12); border: 1px solid rgba(79,124,255,.35); display: inline-flex; align-items: center; gap: 6px; }
+
+.foot { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 15px; border-top: 1px solid #1d2028; font-size: 11px; color: #6a707d; }
+.foot .sp { flex: 1; }
+.tag { position: absolute; left: 18px; bottom: 12px; font-size: 11px; color: #4b5161; letter-spacing: .4px; }
+
+</style>
+<style>
+  /* 方案 B：来源状态卡 */
+  .cards-head { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; flex: none; }
+  .cards-title { font-size: 13px; font-weight: 650; color: #dfe4ee; }
+  .cards-sub { font-size: 11.5px; color: #6a707d; }
+  .cards-head .sp { flex: 1; }
+  .cards-hint { font-size: 11px; color: #5f6675; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin-top: 8px; flex: none; }
+  .scard { border: 1px solid #242a35; border-radius: 9px; background: #11151c; padding: 10px 11px 9px; position: relative; overflow: hidden; }
+  .scard.run { border-color: #38497a; background: linear-gradient(180deg, rgba(79,124,255,.08), #11151c 60%); }
+  .scard.bad { border-color: #3a2a2d; }
+  .scard-top { display: flex; align-items: center; gap: 6px; }
+  .scard-name { font-size: 12.5px; font-weight: 650; color: #d6dceb; }
+  .scard-top .sp { flex: 1; }
+  .scard-msg { margin-top: 7px; font-size: 12.5px; line-height: 1.6; color: #8a93a6; height: 40px; overflow: hidden; }
+  .scard-msg b { color: #c7d4ff; font-weight: 500; }
+  .scard-foot { margin-top: 6px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #5f6675; }
+  .scard-foot .sp { flex: 1; }
+  .scard-foot a { color: #7d9bff; text-decoration: none; font-size: 11px; }
+  .runbar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #202a42; }
+  .runbar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 45%; background: #7d9bff;
+    animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { 0% { left: -45%; } 100% { left: 100%; } }
+  .dot-label { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-tools"><span>本地管理</span><span>重建缓存</span><span>扫描本地入库</span><span>导出元数据</span></div>
+    <div class="app-right"><span>下载全部</span><span>和谐模式</span><span>每日签到</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="side">
+      <div class="grp">本地</div><div class="it on">本地管理</div><div class="it">收藏列表</div><div class="it">阅读历史</div>
+      <div class="grp">主站</div><div class="it">主站首页</div><div class="it">漫画搜索</div><div class="it">最新发布</div><div class="it">分类排行</div>
+      <div class="it">推广列表</div><div class="it">每日连载</div><div class="it">每周必看</div><div class="it">评论区</div>
+    </div>
+    <div class="content">
+      <div class="toolbar-bg"><div class="inp"></div><button class="btn-s">标题</button><button class="btn-s">作者</button><button class="btn-s">编码</button><button class="btn-s pri">搜索</button></div>
+      <div class="grid">
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+        <div class="card"><div class="thumb"></div><div class="ln"></div><div class="ln s"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="mask"></div>
+
+  <div class="dlg">
+    <div class="dlg-head">
+      <div class="badge">评</div><div class="num">JM1462893</div>
+      <div class="dtitle">[悠木ヒロ] 僕は誰と付き合えばいいのだろうか [中国翻译] [禁漫去码]</div>
+      <div class="close">✕</div>
+    </div>
+    <div class="dlg-body">
+      <div class="left">
+        <div class="eyebrow"><span class="dot"></span>作品详情<span class="state">在库</span></div>
+        <div class="hero"><div class="cover"></div><div class="hname"><span class="jp">[悠木ヒロ]<br>僕は誰と付き合えば<br>いいのだろうか</span></div></div>
+        <div class="fields">
+          <div class="f"><span class="k">禁漫车：</span><span class="v mono">JM1462893</span></div>
+          <div class="f"><span class="k">作品：</span><span class="v"><span class="c">C105</span></span></div>
+          <div class="f"><span class="k">登场人物：</span><span class="v"><span class="c">秋葉 空</span><span class="c">神田 美月</span></span></div>
+          <div class="f"><span class="k">分类标签：</span><span class="v chips"><span class="c">純愛</span><span class="c">巨乳</span><span class="c">校服</span><span class="c">+3</span></span></div>
+          <div class="f"><span class="k">作者：</span><span class="v chips"><span class="c">悠木ヒロ</span></span></div>
+        </div>
+        <div class="desc"><div class="k">叙述：</div><div class="txt">「賞を取ったらご褒美あげる」と憧れの女先輩のいる廃部寸前の写真部を救うべく、コンクールに出場することになった主人公。被写体を探す途中で出会った後輩に迫られ……</div></div>
+        <div class="fields" style="margin-top:12px"><div class="f"><span class="k">更新时间：</span><span class="v">2026-08-27</span></div></div>
+        <div class="stats">
+          <div class="stat"><b>4,482</b><span>浏览</span></div><div class="stat"><b>4,761</b><span>喜欢</span></div>
+          <div class="stat"><b>55</b><span>评论</span></div><div class="stat"><b>1</b><span>章节</span></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="rhead">
+          <div class="seg"><button>章节列表 <em>1</em></button><button class="on">简介 <em>3</em></button><button>评论区 <em>55</em></button></div>
+          <div class="rhint">按 tab 顺序逐源刮削</div>
+        </div>
+
+        <div class="desc-pane">
+          <div class="toolbar">
+            <span class="summary">3 个源 · 2 完成 · 1 进行中</span>
+            <span class="sp"></span>
+            <button class="btn-tiny busy"><span class="spinner"></span>刮削中 2/3</button>
+            <button class="btn-tiny">手动补录</button>
+          </div>
+
+          <div class="subtabs">
+            <div class="stab on"><span class="q jm"></span>JM 主站</div>
+            <div class="stab"><span class="q ok"></span>hitomi</div>
+            <div class="stab"><span class="q loading"></span>わくてか</div>
+            <div class="stab"><span class="q bad"></span>ツマグイ</div>
+          </div>
+
+          <div class="cards-head">
+            <span class="cards-title">来源状态</span>
+            <span class="cards-sub">最近一次刮削 · 实时更新</span>
+            <span class="sp"></span>
+            <span class="cards-hint">点卡片看原始返回</span>
+          </div>
+
+          <div class="cards">
+            <div class="scard">
+              <div class="scard-top"><span class="scard-name">hitomi</span><span class="sp"></span><span class="badge-200">200</span></div>
+              <div class="scard-msg">命中 <b>d_686318</b><br>写入 914 字 · 完整简介</div>
+              <div class="scard-foot"><span>20:41</span><span class="sp"></span><a href="#">原始返回 ›</a></div>
+            </div>
+            <div class="scard run">
+              <div class="scard-top"><span class="scard-name">わくてか</span><span class="sp"></span><span class="badge-run"><span class="spinner"></span>刮削中</span></div>
+              <div class="scard-msg">正在站内搜索<br>「僕は誰と付き合えば…」</div>
+              <div class="scard-foot"><span>20:42</span><span class="sp"></span><a href="#">查看进度 ›</a></div>
+              <div class="runbar"></div>
+            </div>
+            <div class="scard bad">
+              <div class="scard-top"><span class="scard-name">ツマグイ</span><span class="sp"></span><span class="badge-404">404</span></div>
+              <div class="scard-msg">站内搜索没有结果<br>本站未收录这本</div>
+              <div class="scard-foot"><span>20:42</span><span class="sp"></span><a href="#">原始返回 ›</a></div>
+            </div>
+          </div>
+
+          <div class="dmeta" style="margin-top:14px"><span class="chip-src">JM 主站</span><span>抓取于 2026-12-03 20:44</span><span class="sep">·</span><a class="link" href="#">原始页面 ↗</a><span style="margin-left:auto">主站原文</span></div>
+          <p class="dtext"><span class="jp">[Yuuki Hiro] Boku wa Dare to Tsukiaeba Ii no Darou ka [Chinese]</span></p>
+          <p class="dtext">「只要在比赛里拿奖，就给你奖励」——为了拯救憧憬的前辈所在、濒临废部的摄影部，主人公决定参加摄影大赛。在寻找模特的过程中，他被突然接近的后辈弄得不知所措……</p>
+          <p class="dtext">一边是难以开口告白的学姐，一边是步步紧逼的学妹。镜头对准的，究竟是谁的心意？</p>
+          <p class="dtext">摄影部的存续、前辈的期待、后辈的主动，全都压在这次比赛上。快门按下的瞬间，他才意识到自己真正想拍的人是谁。</p>
+          <p class="dtext">本作是悠木ヒロ在 C105 发布的短篇，共 55 页，中文翻译版由禁漫汉化组制作。</p>
+          <p class="dtext" style="font-size:12.5px;color:#6a707d">短篇 · 55P · 中文翻译 · 禁漫去码</p>
+        </div>
+
+        <div class="foot"><span>共 1 话 · 已下载 1 · 已读 1</span><span class="sp"></span><span>清除</span><span>下载全部</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="tag">方案 B · 来源状态卡：不另开记录表，三个来源卡片直接显示 200 / 404 / 刮削中</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>入库任务 · 块列表</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #07080a; }
+body { color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+.canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+
+.app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; position: relative; z-index: 10; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.app-title { font-size: 13px; font-weight: 650; }
+.app-tools { display: flex; gap: 16px; margin-left: 34px; font-size: 12px; color: #6a707d; }
+.app-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #6a707d; }
+.auto-pill { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; border: 1px solid #33426d; background: rgba(79,124,255,.10); color: #c9d7ff; font-size: 12px; font-weight: 600; }
+.auto-pill b { min-width: 15px; height: 16px; padding: 0 4px; border-radius: 4px; background: rgba(79,124,255,.28); color: #dce6ff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; }
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: #7d9bff; box-shadow: 0 0 0 3px rgba(79,124,255,.12); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.body-bg { display: flex; height: 846px; }
+.side { width: 214px; flex: none; border-right: 1px solid #191c23; background: #0c0e13; padding: 14px 12px; font-size: 12px; color: #8d93a2; }
+.side .grp { color: #565c69; font-size: 11px; margin: 10px 0 8px 6px; }
+.side .it { padding: 8px 10px; border-radius: 7px; margin-bottom: 2px; }
+.side .it.on { background: rgba(79,124,255,.10); color: #d5e0ff; }
+.content { flex: 1; min-width: 0; padding: 16px 18px; }
+.toolbar-bg { height: 34px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.search { flex: 1; height: 34px; border-radius: 8px; border: 1px solid #23262e; background: #0d1017; color: #5f6675; font-size: 12.5px; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+.search .ico { font-size: 13px; color: #6a707d; }
+.btn-s { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #23262e; background: #14171e; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; }
+.btn-s.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.card { border: 1px solid #1d2129; background: #101218; border-radius: 8px; overflow: hidden; }
+.cover { height: 150px; padding: 10px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; }
+.cover::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 24%, rgba(255,255,255,.16), transparent 34%), linear-gradient(155deg, rgba(0,0,0,.05), rgba(0,0,0,.54)); z-index: -1; }
+.cover .jp { color: rgba(255,255,255,.9); font-size: 9px; line-height: 1.45; font-weight: 650; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.card-meta { padding: 7px 8px 8px; }
+.card-id { font-size: 9.5px; color: #9fb2d6; letter-spacing: .3px; }
+.card-name { margin-top: 3px; font-size: 10.5px; color: #a6adbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 14px; font-size: 11px; color: #6a707d; }
+.pager span { min-width: 24px; height: 24px; border: 1px solid #23262e; background: #10131a; display: grid; place-items: center; border-radius: 6px; }
+.pager span.on { border-color: #3c528f; color: #b9c9ff; background: rgba(79,124,255,.10); }
+
+.c1 { background: linear-gradient(150deg, #42516f 0%, #78526c 48%, #1c2432 100%); }
+.c2 { background: linear-gradient(155deg, #304c58 0%, #8e6b58 48%, #201c25 100%); }
+.c3 { background: linear-gradient(145deg, #544661 0%, #8b4c54 48%, #171a22 100%); }
+.c4 { background: linear-gradient(150deg, #3d5b58 0%, #6c688b 55%, #161b25 100%); }
+.c5 { background: linear-gradient(150deg, #684c42 0%, #a06d64 44%, #181b24 100%); }
+.c6 { background: linear-gradient(150deg, #415471 0%, #6d5c8b 48%, #1b1b27 100%); }
+.c7 { background: linear-gradient(150deg, #5b454e 0%, #93635a 48%, #171c25 100%); }
+
+.mask { position: absolute; inset: 0; background: rgba(3,4,6,.66); backdrop-filter: blur(1px); z-index: 2; }
+.settings { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 900px; height: 600px; border-radius: 12px; background: #0e1015; border: 1px solid #2a2e38; box-shadow: 0 28px 80px rgba(0,0,0,.66); display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+.set-head { height: 52px; flex: none; display: flex; align-items: center; padding: 0 18px; }
+.set-title { font-size: 15px; font-weight: 650; }
+.set-close { margin-left: auto; width: 26px; height: 26px; border-radius: 6px; color: #8a90a0; display: grid; place-items: center; font-size: 13px; }
+.set-tabs { height: 44px; flex: none; display: flex; align-items: center; gap: 22px; padding: 0 18px; border-bottom: 1px solid #1d2028; }
+.set-tab { height: 44px; display: inline-flex; align-items: center; font-size: 13px; color: #8d93a2; position: relative; white-space: nowrap; }
+.set-tab.on { color: #e9ebf0; font-weight: 650; }
+.set-tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: #4f7cff; }
+.set-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 196px minmax(0, 1fr); }
+.set-foot { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-top: 1px solid #1d2028; background: #0c0e13; font-size: 11px; color: #565c69; }
+.set-foot .sp { flex: 1; }
+.btn { height: 28px; padding: 0 13px; border-radius: 7px; border: 1px solid #2c313d; background: #14171e; color: #aab1c1; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.btn.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.btn.tiny { height: 24px; padding: 0 9px; font-size: 11.5px; }
+.btn.ghost-blue { background: rgba(79,124,255,.10); border-color: #3c528f; color: #c9d7ff; }
+.btn.danger { background: rgba(240,96,96,.10); border-color: #a34a4a; color: #ff9d9d; }
+.switch { width: 34px; height: 18px; border-radius: 10px; background: #232834; position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #7b8292; transition: 0s; }
+.switch.on { background: rgba(48,196,141,.26); box-shadow: inset 0 0 0 1px rgba(48,196,141,.35); }
+.switch.on::after { left: 18px; background: #5fd7a6; }
+
+.task-side { background: #0c0e13; border-right: 1px solid #232730; padding: 12px; display: flex; flex-direction: column; min-height: 0; }
+.side-cap { display: flex; align-items: center; font-size: 11.5px; color: #7b8292; padding: 2px 4px 9px; }
+.side-cap b { margin-left: auto; font-size: 10.5px; color: #8fa9f2; font-weight: 650; }
+.task-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 8px; border-radius: 7px; border: 1px solid transparent; }
+.task-item.on { background: rgba(79,124,255,.08); border-color: rgba(79,124,255,.20); }
+.task-item .dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex: none; }
+.task-item .dot.g { background: #30c48d; box-shadow: 0 0 0 3px rgba(48,196,141,.09); }
+.task-item .dot.b { background: #4f7cff; box-shadow: 0 0 0 3px rgba(79,124,255,.12); }
+.task-item .tn { font-size: 13px; color: #dfe4ee; font-weight: 600; line-height: 1.35; }
+.task-item .ts { margin-top: 4px; font-size: 10.5px; color: #7c8494; line-height: 1.4; }
+
+.task-detail { min-width: 0; padding: 12px 16px 10px; overflow: hidden; display: flex; flex-direction: column; }
+.task-head { display: flex; align-items: center; gap: 8px; min-height: 30px; flex: none; }
+.task-name { font-size: 14px; font-weight: 650; color: #e9ebf0; }
+.badge-quality { font-size: 10px; color: #9fb2d6; border: 1px solid #2a3140; background: #171b24; border-radius: 5px; padding: 2px 6px; }
+.task-head .sp { flex: 1; }
+.switch-block { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #7b8292; }
+.task-desc { margin: 4px 0 9px; font-size: 12px; line-height: 1.55; color: #7b8292; flex: none; }
+
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
+.metric { border: 1px solid #232730; border-radius: 8px; background: #12151c; padding: 7px 10px 6px; }
+.metric b { display: block; font-size: 15px; line-height: 1.15; font-weight: 700; color: #dfe4ee; }
+.metric b.blue { color: #aebfff; }
+.metric b.green { color: #5fd7a6; }
+.metric span { display: block; margin-top: 2px; font-size: 10.5px; color: #6a707d; }
+
+.sec-head { display: flex; align-items: center; gap: 8px; margin: 10px 0 5px; font-size: 11.5px; color: #8d93a2; flex: none; }
+.sec-head b { font-size: 11.5px; font-weight: 600; color: #b6bcc9; }
+.sec-head .sp { flex: 1; }
+.sec-head a { font-size: 10.5px; color: #7d9bff; text-decoration: none; }
+.add-new { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px dashed #3c528f; border-radius: 7px; background: rgba(79,124,255,.06); color: #aebfff; font-size: 12px; font-weight: 600; }
+
+.block-list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.block-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid #232730; border-radius: 8px; background: #10131a; }
+.block-row.on { border-color: #3c528f; background: rgba(79,124,255,.06); }
+.block-type { width: 22px; height: 22px; border-radius: 5px; background: #1d2737; color: #aebfff; font-size: 11px; display: grid; place-items: center; flex: none; }
+.block-main { min-width: 0; flex: 1; }
+.block-name { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #cfd6e4; }
+.block-name .tag { font-size: 9.5px; color: #565c69; border: 1px solid #232730; border-radius: 4px; padding: 1px 5px; }
+.block-sub { margin-top: 3px; font-size: 10.5px; color: #5f6675; display: flex; gap: 12px; }
+.block-sub .cur { color: #7d9bff; }
+.block-stats { flex: none; text-align: right; font-size: 10.5px; color: #6a707d; }
+.block-stats b { display: block; color: #dfe4ee; font-size: 12px; font-weight: 600; }
+.block-ops { display: flex; align-items: center; gap: 6px; flex: none; }
+.block-op { width: 24px; height: 24px; border-radius: 6px; border: 1px solid #2a2f3a; background: #14171e; color: #8a90a0; font-size: 11px; display: grid; place-items: center; }
+.copy-bar { flex: none; margin-top: 8px; font-size: 10.5px; color: #565c69; line-height: 1.6; }
+
+.block-detail-pane { padding: 12px 14px; overflow: hidden; display: flex; flex-direction: column; }
+.bd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.bd-title { font-size: 14px; font-weight: 650; color: #e9ebf0; }
+.bd-sub { font-size: 11px; color: #5f6675; margin-top: 2px; }
+.bd-sec { margin-top: 12px; }
+.bd-label { font-size: 11.5px; color: #8d93a2; margin-bottom: 6px; }
+.field-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.field-k { width: 56px; font-size: 11.5px; color: #6a707d; flex: none; }
+.input { height: 32px; flex: 1; border: 1px solid #23262e; background: #0d1017; color: #cfd6e4; font-size: 12.5px; border-radius: 7px; padding: 0 10px; }
+.radio-group { display: flex; gap: 6px; }
+.radio { height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid #2a2f3a; background: #12151c; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.radio.on { border-color: #3c528f; background: rgba(79,124,255,.10); color: #c9d7ff; }
+.adv { margin-top: 10px; border-top: 1px dashed #232730; padding-top: 9px; }
+.adv-line { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11.5px; color: #6a707d; }
+.adv-line .k { width: 82px; flex: none; }
+.num { height: 30px; width: 76px; border: 1px solid #23262e; background: #0d1017; color: #cfd6e4; font-size: 12px; border-radius: 6px; padding: 0 8px; }
+.stat-desc { flex: 1; font-size: 11px; color: #5f6675; line-height: 1.6; }
+.stat-desc .hl { color: #f5c96b; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-tools"><span>首页</span><span>分类</span><span>最新</span><span>排行</span><span>连载</span><span>搜索</span></div>
+    <div class="app-right"><span class="auto-pill"><span class="pulse"></span>入库 4 块 · 运行中</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="side">
+      <div class="grp">收藏 / 状态</div>
+      <div class="it">特别关注</div><div class="it">阅读历史</div>
+      <div class="grp">页面</div><div class="it">首页</div><div class="it">分类</div><div class="it">最新发布</div><div class="it">每周必看</div><div class="it">每日连载</div>
+      <div class="grp">AI / 任务</div><div class="it">AI 找本</div><div class="it">下载任务</div>
+    </div>
+    <div class="content">
+      <div class="toolbar-bg">
+        <div class="search"><span class="ico">⌕</span>搜索作品…</div>
+        <button class="btn-s">批量下载</button><button class="btn-s pri">立即运行入库</button>
+      </div>
+      <div class="pager"><span>‹</span><span>1</span><span class="on">2</span><span>3</span><span>4</span><span>›</span></div>
+    </div>
+
+    <div class="mask"></div>
+    <div class="settings">
+      <div class="set-head"><span class="set-title">设置</span><div class="set-close">✕</div></div>
+      <div class="set-tabs">
+        <span class="set-tab">刮削源</span><span class="set-tab on">自动化 · 任务</span><span class="set-tab">其他</span>
+      </div>
+      <div class="set-body">
+        <div class="task-side">
+          <div class="side-cap">任务 <b>3</b></div>
+          <div class="task-item"><span class="dot g"></span><div><div class="tn">作品简介刮削</div><div class="ts">已刮全 32,140 本</div></div></div>
+          <div class="task-item"><span class="dot g"></span><div><div class="tn">元数据补全</div><div class="ts">薄快照 → /album 补完整</div></div></div>
+          <div class="task-item on"><span class="dot b"></span><div><div class="tn">作品入库</div><div class="ts">4 个块 · 运行中</div></div></div>
+          <div class="side-note" style="margin-top:auto;padding:10px 5px 3px;border-top:1px solid #1b1f28;font-size:10.5px;line-height:1.65;color:#565c69;">每个任务按自己的逻辑持续跑；不同任务串行，不并发写库。<br>入库任务里的「块」共享同一去重库。</div>
+        </div>
+
+        <div class="task-detail">
+          <div class="task-head">
+            <span class="task-name">作品入库</span><span class="badge-quality">入库</span>
+            <span class="sp"></span>
+            <span class="switch-block">启用 <span class="switch on"></span></span>
+            <button class="btn tiny ghost-blue">立即运行</button>
+          </div>
+          <div class="task-desc">每个块用各自的抓取方式发现作品，新书写入本地库。老书只记「已见」不覆盖。</div>
+          <div class="metrics">
+            <div class="metric"><b class="blue">1,089</b><span>本块已入库</span></div>
+            <div class="metric"><b class="green">978,431</b><span>全库已有</span></div>
+            <div class="metric"><b>4</b><span>启用块</span></div>
+            <div class="metric"><b>1 v</b><span>批量进行中</span></div>
+          </div>
+
+          <div class="sec-head"><b>块</b><span class="sp"></span><button class="add-new">＋ 添加块</button></div>
+          <div class="block-list">
+            <div class="block-row on">
+              <div class="block-type">搜</div>
+              <div class="block-main">
+                <div class="block-name">关键字「明日方舟」<span class="tag">page 游标</span></div>
+                <div class="block-sub"><span>最新优先</span><span>已入库 132 本</span><span class="cur">断点 页 3 / 22</span><span>上次 12:30</span></div>
+              </div>
+              <div class="block-stats"><b>132</b>新增</div>
+              <div class="block-ops"><button class="block-op">✎</button><button class="block-op">☓</button><span class="switch on"></span></div>
+            </div>
+            <div class="block-row">
+              <div class="block-type">搜</div>
+              <div class="block-main">
+                <div class="block-name">关键字「泳衣」<span class="tag">page 游标</span></div>
+                <div class="block-sub"><span>最新优先</span><span>已入库 41 本</span><span class="cur">断点 页 0 / 2</span><span>上次 12:31</span></div>
+              </div>
+              <div class="block-stats"><b>41</b>新增</div>
+              <div class="block-ops"><button class="block-op">✎</button><button class="block-op">☓</button><span class="switch on"></span></div>
+            </div>
+            <div class="block-row">
+              <div class="block-type">新</div>
+              <div class="block-main">
+                <div class="block-name">最新发布<span class="tag">时间水位线</span></div>
+                <div class="block-sub"><span>前 5 页</span><span>已入库 380 本</span><span class="cur">水位 1495511 · 08-03</span><span>上次 12:35</span></div>
+              </div>
+              <div class="block-stats"><b>380</b>新增</div>
+              <div class="block-ops"><button class="block-op">✎</button><button class="block-op">☓</button><span class="switch on"></span></div>
+            </div>
+            <div class="block-row">
+              <div class="block-type">连</div>
+              <div class="block-main">
+                <div class="block-name">每日连载 · 周一<span class="tag">固定集合重扫</span></div>
+                <div class="block-sub"><span>2026-12-04</span><span>已入库 26 本</span><span class="cur">全部 43 本已扫</span><span>上次 12:36</span></div>
+              </div>
+              <div class="block-stats"><b>26</b>新增</div>
+              <div class="block-ops"><button class="block-op">✎</button><button class="block-op">☓</button><span class="switch on"></span></div>
+            </div>
+            <div class="block-row" style="border-color:transparent;background:transparent;border-style:dashed;justify-content:center;">
+              <span style="font-size:11.5px;color:#565c69;">已经到底 —— 块按顺序串行执行，不会并发写库</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="set-foot"><span>块改动会在轮询下一批时生效 · 断点自动保留</span><span class="sp"></span><button class="btn">取消</button><button class="btn pri">保存</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

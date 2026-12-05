@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>添加块 · 类型选择</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #07080a; }
+body { color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: default; }
+.canvas { width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0a0b0e; }
+.app-head { height: 54px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #191c23; background: #0d0f14; position: relative; z-index: 10; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #4f7cff; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.app-title { font-size: 13px; font-weight: 650; }
+.app-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #6a707d; }
+.body-bg { display: flex; height: 846px; }
+.content { flex: 1; min-width: 0; padding: 16px 18px; }
+.toolbar-bg { height: 34px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.search { flex: 1; height: 34px; border-radius: 8px; border: 1px solid #23262e; background: #0d1017; color: #5f6675; font-size: 12.5px; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+.btn-s { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #23262e; background: #14171e; color: #9aa0ae; font-size: 12px; display: inline-flex; align-items: center; }
+.btn-s.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+.card { border: 1px solid #1d2129; background: #101218; border-radius: 8px; overflow: hidden; }
+.cover { height: 150px; padding: 10px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; }
+.cover::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 24%, rgba(255,255,255,.16), transparent 34%), linear-gradient(155deg, rgba(0,0,0,.05), rgba(0,0,0,.54)); z-index: -1; }
+.cover .jp { color: rgba(255,255,255,.9); font-size: 9px; line-height: 1.45; font-weight: 650; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.card-meta { padding: 7px 8px 8px; }
+.card-id { font-size: 9.5px; color: #9fb2d6; }
+.card-name { margin-top: 3px; font-size: 10.5px; color: #a6adbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 14px; font-size: 11px; color: #6a707d; }
+.pager span { min-width: 24px; height: 24px; border: 1px solid #23262e; background: #10131a; display: grid; place-items: center; border-radius: 6px; }
+.c1 { background: linear-gradient(150deg, #42516f 0%, #78526c 48%, #1c2432 100%); }
+.c2 { background: linear-gradient(155deg, #304c58 0%, #8e6b58 48%, #201c25 100%); }
+.c3 { background: linear-gradient(145deg, #544661 0%, #8b4c54 48%, #171a22 100%); }
+.mask { position: absolute; inset: 0; background: rgba(3,4,6,.72); backdrop-filter: blur(2px); z-index: 2; }
+.modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 720px; height: 470px; border-radius: 14px; background: #0e1015; border: 1px solid #2a2e38; box-shadow: 0 30px 90px rgba(0,0,0,.7); display: flex; flex-direction: column; overflow: hidden; z-index: 5; }
+.m-head { height: 56px; flex: none; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid #1d2028; }
+.m-title { font-size: 15px; font-weight: 650; }
+.m-sub { font-size: 11.5px; color: #565c69; margin-left: 9px; margin-top: 3px; }
+.m-close { margin-left: auto; width: 28px; height: 28px; border-radius: 6px; color: #8a90a0; display: grid; place-items: center; font-size: 14px; }
+.m-body { flex: 1; min-height: 0; padding: 16px 18px 12px; overflow-y: auto; }
+.m-foot { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-top: 1px solid #1d2028; font-size: 11px; color: #565c69; }
+.m-foot .sp { flex: 1; }
+.btn { height: 28px; padding: 0 13px; border-radius: 7px; border: 1px solid #2c313d; background: #14171e; color: #aab1c1; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.btn.pri { background: #4f7cff; border-color: #4f7cff; color: #fff; }
+.type-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.type-card { display: flex; gap: 12px; padding: 12px 13px; border: 1px solid #232730; border-radius: 9px; background: #10131a; text-align: left; position: relative; }
+.type-card.on { border-color: #3c528f; background: rgba(79,124,255,.08); }
+.type-ico { width: 36px; height: 36px; border-radius: 8px; background: #1d2737; color: #aebfff; font-size: 15px; display: grid; place-items: center; flex: none; }
+.type-main { min-width: 0; }
+.type-t { font-size: 14px; font-weight: 650; color: #e9ebf0; display: flex; align-items: center; gap: 7px; }
+.type-t .badge { font-size: 9px; color: #8fa9f2; border: 1px solid #33426d; background: rgba(79,124,255,.12); border-radius: 4px; padding: 1px 5px; }
+.type-s { margin-top: 4px; font-size: 11px; color: #7b8292; line-height: 1.5; }
+.type-f { margin-top: 6px; font-size: 10.5px; color: #5f6675; }
+.type-f .hl { font-family: Consolas, monospace; color: #7d9bff; }
+.radio-dot { position: absolute; right: 13px; top: 13px; width: 16px; height: 16px; border-radius: 50%; border: 1px solid #4a5160; }
+.type-card.on .radio-dot { border-color: #4f7cff; background: radial-gradient(circle, #4f7cff 42%, #10131a 44%); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="app-head">
+    <div class="logo">JM</div><div class="app-title">漫画管理器</div>
+    <div class="app-right"><span class="auto-pill" style="height:26px;padding:0 9px;border-radius:7px;border:1px solid #33426d;background:rgba(79,124,255,.10);color:#c9d7ff;font-size:12px;font-weight:600;">入库 4 块 · 运行中</span><span>设置</span></div>
+  </div>
+  <div class="body-bg">
+    <div class="content">
+      <div class="toolbar-bg">
+        <div class="search"><span class="ico">⌕</span>搜索作品…</div>
+        <button class="btn-s">批量下载</button><button class="btn-s pri">立即运行入库</button>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="cover c1"><span class="jp">週末 アークナイツ</span></div><div class="card-meta"><div class="card-id">JM1495241</div><div class="card-name">明日方舟 罗德岛日常</div></div></div>
+        <div class="card"><div class="cover c2"><span class="jp">セーラー水着</span></div><div class="card-meta"><div class="card-id">JM1494410</div><div class="card-name">泳衣写真页</div></div></div>
+        <div class="card"><div class="cover c3"><span class="jp">スイムウェア</span></div><div class="card-meta"><div class="card-id">JM1494042</div><div class="card-name">夏日泳装合集</div></div></div>
+      </div>
+      <div class="pager"><span>‹</span><span class="on" style="border-color:#3c528f;color:#b9c9ff;background:rgba(79,124,255,.10);">1</span><span>2</span><span>›</span></div>
+    </div>
+
+    <div class="mask"></div>
+    <div class="modal">
+      <div class="m-head"><span class="m-title">添加块</span><span class="m-sub">选择一种抓取方式</span><div class="m-close">✕</div></div>
+      <div class="m-body">
+        <div class="type-grid">
+          <button class="type-card on">
+            <div class="type-ico">搜</div>
+            <div class="type-main">
+              <div class="type-t">关键字搜索 <span class="badge">最常用</span></div>
+              <div class="type-s">按关键词抓全部结果，支持排序。适合「想收某主题全部作品」。</div>
+              <div class="type-f">/search · <span class="hl">页码断点</span></div>
+            </div>
+            <span class="radio-dot"></span>
+          </button>
+          <button class="type-card">
+            <div class="type-ico">新</div>
+            <div class="type-main">
+              <div class="type-t">最新发布</div>
+              <div class="type-s">只抓站内最新发布的前若干页，每天增量，不到处翻。</div>
+              <div class="type-f">/latest · <span class="hl">时间水位线</span></div>
+            </div>
+            <span class="radio-dot"></span>
+          </button>
+          <button class="type-card">
+            <div class="type-ico">连</div>
+            <div class="type-main">
+              <div class="type-t">每日连载</div>
+              <div class="type-s">按周一~周日 / 已完结抓当日连载，集合固定、量小。</div>
+              <div class="type-f">/serialization · <span class="hl">固定集合</span></div>
+            </div>
+            <span class="radio-dot"></span>
+          </button>
+          <button class="type-card">
+            <div class="type-ico">周</div>
+            <div class="type-main">
+              <div class="type-t">每周必看</div>
+              <div class="type-s">抓某期每周必看榜单的全部作品。</div>
+              <div class="type-f">/week/filter · <span class="hl">固定集合</span></div>
+            </div>
+            <span class="radio-dot"></span>
+          </button>
+          <button class="type-card">
+            <div class="type-ico">类</div>
+            <div class="type-main">
+              <div class="type-t">分类浏览</div>
+              <div class="type-s">按站内分类（同人 / 单本 / 汉化 / 日语…）分页抓取。</div>
+              <div class="type-f">/categories/filter · <span class="hl">页码断点</span></div>
+            </div>
+            <span class="radio-dot"></span>
+          </button>
+        </div>
+      </div>
+      <div class="m-foot"><span>类型决定抓取参数与游标，只在「页数/间隔/补齐」上有公共高级项</span><span class="sp"></span><button class="btn">取消</button><button class="btn pri">下一步</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

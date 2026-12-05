@@ -12,14 +12,64 @@
  */
 const path = require('node:path');
 const {isNotEmptySync} = require('../../util/file');
+const scraperRegistry = require('../scrapers');
+const {createDescriptionScraper} = require('../services/description-scraper');
 
 module.exports = function registerComicsRoutes(app, ctx) {
     const {
         api, config, store, crawler, wrapHandler,
         rewriteComicMediaUrls, buildZipStatusMap, fmtDate,
+        sendMessage,
     } = ctx;
 
+    // 简介刮削逻辑与自动化任务共用；旧调用方仍可直接把 sendMessage 当 onEvent 传进来
+    const descriptionScraper = ctx.descriptionScraper || createDescriptionScraper({config, store, log: ctx.log});
+    const {
+        readScraperConfig,
+        runForComic: runScrapeForComic,
+        sourceSummary: scrapeSourceSummary,
+        checkedCount: scrapeCheckedCount,
+        enabledIds: scrapeEnabledIds,
+    } = descriptionScraper;
+
     const comicDirOf = () => path.join(config.dataDir, 'comic');
+
+    /**
+     * 一本作品的简介按来源汇总：
+     * 「JM 主站」用 comic_meta.description 兜底（该字段是主站可选填的敘述，很多本为空），
+     * 其余来源来自 comic_description（刮削写入）。详情弹窗按来源 tab 展示。
+     */
+    const collectDescriptions = async (comic) => {
+        const descriptions = [];
+        if (String(comic.description || '').trim()) {
+            descriptions.push({
+                source: 'jm',
+                source_name: 'JM 主站',
+                code: '',
+                url: `${String(config.host || '').replace(/\/+$/, '')}/album/${comic.id}/`,
+                content: String(comic.description),
+                lang: 'zh',
+                quality: 'official',
+                fetched_at: Number(comic.update_time) || Number(comic.addtime) || 0,
+            });
+        }
+        try {
+            // 设置里已关掉的源，不在详情接口返回简介；重新启用后 DB 里的内容还会回来
+            const enabledIds = new Set(scraperRegistry.listSources()
+                .filter((s) => (readScraperConfig()[s.id] || {}).enabled !== false)
+                .map((s) => s.id));
+            for (const row of await store.comicDescription.list(comic.id)) {
+                // 空的 checked 记录只表示「查过但没找到」，不当作来源 tab
+                if (!String(row?.content || '').trim()) continue;
+                if (row.source !== 'manual' && !enabledIds.has(row.source)) continue;
+                descriptions.push(row);
+            }
+        } catch (e) {
+            // 迁移未跑完或表不存在时不影响详情返回
+            if (typeof ctx?.log === 'function') ctx.log({level: 'warn', msg: `读取简介失败: ${e.message}`});
+        }
+        return descriptions;
+    };
 
     // ── 本地列表 ───────────────────────────────────────────────
     const sortMap = {
@@ -95,7 +145,8 @@ module.exports = function registerComicsRoutes(app, ctx) {
         if (allSeries.length === 0) {
             zipStatus[String(n)] = {exists: singleDone};
         }
-        res.json({ok: true, comic, zipStatus, allDone});
+        const descriptions = await collectDescriptions(comic);
+        res.json({ok: true, comic, zipStatus, allDone, descriptions});
     }));
 
     // ── 金币购买 ───────────────────────────────────────────────
@@ -142,7 +193,68 @@ module.exports = function registerComicsRoutes(app, ctx) {
             };
         });
         const zipStatus = await buildZipStatusMap(comic);
-        res.json({ok: true, comic, zipStatus});
+
+        // 简介按来源给出，详情页用 tab 切换
+        const descriptions = await collectDescriptions(comic);
+        res.json({ok: true, comic, zipStatus, descriptions});
+    }));
+
+    // ── 作品简介：单本刮削 / 记录 / 手动补录 ───────────────────
+    app.get(`${api}/comics/:num/scrape-status`, wrapHandler(async (req, res) => {
+        const n = Math.floor(Number(req.params.num));
+        const sources = scrapeSourceSummary();
+        const enabledIds = new Set((sources.list || []).map((s) => s.id));
+        // 多取一些，过滤掉已关闭来源的旧日志后再截断，避免旧源把有效记录挤掉
+        const rawLogs = await store.comicScrapeLog.list(n, 100);
+        const logs = rawLogs.filter((l) => enabledIds.has(l.source)).slice(0, 20);
+        // 含空内容行：前端据此判断每个源是「没找过 / 没找到 / 找到」来画 tab 状态
+        const checks = await store.comicDescription.list(n);
+        res.json({ok: true, logs, checks, sources: {...sources, checked: scrapeCheckedCount(sources, checks)}});
+    }));
+
+    app.post(`${api}/comics/:num/scrape-desc`, wrapHandler(async (req, res) => {
+        const n = Math.floor(Number(req.params.num));
+        const row = await store.comicMeta.get(n);
+        if (!row) {
+            res.json({ok: false, message: '未找到漫画'});
+            return;
+        }
+        const comic = store.dbRowToJson(row);
+        // 底层自动站内搜索（标题 / 作者），不需要用户填品番或页面地址
+        const logs = await runScrapeForComic(comic, sendMessage);
+        const comicDto = rewriteComicMediaUrls(comic);
+        const descriptions = await collectDescriptions(comicDto);
+        const sources = scrapeSourceSummary();
+        const checks = await store.comicDescription.list(n);
+        res.json({ok: true, logs, descriptions, checks, sources: {...sources, checked: scrapeCheckedCount(sources, checks)}});
+    }));
+
+    app.post(`${api}/comics/:num/descriptions`, wrapHandler(async (req, res) => {
+        const n = Math.floor(Number(req.params.num));
+        const row = await store.comicMeta.get(n);
+        if (!row) {
+            res.json({ok: false, message: '未找到漫画'});
+            return;
+        }
+        const content = String(req.body?.content || '').trim();
+        if (!content) {
+            res.json({ok: false, message: '简介不能为空'});
+            return;
+        }
+        await store.comicDescription.upsert({
+            comic_id: n,
+            source: 'manual',
+            source_name: String(req.body?.source_name || '手动补录'),
+            code: String(req.body?.code || ''),
+            url: String(req.body?.url || ''),
+            content,
+            lang: 'zh',
+            quality: 'manual',
+            fetched_at: Math.floor(Date.now() / 1000),
+        });
+        const comic = rewriteComicMediaUrls(store.dbRowToJson(row));
+        const descriptions = await collectDescriptions(comic);
+        res.json({ok: true, descriptions});
     }));
 
     // ── 在线搜索 ───────────────────────────────────────────────

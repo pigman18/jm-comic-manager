@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>设置重做 · UI 原型</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0b0e; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { width: 1200px; margin: 0 auto; padding: 34px 0 60px; }
+  .head { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid #1d2028; padding-bottom: 16px; }
+  .title { font-size: 22px; font-weight: 750; letter-spacing: .5px; }
+  .sub { font-size: 12px; color: #6a707d; margin-bottom: 3px; }
+  .note { margin-top: 12px; font-size: 12px; color: #6a707d; line-height: 1.9; }
+  .note b { color: #b6bcc9; font-weight: 600; }
+  .note .ok { color: #5fd7a6; }
+  .note .hl { color: #f5c96b; }
+  .toc { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .toc a { font-size: 11px; color: #9aa0ae; border: 1px solid #262a34; background: #14171e;
+    border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+
+  .item { margin-top: 30px; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .no { font-size: 11px; color: #8fa9f2; background: rgba(79,124,255,.12);
+    border: 1px solid #33426d; border-radius: 6px; padding: 3px 7px; letter-spacing: .5px; }
+  .name { font-size: 16px; font-weight: 700; }
+  .desc { font-size: 12px; color: #8d93a2; }
+  .open { margin-left: auto; font-size: 12px; color: #b9c9ff; text-decoration: none;
+    border: 1px solid #33426d; background: rgba(79,124,255,.10); border-radius: 7px; padding: 6px 12px; }
+  .frame { width: 900px; height: 563px; overflow: hidden; border: 1px solid #23262e; border-radius: 12px;
+    background: #07080a; position: relative; box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+  .frame iframe { width: 1440px; height: 900px; border: 0; transform: scale(.625); transform-origin: 0 0; }
+  .pros { margin-top: 10px; font-size: 12px; color: #8d93a2; line-height: 1.8; }
+  .pros .p { color: #5fd7a6; }
+  .pros .c { color: #e0a35b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="title">设置重做 · UI 原型</div>
+    <div class="sub">三个方向 · 同一屏对比 · 均把「刮削源」并入「作品简介刮削」</div>
+  </div>
+  <div class="note">
+    三张稿子都停在 <b>作品简介刮削 → 刮削源</b> 这个最能体现合并的界面（方案C 停在基本设置，用来看表单美化）。<br>
+    <span class="ok">✓</span> 三个方案都已把原来的顶级「刮削源」tab 去掉，改为「作品简介刮削」任务内的一个视图（总览 / 运行规则 / <span class="hl">刮削源</span>）。<br>
+    差异只在顶层导航：A 左侧竖向分组 · B 顶部两级标签 · C 保留顶部 7 标签、只做卡片美化。均为静态稿，改文案即可看效果。
+  </div>
+
+  <div class="toc">
+    <a href="#p1">① 方案A · 左侧分组导航</a>
+    <a href="#p2">② 方案B · 顶部两级标签</a>
+    <a href="#p3">③ 方案C · 保留顶部标签</a>
+  </div>
+
+  <div class="item" id="p1">
+    <div class="bar">
+      <span class="no">01</span>
+      <span class="name">方案 A · 左侧竖向分组导航</span>
+      <span class="desc">通用 / 智能 / 自动化 分组</span>
+      <a class="open" href="01-方案A-左侧分组导航.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe src="01-方案A-左侧分组导航.html" scrolling="no"></iframe></div>
+    <div class="pros">
+      <span class="p">优点</span>：扩展性最好，标签再多也不挤；分组清晰；内容区更宽，适合「刮削源」这种主从布局。<br>
+      <span class="c">代价</span>：改动最大，要重写设置弹窗的导航外壳（内容组件可复用）。
+    </div>
+  </div>
+
+  <div class="item" id="p2">
+    <div class="bar">
+      <span class="no">02</span>
+      <span class="name">方案 B · 顶部两级标签</span>
+      <span class="desc">一级：通用/网络/AI/自动化，二级：组内任务</span>
+      <a class="open" href="02-方案B-顶部两级标签.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe src="02-方案B-顶部两级标签.html" scrolling="no"></iframe></div>
+    <div class="pros">
+      <span class="p">优点</span>：保留顶部标签习惯，一级只剩 4 个，不再截断；改动比 A 小。<br>
+      <span class="c">代价</span>：自动化任务里会出现「两级标签 + 分段视图」三层，层级偏多。
+    </div>
+  </div>
+
+  <div class="item" id="p3">
+    <div class="bar">
+      <span class="no">03</span>
+      <span class="name">方案 C · 保留顶部标签 + 卡片美化</span>
+      <span class="desc">不动导航，只把平铺两列改成分组卡片</span>
+      <a class="open" href="03-方案C-保留顶部标签.html" target="_blank">全屏打开 ↗</a>
+    </div>
+    <div class="frame"><iframe src="03-方案C-保留顶部标签.html" scrolling="no"></iframe></div>
+    <div class="pros">
+      <span class="p">优点</span>：改动最小、风险最低，纯表单页立刻好看很多。<br>
+      <span class="c">代价</span>：顶部标签挤一行的根本问题没解决，窄窗口仍会截断；自动化部分层级依旧深。
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>作品入库 · UI 原型</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0b0e; color: #e9ebf0; font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { width: 1200px; margin: 0 auto; padding: 34px 0 60px; }
+  .head { display: flex; align-items: flex-end; gap: 14px; border-bottom: 1px solid #1d2028; padding-bottom: 16px; }
+  .title { font-size: 22px; font-weight: 750; letter-spacing: .5px; }
+  .sub { font-size: 12px; color: #6a707d; margin-bottom: 3px; }
+  .note { margin-top: 12px; font-size: 12px; color: #6a707d; line-height: 1.8; }
+  .note b { color: #9aa0ae; font-weight: 600; }
+  .note .hl { color: #f5c96b; }
+  .note .ok { color: #5fd7a6; }
+  .toc { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .toc a { font-size: 11px; color: #9aa0ae; border: 1px solid #262a34; background: #14171e; border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+  .item { margin-top: 30px; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .no { font-size: 11px; color: #8fa9f2; background: rgba(79,124,255,.12); border: 1px solid #33426d; border-radius: 6px; padding: 3px 7px; letter-spacing: .5px; }
+  .name { font-size: 16px; font-weight: 700; }
+  .desc { font-size: 12px; color: #8d93a2; }
+  .open { margin-left: auto; font-size: 12px; color: #b9c9ff; text-decoration: none; border: 1px solid #33426d; background: rgba(79,124,255,.10); border-radius: 7px; padding: 6px 12px; }
+  .frame { width: 900px; height: 506px; overflow: hidden; border: 1px solid #23262e; border-radius: 12px; background: #07080a; position: relative; box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+  .frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(.5625); transform-origin: 0 0; }
+
+  .meta { margin-top: 16px; border: 1px solid #1d2028; border-radius: 10px; background: #0c0e13; padding: 12px 14px; font-size: 12px; color: #8d93a2; line-height: 1.7; }
+  .meta b { color: #b6bcc9; }
+  .meta table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .meta th { text-align: left; font-size: 11px; color: #6a707d; font-weight: 600; padding: 5px 8px; border-bottom: 1px solid #1d2028; }
+  .meta td { padding: 5px 8px; border-bottom: 1px solid #171b23; font-family: Consolas, monospace; font-size: 11px; }
+  .meta td .k { color: #aebfff; }
+  .meta td .v { color: #cfd6e4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><div class="title">作品入库 · UI 原型</div><div class="sub">真实接口形态摸过后做的静态稿 · 04 组</div></div>
+  <div class="note">
+    本组原型针对「作品入库」自动化：一个任务由若干「块」组成，每个块按自己的抓取方式把作品写入本地库。<br>
+    四个块的形态都已对照真实接口验证：<br>
+    <span class="ok">✓</span> 关键字搜索 <span class="hl">/search</span>（有 total，页码游标）&nbsp; <span class="ok">✓</span> 最新发布 <span class="hl">/latest</span>（无 total，时间水位线）<br>
+    <span class="ok">✓</span> 每日连载 <span class="hl">/serialization</span>（date 0/1~7，总量封顶小）&nbsp; <span class="ok">✓</span> 分类浏览 <span class="hl">/categories/filter</span>（有 total，封顶 1 万）<br>
+    所有稿子均为静态演示，不接后端，改 HTML 文案即可看效果。
+  </div>
+  <div class="toc">
+    <a href="#p1">① 入库任务 · 块列表</a><a href="#p2">② 关键字搜索块配置</a><a href="#p3">③ 添加块 · 类型选择</a><a href="#p4">④ 运行回顾 · 批处理面板</a>
+  </div>
+
+  <div class="item" id="p1"><div class="bar"><span class="no">01</span><span class="name">设置 · 入库任务总览</span><span class="desc">一个任务是若干块，每块各自抓取入库（核心形态）</span><a class="open" href="01-入库任务-块列表.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="01-入库任务-块列表.html" scrolling="no"></iframe></div>
+  <div class="meta"><b>关键帧：</b>左任务列表（简介 / 元数据补全 / 作品入库）× 左侧「作品入库」块队列。<br>
+  <table><tr><th>块</th><th>接口</th><th>游标</th><th>首轮抓取</th></tr>
+  <tr><td>关键字「明日方舟」</td><td class="v">/search o=mr</td><td class="k">页码 · 断点</td><td class="v">1693 本 / 22 页</td></tr>
+  <tr><td>关键字「泳衣」</td><td class="v">/search o=mr</td><td class="k">页码 · 断点</td><td class="v">116 本 / 2 页</td></tr>
+  <tr><td>最新发布</td><td class="v">/latest</td><td class="k">时间水位线</td><td class="v">前 5 页 / 400 条</td></tr>
+  <tr><td>每日连载 · 周一</td><td class="v">/serialization date=1</td><td class="k">固定集合重扫</td><td class="v">43 本</td></tr></table></div></div>
+
+  <div class="item" id="p2"><div class="bar"><span class="no">02</span><span class="name">块配置 · 关键字搜索</span><span class="desc">填关键词 + 排序，可展开高级（每轮页数、间隔、补齐元数据）</span><a class="open" href="02-块配置-关键字搜索.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="02-块配置-关键字搜索.html" scrolling="no"></iframe></div>
+  <div class="meta"><b>搜索排序 o=：</b>最新 mr / 最多爱心 tf / 最多图片 mp / 总排行 tr / 最多评论 md / 最多观看 mv。<br>
+  <b>实测注意：</b>md 与 tr 在此接口返回相同的排序，从 UI 隐藏其中一个（保留 tr）。</div></div>
+
+  <div class="item" id="p3"><div class="bar"><span class="no">03</span><span class="name">添加块 · 类型选择</span><span class="desc">5 种类型卡，对应 5 套参数，不开放自由查询构造</span><a class="open" href="03-添加块-类型选择.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="03-添加块-类型选择.html" scrolling="no"></iframe></div>
+  <div class="meta"><b>5 种块 = 5 套固定参数</b>：关键字 / 最新发布 / 每日连载 / 每周必看 / 分类浏览。都只填 1~2 个字段，避免做成通用查询构造器把 UI 撑爆。</div></div>
+
+  <div class="item" id="p4"><div class="bar"><span class="no">04</span><span class="name">运行回顾 · 批处理面板</span><span class="desc">入库以「批次」为单位推进，展示每块抓到多少、已入库多少、断点续翻</span><a class="open" href="04-运行回顾-批处理面板.html" target="_blank">全屏打开 ↗</a></div><div class="frame"><iframe src="04-运行回顾-批处理面板.html" scrolling="no"></iframe></div>
+  <div class="meta"><b>去重口径：</b>新书 <span class="ok">INSERT DO NOTHING</span>，老书一行不动（薄快照不覆盖完整元数据）；元数据补全走另一任务调 /album。</div></div>
+
+</div>
+</body>
+</html>

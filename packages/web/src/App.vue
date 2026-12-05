@@ -8,6 +8,7 @@
           <div class="jmz-sidebar-head">
             <div class="jmz-app-logo">JM</div>
             <span class="jmz-app-title">漫画管理器</span>
+            <span class="jmz-sidebar-version">v{{ appVersion }}</span>
           </div>
           <nav class="jmz-sidebar-nav">
             <div class="jmz-nav-group">本地</div>
@@ -98,6 +99,7 @@
               </template>
             </div>
             <div class="jmz-header-right">
+              <AutomationTaskIndicator />
               <template v-if="!isDetail">
                 <div class="jmz-header-divider" />
                 <div class="jmz-header-actions">
@@ -149,7 +151,6 @@
                 <template #icon><n-icon :component="SettingsOutline" /></template>
                 <span class="jmz-header-btn-label">设置</span>
               </n-button>
-              <span class="jmz-app-version" :title="`版本 ${appVersion}`">v{{ appVersion }}</span>
             </div>
           </header>
           <main class="jmz-app-main">
@@ -163,7 +164,9 @@
         <LoginDialog v-model:show="showLoginDialog" @login-success="onLoginSuccess" />
         <TaskManagerDialog v-model:show="showTasks" @open-settings="openSettingsFromTasks" />
         <BatchDownloadDialog v-model:show="showBatchDownload" :comics="downloadableComics" />
-        <SettingsDialog v-model:show="showSettings" />
+        <SettingsDialog v-model:show="showSettings" :tab="settingsTab" />
+        <AutomationTaskDrawer />
+        <AutomationRunsDialog />
       </div>
       </n-dialog-provider>
     </n-message-provider>
@@ -177,6 +180,8 @@ import { ArrowBack, CloudUploadOutline, CloudDownloadOutline, ListOutline, Downl
 import { useRoute, useRouter } from 'vue-router'
 import { useJmLiveStore } from '@/stores/jmLive'
 import { useJmTasksStore } from '@/stores/jmTasks'
+import { useAutomationStore } from '@/stores/automation'
+import { useIngestStore } from '@/stores/ingest'
 import { useUserStore } from '@/stores/user'
 import { API } from '@/constants'
 import { getJson, postJson, putJson } from '@/api'
@@ -186,6 +191,9 @@ import { createHarmonyDataUrl } from '@/utils/harmony'
 import BatchDownloadDialog from '@/components/BatchDownloadDialog.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
+import AutomationTaskIndicator from '@/components/automation/AutomationTaskIndicator.vue'
+import AutomationTaskDrawer from '@/components/automation/AutomationTaskDrawer.vue'
+import AutomationRunsDialog from '@/components/automation/AutomationRunsDialog.vue'
 import UserBar from '@/components/UserBar.vue'
 import { peekCatalogReturnQuery } from '@/utils/catalogReturn'
 import { comicsOfRoute } from '@/utils/pageComics'
@@ -198,6 +206,8 @@ const appVersion = __APP_VERSION__
 const store = useJmLiveStore()
 const live = useJmLiveStore()
 const tasksStore = useJmTasksStore()
+const automationStore = useAutomationStore()
+const ingestStore = useIngestStore()
 const showTasks = ref(false)
 const showLoginDialog = ref(false)
 const showSettings = ref(false)
@@ -225,7 +235,11 @@ const pageTitle = computed(() => {
   return map[String(route.name)] || ''
 })
 provide('jmzOpenTasks', () => { showTasks.value = true })
-provide('jmzOpenSettings', () => { showSettings.value = true })
+const settingsTab = ref('basic')
+provide('jmzOpenSettings', (tab?: string) => {
+  settingsTab.value = tab || 'basic'
+  showSettings.value = true
+})
 function openSettingsFromTasks() {
   showTasks.value = false
   showSettings.value = true
@@ -587,6 +601,10 @@ function connectWs() {
       if (msg.type && ['init','added','removed','progress','completed','error','paused','started'].includes(msg.type)) {
         tasksStore.handleWsMessage(msg)
       }
+      // 自动化任务快照 → automation store
+      if (msg.type === 'automation') automationStore.ingestWs(msg)
+      // 作品入库快照 → ingest store
+      if (msg.type === 'ingest') ingestStore.ingestWs(msg)
     } catch { /* ignore */ }
   }
 
@@ -634,6 +652,8 @@ function onLoginSuccess() {
 
 onMounted(async () => {
   connectWs()
+  automationStore.load()
+  ingestStore.load()
 
   // 首启引导：未完成配置时跳转到 /setup（setup 页自身不再重复跳转）
   try {
@@ -728,6 +748,13 @@ onUnmounted(() => {
   font-weight: 700;
   color: var(--jmz-text);
   letter-spacing: -0.01em;
+}
+.jmz-sidebar-version {
+  margin-left: 2px;
+  font-size: 11px;
+  color: var(--jmz-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .jmz-sidebar-nav {
@@ -1025,6 +1052,16 @@ onUnmounted(() => {
 @keyframes jmz-shimmer {
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
+}
+
+/* 顶栏在 900~1100px 会出现"文字没隐藏又放不下"的死亡区间，撑出横向滚动条；
+   提前收成图标模式，按钮全部保留，仅隐藏文字、保留悬停提示 */
+@media (max-width: 1100px) {
+  .jmz-header-btn-label,
+  .jmz-header-sync-progress,
+  .jmz-app-version {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {

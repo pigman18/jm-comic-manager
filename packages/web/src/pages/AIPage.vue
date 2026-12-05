@@ -40,7 +40,7 @@
       <div ref="msgsEl" class="jmz-ai-msgs">
         <div v-if="!messages.length && !sending" class="jmz-ai-hello">
           <div class="jmz-ai-hello__t">想让我做什么？</div>
-          <div class="jmz-ai-hello__d">找本、按剧情翻库、直接下载或收藏都行。说人话就好，我会自己挑工具，在本地 {{ librarySizeText }} 条里动手。</div>
+          <div class="jmz-ai-hello__d">找本、按剧情翻库、匹配第三方简介、直接下载或收藏都行。说人话就好，我会自己挑工具，在本地 {{ librarySizeText }} 条里动手。</div>
           <div class="jmz-ai-hello__chips">
             <button v-for="c in starterChips" :key="c" type="button" class="jmz-ai-chip" @click="quickSend(c)">{{ c }}</button>
           </div>

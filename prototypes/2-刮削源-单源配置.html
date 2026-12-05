@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #07080a; color: #e9ebf0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .canvas { width: 1440px; height: 900px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 420px at 18% 0%, rgba(79,124,255,.10), transparent 70%),
+      radial-gradient(700px 380px at 88% 8%, rgba(48,196,141,.06), transparent 70%),
+      #0a0b0e; }
+  .page-head { height: 56px; display: flex; align-items: center; gap: 26px; padding: 0 26px;
+    border-bottom: 1px solid #191c23; color: #9aa0ae; font-size: 13px; }
+  .logo { font-weight: 800; color: #e9ebf0; font-size: 15px; }
+  .nav { display: flex; gap: 20px; }
+  .nav .on { color: #e9ebf0; }
+  .spacer { flex: 1; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #23262e; background: #12141a; }
+
+  .dialog { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%);
+    width: 960px; height: 620px; display: flex; flex-direction: column;
+    background: #12141a; border: 1px solid #262932; border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.65); overflow: hidden; }
+  .d-head { height: 52px; display: flex; align-items: center; padding: 0 20px; border-bottom: 1px solid #1d2028; }
+  .d-title { font-size: 14px; font-weight: 650; }
+  .d-close { margin-left: auto; width: 26px; height: 26px; border-radius: 7px; border: 1px solid #23262e;
+    background: #161922; display: grid; place-items: center; color: #8a90a0; font-size: 13px; }
+  .tabs { display: flex; gap: 4px; padding: 10px 16px 0; border-bottom: 1px solid #1d2028; }
+  .tab { padding: 7px 12px 9px; font-size: 13px; color: #8d93a2; }
+  .tab.on { color: #e9ebf0; background: linear-gradient(180deg, rgba(79,124,255,.14), rgba(79,124,255,.04));
+    box-shadow: inset 0 -2px 0 #4f7cff; font-weight: 650; border-radius: 8px 8px 0 0; }
+
+  .body { flex: 1; display: flex; min-height: 0; }
+
+  .side { width: 292px; flex: none; border-right: 1px solid #1d2028; background: #101218;
+    display: flex; flex-direction: column; }
+  .side-head { padding: 14px 16px 10px; font-size: 11px; color: #6a707d; display: flex; align-items: center; }
+  .side-head b { color: #b6bcc9; font-weight: 600; margin-right: 6px; font-size: 12px; }
+  .side-list { display: flex; flex-direction: column; padding: 0 8px 8px; gap: 2px; overflow: hidden; }
+  .s-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 8px; font-size: 12.5px; color: #b6bcc9; }
+  .s-item.on { background: rgba(79,124,255,.12); box-shadow: inset 0 0 0 1px rgba(79,124,255,.28); color: #e9ebf0; }
+  .s-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #30c48d; flex: none; }
+  .s-item .dot.off { background: #4a4f5c; }
+  .s-item .k { margin-left: auto; font-size: 10px; color: #7d9bff; }
+  .s-item .k.muted { color: #4d525f; }
+
+  .detail { flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .src-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+  .cap { font-size: 10px; padding: 1px 6px; border-radius: 5px; font-weight: 500; }
+  .cap-full { color: #5fd7a6; background: rgba(48,196,141,.10); border: 1px solid rgba(48,196,141,.28); }
+  .desc { font-size: 12px; color: #8d93a2; line-height: 1.7; margin-top: -10px; }
+  .desc code { font-family: Consolas, monospace; color: #a8b6e0; background: #161a22; padding: 1px 5px; border-radius: 4px; }
+
+  .form { display: flex; flex-direction: column; gap: 16px; }
+  .field label { display: block; font-size: 12px; color: #a9afbd; margin-bottom: 7px; }
+  .field label .tip { color: #565c69; font-weight: 400; margin-left: 8px; font-size: 11px; }
+  .input { height: 34px; border-radius: 8px; background: #0c0e12; border: 1px solid #2a2f3a;
+    display: flex; align-items: center; padding: 0 11px; font-size: 12.5px; color: #e9ebf0; font-family: Consolas, monospace; }
+  .input .ph { color: #565c69; font-family: "Microsoft YaHei UI", sans-serif; }
+  .field-hint { margin-top: 6px; font-size: 11px; color: #6a707d; line-height: 1.6; }
+  .field-hint.warn { color: #c9a65f; }
+
+  .two { display: flex; gap: 12px; }
+  .two .field { flex: 1; }
+
+  .notice { padding: 10px 12px; border-radius: 8px; border: 1px dashed #2b303c; background: #0f1218;
+    font-size: 11px; color: #7b8292; line-height: 1.7; }
+  .notice b { color: #a8b0c2; font-weight: 600; }
+
+  .test-row { display: flex; align-items: center; gap: 10px; }
+  .btn { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12px; border: 1px solid #2a2f3a; background: #171a22; color: #c5cad6; }
+  .btn.primary { background: #4f7cff; border-color: #4f7cff; color: #fff; font-weight: 600; }
+  .ok { font-size: 11px; color: #30c48d; }
+
+  .d-foot { height: 54px; display: flex; align-items: center; padding: 0 20px; border-top: 1px solid #1d2028; background: #101218; gap: 10px; }
+  .d-foot .sp { flex: 1; }
+  .foot-note { font-size: 11px; color: #4d525f; }
+  .tag-note { position: absolute; left: 26px; bottom: 24px; font-size: 11px; color: #4b5161; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="page-head">
+    <div class="logo">JM</div>
+    <div class="nav"><span>首页</span><span>目录</span><span>下载</span><span class="on">设置</span></div>
+    <div class="spacer"></div><div class="icon-btn"></div>
+  </div>
+
+  <div class="dialog">
+    <div class="d-head"><div class="d-title">设置</div><div class="d-close">✕</div></div>
+    <div class="tabs">
+      <div class="tab">基础</div><div class="tab">网络</div><div class="tab">高级</div>
+      <div class="tab">下载</div><div class="tab">AI</div><div class="tab on">刮削源</div>
+    </div>
+
+    <div class="body">
+      <div class="side">
+        <div class="side-head"><b>刮削源</b> 已启用 3 / 5</div>
+        <div class="side-list">
+          <div class="s-item"><span class="dot"></span>hitomi-dojin<span class="k muted">—</span></div>
+          <div class="s-item on"><span class="dot"></span>わくてか速報<span class="k">代理</span></div>
+          <div class="s-item"><span class="dot"></span>ツマグイ<span class="k muted">—</span></div>
+          <div class="s-item"><span class="dot off"></span>raw0105<span class="k">Cookie</span></div>
+          <div class="s-item"><span class="dot off"></span>comic2026<span class="k">Cookie</span></div>
+        </div>
+      </div>
+
+      <div class="detail">
+        <div class="src-title">わくてか速報 <span class="cap cap-full">完整简介</span></div>
+        <div class="desc">FANZA 转载的完整作品内容，博客按月归档；单篇可能含多个作品块。用于 <code>book.livedoor.jp</code> 页面解析。</div>
+
+        <div class="form">
+          <div class="field">
+            <label>代理<span class="tip">此站点必须走代理</span></label>
+            <div class="input">127.0.0.1:10809</div>
+            <div class="field-hint warn">直连会被连接重置（ECONNRESET），单页 20–60 秒</div>
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label>请求间隔<span class="tip">ms</span></label>
+              <div class="input">1500</div>
+            </div>
+            <div class="field">
+              <label>失败重试</label>
+              <div class="input">3</div>
+            </div>
+          </div>
+
+          <div class="test-row">
+            <button class="btn">测试连通性</button>
+            <span class="ok">✓ 200 · 1.3s · 解析到 2 个作品块</span>
+          </div>
+
+          <div class="notice">
+            <b>这个源没有鉴权字段。</b>Token / Cookie 只有在源自己声明时才会出现，这里不会显示空白输入框；
+            代理属于全局网络设置，单源仅在必要时覆盖。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-foot">
+      <span class="foot-note">左选源 → 右配置，只渲染该源声明的字段</span>
+      <span class="sp"></span>
+      <button class="btn">取消</button>
+      <button class="btn primary">保存</button>
+    </div>
+  </div>
+
+  <div class="tag-note">原型 2 / 4 · 单源配置：按需字段（无 Token 就不出现）</div>
+</div>
+</body>
+</html>
+
+

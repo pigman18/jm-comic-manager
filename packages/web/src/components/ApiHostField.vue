@@ -214,6 +214,6 @@ async function onTest(h: string) {
   flex: 1;
 }
 .jmz-host-hint {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 </style>
