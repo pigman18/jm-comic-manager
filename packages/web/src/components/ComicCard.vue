@@ -60,13 +60,17 @@
       <div v-if="$slots.dates" class="jmz-card-dates"><slot name="dates" /></div>
       <div class="jmz-card-foot">
         <slot name="footer">
-          <span v-if="kindLabel" class="jmz-card-kind xxx-text">{{ kindLabel }}</span>
-          <span v-if="comic.total_views" class="jmz-card-pages"><n-icon :component="EyeOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.total_views }}</span>
-          <span v-if="comic.likes" class="jmz-card-pages"><n-icon :component="HeartOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.likes }}</span>
-          <span v-if="dateLabel" class="jmz-card-date">{{ dateLabel }}</span>
-          <slot name="footer-extra" />
-          <span v-if="showStar" class="jmz-card-star" role="button" tabindex="0" @click.stop="toggleStar" @keyup.enter.stop="toggleStar"><n-icon v-if="starStore.isStarred(comic.id)" :component="Star" size="16" color="#facc15" /><n-icon v-else :component="StarOutline" size="16" /></span>
-          <span class="jmz-card-fav"><CardFavBtn :comic="comic" :favorited="favorited !== undefined ? favorited : !!comic.is_favorite" /></span>
+          <span class="jmz-card-foot-meta">
+            <span v-if="kindLabel" class="jmz-card-kind xxx-text">{{ kindLabel }}</span>
+            <span v-if="comic.total_views" class="jmz-card-pages"><n-icon :component="EyeOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.total_views }}</span>
+            <span v-if="comic.likes" class="jmz-card-pages"><n-icon :component="HeartOutline" size="13" style="vertical-align:-2px;margin-right:2px" />{{ comic.likes }}</span>
+            <span v-if="dateLabel" class="jmz-card-date">{{ dateLabel }}</span>
+            <slot name="footer-extra" />
+          </span>
+          <span class="jmz-card-foot-actions">
+            <span class="jmz-card-fav"><CardFavBtn :comic="comic" :favorited="favorited !== undefined ? favorited : !!comic.is_favorite" /></span>
+            <span v-if="showStar" class="jmz-card-star" role="button" tabindex="0" @click.stop="toggleStar" @keyup.enter.stop="toggleStar"><n-icon v-if="starStore.isStarred(comic.id)" :component="Star" size="16" color="#facc15" /><n-icon v-else :component="StarOutline" size="16" /></span>
+          </span>
         </slot>
       </div>
       <slot name="actions" />
@@ -331,7 +335,7 @@ const dateLabel = computed(() => {
 
 .jmz-card-foot {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin-top: auto;
   padding-top: 7px;
@@ -339,6 +343,24 @@ const dateLabel = computed(() => {
   font-size: 10px;
   color: var(--jmz-text-3);
   align-items: center;
+}
+
+.jmz-card-foot-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.jmz-card-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .jmz-card-kind {
@@ -368,7 +390,6 @@ const dateLabel = computed(() => {
 }
 .jmz-date--muted { color: var(--jmz-text-3); }
 .jmz-card-star {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -377,6 +398,7 @@ const dateLabel = computed(() => {
   border-radius: 4px;
   cursor: pointer;
   color: var(--jmz-text-3);
+  flex: none;
 }
 .jmz-card-star:hover { background: rgba(255, 255, 255, 0.05); color: var(--jmz-text-2); }
 .jmz-card-fav { display: inline-flex; flex: none; }
