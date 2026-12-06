@@ -346,7 +346,7 @@ const FIELDS = [
             sortBy: 'create_time',
             direction: 'asc',
             batchSize: 1,
-            cooldownMinutes: 30,
+            cooldownMinutes: 1,
             intervalSeconds: 20,
             idleCheckSeconds: 300,
         }),

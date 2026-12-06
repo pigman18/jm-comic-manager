@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
     sortBy: 'create_time',
     direction: 'asc',
     batchSize: 1,
-    cooldownMinutes: 30,
+    cooldownMinutes: 1,
     intervalSeconds: 20,
     idleCheckSeconds: 300,
 };
@@ -36,7 +36,9 @@ function normalizeSettings(raw) {
         sortBy: SORT_KEYS.has(String(src.sortBy)) ? String(src.sortBy) : DEFAULT_SETTINGS.sortBy,
         direction: String(src.direction).toLowerCase() === 'desc' ? 'desc' : 'asc',
         batchSize: asInt(src.batchSize, DEFAULT_SETTINGS.batchSize, 1, 5),
-        cooldownMinutes: asInt(src.cooldownMinutes, DEFAULT_SETTINGS.cooldownMinutes, 1, 1440),
+        cooldownMinutes: [1, 5, 10].includes(Number(src.cooldownMinutes))
+            ? Number(src.cooldownMinutes)
+            : DEFAULT_SETTINGS.cooldownMinutes,
         intervalSeconds: asInt(src.intervalSeconds, DEFAULT_SETTINGS.intervalSeconds, 5, 3600),
         idleCheckSeconds: asInt(src.idleCheckSeconds, DEFAULT_SETTINGS.idleCheckSeconds, 30, 3600),
     };

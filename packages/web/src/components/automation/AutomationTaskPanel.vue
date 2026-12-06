@@ -277,7 +277,7 @@ const DEFAULT_FORM: AutomationSettings = {
   sortBy: 'create_time',
   direction: 'asc',
   batchSize: 1,
-  cooldownMinutes: 30,
+  cooldownMinutes: 1,
   intervalSeconds: 20,
   idleCheckSeconds: 300,
 }
@@ -313,10 +313,9 @@ const sortOptions = [
   { label: '随机', value: 'random', sub: '每轮从待处理里随机抽取，不看顺序' },
 ]
 const cooldownOptions = [
+  { label: '1 分钟', value: 1 },
+  { label: '5 分钟', value: 5 },
   { label: '10 分钟', value: 10 },
-  { label: '30 分钟', value: 30 },
-  { label: '60 分钟', value: 60 },
-  { label: '120 分钟', value: 120 },
 ]
 
 const sortLabel = computed(() => sortOptions.find((o) => o.value === form.sortBy)?.label || '本地入库时间')
