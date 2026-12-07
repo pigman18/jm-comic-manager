@@ -49,6 +49,7 @@ function formatDefault(f) {
     if (v === null) return '`null`';
     if (typeof v === 'string') return v === '' ? '空字符串' : '`' + v + '`';
     if (Array.isArray(v)) return v.length ? v.map((x) => '`' + x + '`').join('、') : '空数组';
+    if (typeof v === 'object') return '`' + JSON.stringify(v) + '`';
     return '`' + String(v) + '`';
 }
 

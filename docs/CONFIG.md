@@ -56,6 +56,10 @@
 
 | 字段 | 说明 | 类型 | 默认值 | 需重启 |
 |---|---|---|---|---|
+| `scraperSources` | 刮削源配置（内部字段，不参与界面） | 对象 | `{}` | 否 |
+| `scrapeShareDir` | 刮削共享目录（内部字段，不参与界面） | 目录 | 空字符串 | 否 |
+| `automationTask` | 自动化任务配置（内部字段，不参与界面） | 对象 | `{"enabled":false,"sortBy":"create_time","direction":"asc","batchSize":1,"cooldownMinutes":1,"intervalSeconds":20,"idleCheckSeconds":300}` | 否 |
+| `ingestTask` | 作品入库任务配置（内部字段，不参与界面） | 对象 | `{"enabled":false,"intervalSeconds":20,"idleCheckSeconds":300}` | 否 |
 | `token` | 登录 Token（内部字段，不参与界面） | 文本 | 空字符串 | 否 |
 | `cookie` | 登录 Cookie（内部字段，不参与界面） | 文本 | 空字符串 | 否 |
 | `memberInfo` | 会员信息（内部字段，不参与界面） | 对象 | `null` | 否 |
