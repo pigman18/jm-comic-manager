@@ -1,0 +1,42 @@
+name: Sync Release Notes
+
+# Release 正文由 CHANGELOG 自动生成：
+#   - Release 工作流在创建 Release 时已通过 body_path 带上说明；
+#   - 本工作流在 master 推送后兜底同步当前 package.json 版本对应的 Release 正文，
+#     也用于给历史上正文为空的 Release 补说明。
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extract release notes
+        run: node scripts/extract-release-notes.mjs > release-notes.md
+
+      - name: Sync release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$version" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+            echo "✓ 已同步 $version 的发布说明"
+          else
+            echo "Release $version 尚未发布，跳过"
+          fi

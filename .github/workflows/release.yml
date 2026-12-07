@@ -99,6 +99,9 @@ jobs:
             Write-Output ("  {0}  {1:N2} MB" -f $_.Name, ($_.Length / 1MB))
           }
 
+      - name: Extract release notes
+        run: node scripts/extract-release-notes.mjs > release-notes.md
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -111,6 +114,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*
+          body_path: release-notes.md
           generate_release_notes: false
           draft: false
           prerelease: false
